@@ -206,6 +206,16 @@ class OriginalComparison(unittest.TestCase):
             self.assertEqual(rep["verdict"], "different")
             self.assertEqual(rc, 1)
 
+    def test_changed_external_variable_is_different(self):
+        # external variable names are in the name table: a wrong lookup made every name look equal
+        with tempfile.TemporaryDirectory() as td:
+            orig, dec = self.build(td, "external_variable.ssl", ["-O0"])
+            rc, rep, _ = run("check_ssl.py", dec, "--original", orig)
+            self.assertEqual(rep["verdict"], "identical")
+            dec.write_text(dec.read_text().replace("shared_door_ptr", "shared_gate_ptr"))
+            rc, rep, _ = run("check_ssl.py", dec, "--original", orig)
+            self.assertEqual(rep["verdict"], "different")
+
 
 @unittest.skipUnless(HAVE_COMPILER and HAVE_DECOMPILER, "compiler or decompiler not found")
 class DecompileTool(unittest.TestCase):

@@ -35,6 +35,8 @@ The method expects one official manual, one forum and one app to apply changes t
 | 21 | Write the ownership table before drafting: which file owns which topic, so parallel drafters link instead of repeating | Pending: phases 5 and 6 | convert-docs: `authoring-spec.md` template | open |
 | 22 | Reviewer edits need the same source check as drafter text | The orchestrator replaced a wrong row with another wrong claim about `car_gas_amount`, the function doc showed it | convert-docs: verify rules | open |
 | 23 | Every long-running agent keeps a notes file on disk and adds each conclusion when it is made. Do not start several large agents close to a usage limit | Three agents stopped at once on the limit. Their files survived, their conclusions existed only in transcripts and had to be dug out | convert-docs: section "Small steps, saved as you go", `authoring-spec.md` template | applied 2026-12-15 |
+| 24 | Read the individual failures, not only the count. A lookup that falls back to a placeholder on both sides compares as equal | "14 scripts differ" was 1 tool error, 12 harmless and 1 real decompiler mistake (`LVC95`). The tool error could have hidden real differences (external names all read as "?") | convert-docs: verify rules. create-skill: script rules | open |
+| 25 | When an agent was cut off, first have it write its notes and nothing else (one call, about a minute), then continue with fresh agents from the notes | Phase 3: 7 sections of conclusions saved in 75 seconds | convert-docs: "Small steps, saved as you go" | open |
 
 ## Tools that could move into the method
 

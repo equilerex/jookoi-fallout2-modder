@@ -716,8 +716,15 @@ def check_lst(entries: list[dict], base: str, local_var_max, local_vars_not_lite
             finding(
                 "lst-local-vars-too-low",
                 "error",
-                "script uses local variable %d but scripts.lst line %d says local_vars=%d; set at least local_vars=%d"
-                % (local_var_max, e["index"] + 1, e["local_vars"], local_var_max + 1),
+                "script uses local variable %d but scripts.lst line %d says local_vars=%d; %s"
+                % (
+                    local_var_max,
+                    e["index"] + 1,
+                    e["local_vars"],
+                    "the number is far above the count, so it is probably a typo or a global variable number. Check the script first"
+                    if local_var_max > e["local_vars"] + 50
+                    else "set at least local_vars=%d" % (local_var_max + 1),
+                ),
                 file=file,
                 line=e["index"] + 1,
             )
@@ -1103,7 +1110,7 @@ def check_msg_refs(refs, script_base: str, msg_dir, lst_entries, file=None):
                 finding(
                     "msg-file-missing",
                     "error" if own else "not-checked",
-                    ("message list %d is this script's own '%s.msg' but %s has no such file" % (L, base, msg_dir))
+                    ("message list %d is this script's own '%s.msg' but %s has no such file. Fine only if the game's master.dat has it, which was not checked" % (L, base, msg_dir))
                     if own
                     else "message list %d belongs to '%s.msg', which is not in %s. It may come from the game's own data (master.dat); not checked" % (L, base, msg_dir),
                     file=file,
@@ -1466,6 +1473,10 @@ _ANDOR = (("o", O_AND), ("o", O_OR))
 _SCAFFOLD_OPS = {("o", O_DUP), ("o", 0x8018), ("o", O_IF), ("o", O_POP), ("o", 0x8045)}
 
 
+# fetch external, store external, export variable, export procedure
+NAME_CONSUMERS = {0x8014, 0x8015, 0x8016, 0x8017}
+
+
 def tokenize(intf: IntFile, fold: bool = True):
     """Per instruction: a comparable token and the jump target index (or None). Strings are resolved to text.
 
@@ -1487,7 +1498,10 @@ def tokenize(intf: IntFile, fold: bool = True):
                 if v in intf.offset_to_index and v >= intf.code_start:
                     soft[i] = intf.offset_to_index[v]
         elif op == OP_CONST_STRING:
-            tok = ("s", intf.strings.get(v, "?"))
+            # names of imported and exported variables live in the name table, not in the string table
+            nxt = ins[i + 1][1] if i + 1 < len(ins) else None
+            table = intf.names if nxt in NAME_CONSUMERS else intf.strings
+            tok = ("s", table.get(v, "unresolved@%d" % v))
         elif op == OP_CONST_FLOAT:
             tok = ("f", round(v, 6) if v == v else "nan")
         elif op == OP_CONST_DYNSTRING:

@@ -1,0 +1,15 @@
+/* Uses a variable that another script on the map exports. */
+import variable shared_door_ptr;
+
+procedure start;
+procedure use_p_proc;
+
+procedure start begin
+end
+
+procedure use_p_proc begin
+    if (shared_door_ptr) then begin
+        display_msg("door found");
+        shared_door_ptr := 0;
+    end
+end
