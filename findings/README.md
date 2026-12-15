@@ -7,7 +7,7 @@ Findings about the projects we read and tested while building the skill. One fil
 | Mutants Rising 0.0.3 | [mutants-rising.md](mutants-rising.md) | a game over after stealing on CE, two scripts that stop on CE, smaller script and text errors |
 | Fallout 2 Community Edition | [fallout2-ce.md](fallout2-ce.md) | `init_hook` stops scripts, sfall switches without a counterpart |
 | int2ssl (decompiler) | [int2ssl.md](int2ssl.md) | swaps `and` and `or` in one case, reproduced with a small script |
-| Unofficial Patch | [unofficial-patch.md](unofficial-patch.md) | two map scripts that do not compile |
+| Unofficial Patch | [unofficial-patch.md](unofficial-patch.md) | nothing serious, 2 unused scripts and 8 templates do not compile |
 
 Nothing to report so far: Sonora (100 of 100 sampled scripts decompile and recompile identically), the Restoration Project (not checked yet), sfall, sslc.
 
