@@ -1,0 +1,120 @@
+fallout2-ce/fallout2-ce|158|pitfalls|compatibility report|Crashes reproducibly when using Monster Skull on Bike in a Sonora save
+fallout2-ce/fallout2-ce|162|data-config|feature request|Wants load and save slot behaviour controlled by an optional config setting
+fallout2-ce/fallout2-ce|196|pitfalls|compatibility report|RPU is fully supported; only known gap is the Slot Jinxer perk not displaying
+fallout2-ce/fallout2-ce|203|pitfalls|compatibility report|Et Tu basically runs in CE but is not recommended for a full playthrough
+fallout2-ce/fallout2-ce|269|script-model,pitfalls|bug|Crash "Can't find script" when climbing ladders in Modoc after placing dynamite
+fallout2-ce/fallout2-ce|290|pitfalls|question|Asks whether the latest UP mod works with CE
+fallout2-ce/fallout2-ce|378|script-model,sfall-ce|compatibility report|Tracks which FO2Tweaks opcodes and scripts are implemented in CE
+fallout2-ce/fallout2-ce|467|script-model,pitfalls|bug|Null pointer crash in opTokenize after a multi-hour rest with RPU on macOS
+fallout2-ce/fallout2-ce|502|sfall-ce,pitfalls|bug|get/set_object_data use raw struct offsets that do not match in CE on 64-bit
+fallout2-ce/fallout2-ce|510|script-model,dialogue-msg|bug|Cannot talk to Cassidy with RPU; unimplemented fs_copy in the has_head path blocks it
+fallout2-ce/fallout2-ce|534|data-config,pitfalls|bug|Invisible raider critter in V15 with RPU cannot be aimed or killed
+fallout2-ce/fallout2-ce|630|script-model|bug|Gecko reactor robot does not move with RPU; reporter has not investigated
+fallout2-ce/fallout2-ce|699|script-model,sfall-ce|compatibility report|Checklist of opcodes and features Mutants Rising needs and their CE status
+fallout2-ce/fallout2-ce|765|script-model,pitfalls|bug|Interpreter reports unsupported obj_carrying_pid_obj and a conditional operator; quest blocked
+fallout2-ce/fallout2-ce|83|script-model,pitfalls|bug|Crash when picking up power armor in a Sonora save; stack shows scriptGetScript
+sfall-team/sfall|104|sfall-ce|question|Asks about argument numbering for set_sfall_arg with several hook scripts on one hook point
+sfall-team/sfall|105|ssl-language,tools|bug|Compiler error "Required constant" when a switch uses a variable; asks if only literals work
+sfall-team/sfall|106|sfall-ce,pitfalls|bug|Game crashes when a grenade is thrown at a door object that has no script
+sfall-team/sfall|109|ssl-language,sfall-ce|feature request|Asks why opcode ceil was disabled; rounding up needs a macro now
+sfall-team/sfall|111|script-model,sfall-ce|feature request|Wants a function to get a script number by name instead of a hard-coded number
+sfall-team/sfall|121|sfall-ce|feature request|Wants safe functions to read and write object fields instead of raw read/write at offsets
+sfall-team/sfall|131|script-model,sfall-ce|feature request|Asks to hook a specific procedure in an existing script, e.g. Sulik opening a jammed door
+sfall-team/sfall|133|sfall-ce,pitfalls|bug|fix_array seems to reset the temporary array to 0
+sfall-team/sfall|149|sfall-ce|bug|Posts a code patch that widens the allowed stat range for set_critter_stat
+sfall-team/sfall|165|sfall-ce|question|Asks for opinion on how hooks are embedded in engine code
+sfall-team/sfall|17|data-config,sfall-ce|feature request|Wants a runtime toggle for party control because manual control is tedious
+sfall-team/sfall|176|sfall-ce|bug|Reports a serious bug in the engine-call wrapper macros for Watcom calls
+sfall-team/sfall|179|data-config,sfall-ce|feature request|Asks party control to centre on the selected member and remove roof tiles
+sfall-team/sfall|183|dialogue-msg,sfall-ce|feature request|Wants an alternate msg location for female characters so translations stay workable
+sfall-team/sfall|194|sfall-ce|feature request|Asks set_swiftlearner_mod to grant the exact XP amount
+sfall-team/sfall|196|sfall-ce|question|Asks what fs_find, fs_pos, fs_seek and fs_resize do and return on error
+sfall-team/sfall|197|sfall-ce,script-model|question|Docs say a global script needs start; a test script without it seems to run
+sfall-team/sfall|198|sfall-ce,data-config|bug|Weapon perk and range set with set_proto_data log correct values but nothing changes in game
+sfall-team/sfall|201|sfall-ce,ssl-language|feature request|get/set_sfall_global names must be exactly 8 characters; asks compiler to error on others
+sfall-team/sfall|202|sfall-ce|feature request|set_critter_skill_points cannot subtract because negative values are refused
+sfall-team/sfall|203|dialogue-msg,sfall-ce,pitfalls|bug|StartGDialogFix crashes at some NPC dialog starts such as Kaga and Petey
+sfall-team/sfall|207|sfall-ce|feature request|tile_under_cursor is not enough for auto cursor mode; asks for an object-under-cursor function
+sfall-team/sfall|209|dialogue-msg,sfall-ce|feature request|Asks for a function returning the current critter in dialogue mode
+sfall-team/sfall|210|sfall-ce,pitfalls|bug|get_weapon_ammo_pid returns -1 for an empty weapon, so reload cannot keep the ammo type
+sfall-team/sfall|213|sfall-ce,pitfalls|bug|Assigning 0 as a value in a map array does not work
+sfall-team/sfall|214|sfall-ce,script-model,pitfalls|bug|use_obj_on_obj from a global script crashes even with set_self
+sfall-team/sfall|215|sfall-ce,script-model|feature request|set_light_level from a global script reverts or flickers; asks for a hook
+sfall-team/sfall|216|sfall-ce|feature request|Wants the real damage type exposed in the combatdamage hook
+sfall-team/sfall|218|sfall-ce,pitfalls|bug|set_sfall_return(0) in HOOK_USEOBJON still runs the Doctor skill and can destroy the bag
+sfall-team/sfall|220|sfall-ce,data-config|bug|Cheat script using HOOK_CARTRAVEL to disable fuel use shows glitches
+sfall-team/sfall|223|sfall-ce,script-model|bug|Levelling Sulik and Klint via exploit when combat ends while controlling a party member
+sfall-team/sfall|224|sfall-ce,script-model|question|has_trait seems to return results only for party members
+sfall-team/sfall|230|sfall-ce|other|Describes set_fake_perk and set_selectable_perk: fake perks save but do nothing alone
+sfall-team/sfall|233|data-config,sfall-ce|question|Asks whether the base proto can stop setting save/proto.pro read-only so party members keep levels
+sfall-team/sfall|235|sfall-ce|bug|get_kill_counter does not increase for ants in the temple when ExtraKillTypes is on
+sfall-team/sfall|244|sfall-ce|bug|critter_mod_skill rounds odd values down with tagged skills (+4 instead of +5)
+sfall-team/sfall|247|sfall-ce,pitfalls|bug|Game crashes when opening the menu after loading a save, following a simple fs_copy
+sfall-team/sfall|25|sfall-ce|feature request|Wants scripts to handle mouse clicks on buttons and panels and to draw UI
+sfall-team/sfall|253|sfall-ce,script-model|feature request|Wants a hook that fires when a worldmap random encounter happens
+sfall-team/sfall|266|sfall-ce|question|Asks why removing an equipped object runs no hook and obj_drop does not either
+sfall-team/sfall|274|dialogue-msg,sfall-ce|feature request|Ideas for replacing parts of .msg lines, offered as ideas rather than a request
+sfall-team/sfall|277|sfall-ce,script-model|bug|timed_event behaves inconsistently in a global script test
+sfall-team/sfall|283|sfall-ce|bug|HOOK_ONDEATH runs in a different order when a party member is present
+sfall-team/sfall|285|sfall-ce|feature request|Wants write_byte and similar to take an optional length, like SafeMemSet
+sfall-team/sfall|286|dialogue-msg,sfall-ce|bug|Bottle cap count disappears from dialogue after visiting barter
+sfall-team/sfall|290|sfall-ce|feature request|Asks for HOOK_GAMEMODECHANGE to run before a game is loaded
+sfall-team/sfall|292|script-model,pitfalls|bug|remove_script in pickup_p_proc stops early; second pickup picks the item up
+sfall-team/sfall|293|sfall-ce|other|HOOK_DESCRIPTIONOBJ name misleads: it only works on items
+sfall-team/sfall|298|sfall-ce,script-model|question|obj_can_see_obj cannot see objects behind another critter; asks if that is normal
+sfall-team/sfall|30|sfall-ce|question|set_critter_burst_disable has no visible effect in a companion script; asks for docs
+sfall-team/sfall|300|pitfalls|compatibility report|Weather mod shows large white blocks across the screen; interface mask works
+sfall-team/sfall|307|sfall-ce|feature request|Asks for get_stat_max and get_stat_min script functions
+sfall-team/sfall|309|pitfalls,sfall-ce|compatibility report|Hero Appearance Mod keeps the female appearance after a pregen female is selected
+sfall-team/sfall|312|data-config,script-model|bug|Setting GVAR_ENEMY_ARROYO (index 7) to 1 plays the last Hakunin video
+sfall-team/sfall|313|data-config,sfall-ce|feature request|Perks.ini GVAR conditionals fail when the hardcoded GVAR starts at 0; wants 0 accepted
+sfall-team/sfall|314|sfall-ce|feature request|Fake perk stat changes show only after reopening the character screen; wants a redraw function
+sfall-team/sfall|324|data-config,script-model|bug|Two GVARs numbered 101 make later GVARs misindexed in VAULT13.GAM and GLOBAL.H
+sfall-team/sfall|331|sfall-ce|feature request|play_sfall_sound cannot play ACM files; needed alongside stop_sfall_sound
+sfall-team/sfall|332|sfall-ce|question|Asks how to remove the short gap when play_sfall_sound loops
+sfall-team/sfall|337|sfall-ce,pitfalls|bug|foreach loop with critter_dmg works only the first time; later values are zero
+sfall-team/sfall|339|sfall-ce|feature request|TOHIT hook gives hit chance after capping; wants an extra uncapped argument
+sfall-team/sfall|34|sfall-ce|feature request|Asks for a karma change hook, since the display setting already exists in ddraw.ini
+sfall-team/sfall|340|sfall-ce|feature request|Asks for a variant of HOOK_REMOVEINVENOBJ that runs after the move
+sfall-team/sfall|341|sfall-ce|feature request|Wants a return int on HOOK_REMOVEINVENOBJ like other hooks
+sfall-team/sfall|347|sfall-ce,script-model|bug|NPCs do not reload weapons earlier with the leftover AP function
+sfall-team/sfall|35|sfall-ce|feature request|Asks for an explosion hook after dynamite in a bag exploded in an odd way
+sfall-team/sfall|351|dialogue-msg,sfall-ce|feature request|Wants the combat log critter name overridable instead of the scrname.msg lookup
+sfall-team/sfall|359|script-model,sfall-ce|bug|map_update_p_proc stops running; klaxons are not destroyed in the test script
+sfall-team/sfall|365|sfall-ce,pitfalls|bug|Freeze on entering Modoc or the Den from sfall 4.2.9; 4.2 is fine
+sfall-team/sfall|368|data-config,dialogue-msg|feature request|Asks why all languages are not in one translations.ini
+sfall-team/sfall|374|sfall-ce,script-model|compatibility report|Vertibird mod: flying to any location leaves the screen faded and blank
+sfall-team/sfall|375|sfall-ce,script-model|feature request|Identical global scripts with different names need unique identifiers
+sfall-team/sfall|376|sfall-ce,pitfalls|bug|Crash when creating a new window with create_win in a test script
+sfall-team/sfall|381|sfall-ce|question|Asks whether the scanner ability can be force-enabled without the item
+sfall-team/sfall|414|sfall-ce|feature request|HOOK_TOHIT lacks weapon and ammo, which affect accuracy
+sfall-team/sfall|419|sfall-ce,script-model|feature request|Wants action_being_used passed to StdProcedure so the hook can capture it
+sfall-team/sfall|423|sfall-ce|bug|Bypassed damage is not shown for the dude in combatdamage hook; works for critters
+sfall-team/sfall|45|data-config,sfall-ce|feature request|Wants script access to books.ini skill-point variables
+sfall-team/sfall|453|sfall-ce,tools|feature request|Splitting the detail field in functions.yml would allow signature help
+sfall-team/sfall|514|sfall-ce,script-model|bug|OBJ_DATA_WHO_HIT_ME becomes -1 after re-entering a map, breaking critter_add_trait team set
+sfall-team/sfall|517|pitfalls,sfall-ce|compatibility report|Random freezes with RPU after updating the sfall DLL to 4.4.3
+sfall-team/sfall|551|sfall-ce|bug|explosion() runs damage and effects outside combat but not once combat starts
+sfall-team/sfall|559|sfall-ce,pitfalls|compatibility report|Outline key does not trigger in sfall 4.4.4 bundled with Sonora
+sfall-team/sfall|561|sfall-ce|feature request|Wants town_map from Fallout 1 re-implemented for fast travel in big locations
+sfall-team/sfall|571|sfall-ce,data-config|bug|get_tile_fid sometimes returns 1 for tiles that have another fid
+sfall-team/sfall|59|sfall-ce|feature request|Wants a function reporting whether the last steal attempt succeeded
+sfall-team/sfall|602|sfall-ce|feature request|Wants the game speed value readable, maybe settable, from scripts
+sfall-team/sfall|623|sfall-ce|bug|HOOK_REMOVEINVENOBJ does not fire when an item is used from a hand slot
+sfall-team/sfall|628|sfall-ce|bug|AOE explosion after interrupted animations plays death animations out of order
+sfall-team/sfall|63|sfall-ce|feature request|Wants item_weight and item_total_weight exposed as script functions
+sfall-team/sfall|64|ssl-language,sfall-ce|question|Asks whether Lua would help script creation
+sfall-team/sfall|65|sfall-ce|feature request|Proposes user-defined hook scripts that take control from the engine
+sfall-team/sfall|66|sfall-ce|feature request|Wants new get_game_mode values for intface use, loot and barter
+sfall-team/sfall|67|sfall-ce,pitfalls|bug|set_attack_is_explosion_fire gives explosion effects but no radius damage
+sfall-team/sfall|78|sfall-ce|bug|Flare does not light up when thrown or on the ground with ExplosionsEmitLight enabled
+sfall-team/sfall|8|dialogue-msg,sfall-ce|feature request|Asks for a hook at the end of every dialogue for NPC armour appearance
+sfall-team/sfall|84|sfall-ce|feature request|Wants the Reload hotkey moved into a mod script out of sfall code
+sfall-team/sfall|85|data-config,sfall-ce|feature request|Wants a script function to change an INI parameter value
+sfall-team/sfall|87|sfall-ce|feature request|Wants PartyControl or CombatControl moved into a hook-based script
+sfall-team/sfall|90|sfall-ce,data-config|feature request|Wants more car script functions, such as remaining gas
+sfall-team/sfall|92|sfall-ce,pitfalls|bug|In sfall 4.0 combat, NPCs flee from the player
+sfall-team/sfall|94|sfall-ce,pitfalls|compatibility report|Hero Appearance Mod loses the custom appearance on load and shows the default
+sfall-team/sfall|95|sfall-ce,ssl-language|bug|town_map does not compile though documented like world_map
+sfall-team/sfall|97|sfall-ce|feature request|Wants steal and sneak usable on critters under set_dude_obj control
+sfall-team/sfall|98|ssl-language,tools|compatibility report|EcCo scripts fail to recompile with int2ssl/compile.exe from modderspack 3.8.2 or 3.8.3

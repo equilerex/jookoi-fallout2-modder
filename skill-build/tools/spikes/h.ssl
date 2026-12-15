@@ -1,0 +1,12 @@
+procedure start;
+procedure viaAt begin display_msg("viaAt"); end
+procedure viaString begin display_msg("viaString"); end
+procedure viaVar begin display_msg("viaVar"); end
+procedure never begin display_msg("never"); end
+procedure start begin
+  variable s;
+  s := "via" + "Var";
+  register_hook_proc(5, viaAt);
+  call "viaString";
+  call s;
+end

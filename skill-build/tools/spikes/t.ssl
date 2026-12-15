@@ -1,0 +1,12 @@
+procedure start;
+procedure side(variable x);
+procedure side(variable x) begin
+  display_msg("side");
+  return x;
+end
+procedure start begin
+  if (side(0) and side(1)) then display_msg("a");
+  if (side(1) or side(0)) then display_msg("b");
+  if (side(0) andAlso side(1)) then display_msg("c");
+  if (side(1) orElse side(0)) then display_msg("d");
+end
