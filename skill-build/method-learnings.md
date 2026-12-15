@@ -41,6 +41,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 27 | Check severity before writing a finding down: is the broken file used at all? | Two broken text files looked serious, neither is loaded by the game | convert-docs: verify rules | open |
 | 28 | Compare sources by content before dropping one as a duplicate, and list every source file with "used", "duplicate of" or "skipped, why" | A PDF guide was missed because its title matched another guide. Found only when the owner asked how the docs are used | convert-docs: `sources.md`, extract phase | open |
 | 29 | Agree a limit for checking real projects, and keep one project unread for the final test | Owner call: the mod audit was useful but expensive, and a project analysed earlier cannot test the skill fairly | convert-docs: intake, verify phase | open |
+| 30 | When an agent reports back, list its background shells and stop the ones still running. Never run `cat > file` without input, it waits forever | A shell of the finished phase 4 agent sat idle for three hours. The orchestrator had told the owner that nothing hangs, after checking only the tests | convert-docs: "Small steps, saved as you go", brief template | open |
 
 ## Tools that could move into the method
 
