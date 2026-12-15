@@ -44,5 +44,6 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 
 - **Hook scripts run in opposite order.** sfall runs the last registered script first, CE the first registered. When several set a return value, a different script wins. `SFALL_COMPATIBILITY.md` mentions the order, but not this effect. `source`
 - **`init_hook` stops the script on CE.** The compatibility document says it is not implemented, but not that calling it ends the script. Use `game_loaded`. `source`
+- **CE can list what a mod uses that CE lacks.** `fallout2-ce.exe --scan-unimplemented > scan.txt` in the game folder, then quit at the main menu. It also scans archives the game does not load, such as `sfall.dat`, so a hit there can be harmless. It does not show functions that work only partly. A check for unknown config keys is in the source, but nothing calls it. `tested` on Mutants Rising, the config part `source`
 - **A listed `gl*.int` is not a global script.** CE skips every such file named in `scripts.lst`. The original sfall skips only names of up to 8 characters, so a longer name works there and fails on CE. `source`
 - **CE reports itself as sfall 4.3.4.** A version check cannot tell the engines apart. `metarule_exist("set_rest_option")` is true on CE only. `source`

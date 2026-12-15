@@ -9,7 +9,7 @@ Checked at commit `2577e1cc` (2026-12-14) by reading the source. Nothing was tes
 Level: `source`. `sfall_opcodes.cc:2722`, `interpreter.cc:2682`, `:2691`, `:2728`.
 
 - The opcode (0x81ea) is left out on purpose as obsolete. An unknown opcode is a fatal script error, and the stopped script does not run again in that session.
-- Mutants Rising 0.0.3 calls it in two global scripts (`gl_ammopa`, `gl_weapon_reload`). Both lose their effect. The tracker for that mod (issue 699) has `init_hook` ticked.
+- Mutants Rising 0.0.3 calls it in two global scripts (`gl_ammopa`, `gl_weapon_reload`). Both lose their effect. `--scan-unimplemented` reports both. The tracker for that mod (issue 699) has `init_hook` ticked.
 - `SFALL_COMPATIBILITY.md` marks the group as supported and says in the notes that `init_hook` will not be implemented. It does not say that calling it stops the script.
 - **Idea:** register it and always return 0. That is what sfall returns to any script registered with `register_hook`.
 

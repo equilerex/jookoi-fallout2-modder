@@ -29,7 +29,7 @@ Second method: plain text search in the decompiled scripts and a separate text f
 | 57 missing texts in 28 scripts | all confirmed |
 | `LVC47` and `LVI50` without a text file in the mod | confirmed |
 | `CEDC13`, `CEDC53`, `CEDC53B` raise global variable 7 | confirmed |
-| `init_hook` in `gl_ammopa` and `gl_weapon_reload` | confirmed |
+| `init_hook` in `gl_ammopa` and `gl_weapon_reload` | confirmed, also by CE's own scan on 2026-12-16, which does not use `int2ssl` |
 | local variable numbers in `ziradio`, `NCRC19`, `GROOMC69`, `khansc41`, `khansi1` | confirmed |
 | 59 repeated text ids in 16 files, `GROOMC42.msg` and `CMBATAI2.msg` broken | confirmed |
 | `LVC95`, special areas 45 and 46, other rows with level `source` | not part of this recheck. They come from reading source or a round trip |
