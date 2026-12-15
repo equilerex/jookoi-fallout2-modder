@@ -62,6 +62,9 @@ When you read function or hook docs anyway, add argument types, allowed values, 
 
 ## Known traps in the sources
 
+- `and` and `or` have the same precedence in SSL and are read left to right: `a or b and c` means `(a or b) and c`. Shown by compiling. Always write brackets.
+- The decompiler swaps `and` and `or` in `a and (b or 5) and d` when the code was compiled with `-s`.
+
 - Script numbers: `scripts.lst`, headers, `.pro` and `.map` may count from 0 or from 1. Settle it from source once, in `script-model`, and link there.
 - `scripts.lst` names over 13 characters: CE stops reading the list at that line (`scripts.cc`, `scriptsLoadScriptsList`).
 - Old guides use the BIS compiler, `#define` macros without `-p`, and `hs_*.int` hook scripts. None of that is the current way.

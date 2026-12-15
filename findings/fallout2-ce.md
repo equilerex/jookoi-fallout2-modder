@@ -1,0 +1,39 @@
+# Fallout 2 Community Edition
+
+Checked at commit `2577e1cc` (2026-12-14) by reading the source. Nothing was tested in game.
+
+## Findings
+
+### 1. `init_hook` stops a script instead of returning a value
+
+Level: `source`. `sfall_opcodes.cc:2722`, `interpreter.cc:2682`, `:2691`, `:2728`.
+
+- The opcode (0x81ea) is left out on purpose as obsolete. An unknown opcode is a fatal script error, and the stopped script does not run again in that session.
+- Mutants Rising 0.0.3 calls it in two global scripts (`gl_ammopa`, `gl_weapon_reload`). Both lose their effect. The tracker for that mod (issue 699) has `init_hook` ticked.
+- `SFALL_COMPATIBILITY.md` marks the group as supported and says in the notes that `init_hook` will not be implemented. It does not say that calling it stops the script.
+- **Idea:** register it and always return 0. That is what sfall returns to any script registered with `register_hook`.
+
+### 2. sfall switches that mods use and CE does not have
+
+Level: `source`. Mutants Rising sets all four.
+
+| sfall setting | What CE does instead | Effect in that mod |
+|---|---|---|
+| `DisableArroyoEvents` | always runs the Arroyo check (`scripts.cc`, `_scriptsCheckGameEvents`). The timers can be moved, the check of global variable 7 cannot be turned off | game over, see [mutants-rising.md](mutants-rising.md) |
+| `DisableSpecialAreas` | always handles area 45 as the fake Vault 13 (`worldmap.cc`, `wmCheckGameAreaEvents`) | a real place can vanish from the world map |
+| `ObjCanSeeObj_ShootThru_Fix` | not available, open in issue 699 | unknown |
+| `AnimationsAtOnceLimit` | fixed at 64 (`animation.cc:48`) | unknown |
+
+### 3. Reading a local variable outside the map's range gives -1
+
+Level: `source`. `map.cc` `mapGetLocalVar`, `scripts.cc` `scriptGetLocalVar`. The original engine returns 0, and sfall does not change that. A script with a wrong number behaves differently on CE, for example `ziradio` in Mutants Rising.
+
+### 4. Macros that stop the script
+
+Level: `source`. `sfall_metarules.cc`, `intface_redraw` with an argument is a fatal error. The document says only the form without arguments works. The header macros `interface_redraw_all` and `interface_redraw_win` both pass an argument, so they stop the script too, and the document does not mention them.
+
+## Known and documented, listed so nobody reports it
+
+- Hooks of several scripts run in the opposite order to sfall. Noted in the source and in `SFALL_COMPATIBILITY.md`.
+- `set_fake_trait`, `fs_create`, `set_hero_style`, `set_hero_race` and `eax_available` do nothing.
+- A script name over 13 characters in `scripts.lst` stops the list from loading. The original engine has the same limit.
