@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Byte-exact: encodings and line endings matter to the game and to the lint tests
+*.msg -text
+*.int binary
