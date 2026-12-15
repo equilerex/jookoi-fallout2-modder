@@ -39,6 +39,8 @@ The method expects one official manual, one forum and one app to apply changes t
 | 25 | When an agent was cut off, first have it write its notes and nothing else (one call, about a minute), then continue with fresh agents from the notes | Phase 3: 7 sections of conclusions saved in 75 seconds | convert-docs: "Small steps, saved as you go" | open |
 | 26 | Keep the defects found in the sources themselves, one file per project, with the level of proof, separate from the skill. They are useful to the authors of those projects | Owner request. One mod audit gave 3 serious defects, 1 reproduced decompiler bug and several engine gaps | convert-docs: output of the verify phase | open |
 | 27 | Check severity before writing a finding down: is the broken file used at all? | Two broken text files looked serious, neither is loaded by the game | convert-docs: verify rules | open |
+| 28 | Compare sources by content before dropping one as a duplicate, and list every source file with "used", "duplicate of" or "skipped, why" | A PDF guide was missed because its title matched another guide. Found only when the owner asked how the docs are used | convert-docs: `sources.md`, extract phase | open |
+| 29 | Agree a limit for checking real projects, and keep one project unread for the final test | Owner call: the mod audit was useful but expensive, and a project analysed earlier cannot test the skill fairly | convert-docs: intake, verify phase | open |
 
 ## Tools that could move into the method
 
