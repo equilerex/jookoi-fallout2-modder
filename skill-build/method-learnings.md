@@ -29,6 +29,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 15 | A restrictive licence needs a middle path between "stop" and "go": facts only, no copied code or text, private by default, licence check before release | CE, sfall, RPU and UP | convert-docs: scope section | open |
 | 16 | Checking tools must say "not checked". Silence reads as "ok" | Pending: phase 2 review | convert-docs: scripts section. create-skill: script rules | open |
 | 17 | One data file for both the agent (grep) and the scripts, so they cannot disagree. It also removes the YAML dependency from shipped scripts | `api-index.tsv` | create-skill: script rules | open |
+| 18 | Long jobs need a timeout per item, a progress line and no leftover watcher. Otherwise the owner cannot tell slow from stuck | The issue fetch was finished while its watcher kept waiting, and the owner asked if the tests hang. The round-trip runs had a timeout per file and were fine | convert-docs: brief template. create-skill: script rules | open |
 
 ## Tools that could move into the method
 
