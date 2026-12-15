@@ -67,6 +67,10 @@ When you read function or hook docs anyway, add argument types, allowed values, 
 - Old guides use the BIS compiler, `#define` macros without `-p`, and `hs_*.int` hook scripts. None of that is the current way.
 - Hook order is reversed between sfall and CE when several scripts use the same hook.
 
+## Save as you go
+
+You can be cut off at any time. Keep the notes file named in your brief up to date: add each conclusion with its source when you reach it, and a short list of what is still open. Write the reference file section by section. Someone else must be able to continue from these two files alone.
+
 ## Report back
 
 File and size, samples written and their check result, name check result, every `[unverified]` claim, facts where sources disagree, errors found in other files, what you left out on purpose.

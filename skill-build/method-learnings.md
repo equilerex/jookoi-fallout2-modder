@@ -34,7 +34,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 20 | The builder may correct the plan, and must bring the evidence | The phase 2 agent disproved a planning claim (string-named procedures survive). The planner had misread its own test output | convert-docs: brief template | open |
 | 21 | Write the ownership table before drafting: which file owns which topic, so parallel drafters link instead of repeating | Pending: phases 5 and 6 | convert-docs: `authoring-spec.md` template | open |
 | 22 | Reviewer edits need the same source check as drafter text | The orchestrator replaced a wrong row with another wrong claim about `car_gas_amount`, the function doc showed it | convert-docs: verify rules | open |
-| 23 | Every long-running agent keeps a notes file on disk and adds each conclusion when it is made. Do not start several large agents close to a usage limit | Three agents stopped at once on the limit. Their files survived, their conclusions existed only in transcripts and had to be dug out | convert-docs: brief template, roles | confirmed |
+| 23 | Every long-running agent keeps a notes file on disk and adds each conclusion when it is made. Do not start several large agents close to a usage limit | Three agents stopped at once on the limit. Their files survived, their conclusions existed only in transcripts and had to be dug out | convert-docs: section "Small steps, saved as you go", `authoring-spec.md` template | applied 2026-12-15 |
 
 ## Tools that could move into the method
 
