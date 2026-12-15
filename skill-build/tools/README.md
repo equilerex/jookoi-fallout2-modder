@@ -10,6 +10,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `find_thin_handlers.py <workspace>` | lists CE handlers that do almost nothing, to find stubs the generator missed |
 | `split_docs.py`, then `index_docs.py` | splits the guides and docs into sections and writes `INDEX.tsv` with topics. Manual topics: `topic_overrides.tsv` |
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
+| `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
 | `run_roundtrip.py` | decompiles a random sample of `.int` files, recompiles and compares them |
 | `mutate_compare.py` | changes one thing in decompiled scripts and checks that the compare notices |
 | `run_up_compile.py` | compiles a sample of Unofficial Patch scripts on a copy |

@@ -32,6 +32,8 @@ The method expects one official manual, one forum and one app to apply changes t
 | 18 | Long jobs need a timeout per item, a progress line and no leftover watcher. Otherwise the owner cannot tell slow from stuck | The issue fetch was finished while its watcher kept waiting, and the owner asked if the tests hang. The round-trip runs had a timeout per file and were fine | convert-docs: brief template. create-skill: script rules | open |
 | 19 | The reviewer attacks the validators with own tests, not the builder's suite. Best attack: change one thing in valid input and count how many changes go unnoticed. Always run an unchanged control group | 175 of 175 changes noticed, control 59 of 60. Own faulty scripts found one problem that was only a warning and always fails in game | convert-docs: verify phase, review gate | open |
 | 20 | The builder may correct the plan, and must bring the evidence | The phase 2 agent disproved a planning claim (string-named procedures survive). The planner had misread its own test output | convert-docs: brief template | open |
+| 21 | Write the ownership table before drafting: which file owns which topic, so parallel drafters link instead of repeating | Pending: phases 5 and 6 | convert-docs: `authoring-spec.md` template | open |
+| 22 | Reviewer edits need the same source check as drafter text | The orchestrator replaced a wrong row with another wrong claim about `car_gas_amount`, the function doc showed it | convert-docs: verify rules | open |
 
 ## Tools that could move into the method
 
