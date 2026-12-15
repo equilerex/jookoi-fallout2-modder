@@ -67,6 +67,19 @@ def _msg_map(path):
     return {e.id: e.text.decode("latin-1").strip() for e in entries}
 
 
+def _gam_names(text: str, section: str) -> list[str]:
+    """Variable names in the order the engine counts them: every line after the section that is not empty or a // comment."""
+    names, inside = [], False
+    for line in text.splitlines():
+        if not inside:
+            inside = line.startswith(section)
+            continue
+        if not line or line.startswith("//"):
+            continue
+        names.append(line.split(":=")[0].strip() if ":=" in line else "")
+    return names
+
+
 class KnownNames:
     """value -> list of {name, source} per kind. Built once, shared by all workers."""
 
@@ -105,8 +118,9 @@ class KnownNames:
                     if num >= 1000:
                         self._add(self.mvar, num % 1000, name, "mvar.msg map %d" % (num // 1000))
             for num, name in _msg_map(_ci_find(gd, "scrname.msg")).items():
-                if name:
-                    self._add(self.script, num, name, "scrname.msg")
+                if name and num > 100:
+                    # the id is the scripts.lst line number plus 100
+                    self._add(self.script, num - 100, name, "scrname.msg")
             pro_msgs = {k: _msg_map(_ci_find(gd, v[1])) for k, v in PROTO_DIRS.items()}
             break
         else:
@@ -119,13 +133,16 @@ class KnownNames:
                 break
         if lst:
             self.scripts_lst = L.parse_scripts_lst(lst)
-        # .gam files: NAME := value; // (index)
-        gam_re = re.compile(r"^\s*((?:GVAR|MVAR)_\w+)\s*:=\s*(-?\d+)\s*;\s*//\s*\(?\s*(\d+)", re.M)
-        for gam in list(mod.glob("data/*.gam")) + list(mod.glob("data/*.GAM")):
-            txt = gam.read_bytes().decode("latin-1")
-            for name, _val, idx in gam_re.findall(txt):
-                if name.startswith("GVAR_"):
-                    self._add(self.gvar, int(idx), name, gam.name)
+        # .gam files: the engine numbers the variables by position. The "(N)" comments are only for people
+        # and are wrong in places, also in the base game's file.
+        for gam in sorted({p.resolve() for p in mod.glob("data/*") if p.suffix.lower() == ".gam"}):
+            names = _gam_names(gam.read_bytes().decode("latin-1"), "GAME_GLOBAL_VARS:")
+            if names:
+                # position beats gvar.msg, which only repeats the names for people and tools
+                self.gvar = {}
+                for number, name in enumerate(names):
+                    if name:
+                        self._add(self.gvar, number, name, gam.name)
         # protos: header holds the PID and the message base
         for dname, (_t, _m) in PROTO_DIRS.items():
             d = mod / "proto" / dname

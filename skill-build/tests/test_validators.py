@@ -236,6 +236,12 @@ class DecompileTool(unittest.TestCase):
             self.assertEqual(rep["summary"]["flag_class"].get("mixed"), 1)
             self.assertTrue((out / "clean_dual.names.json").is_file())
 
+    def test_global_variables_are_numbered_by_position(self):
+        import decompile as D
+
+        text = "GAME_GLOBAL_VARS:\n//GLOBAL  NUMBER\n\nGVAR_A :=0; // (0)\nGVAR_B :=5; // (0)\n\n// note\nGVAR_C :=1; // (7)\n"
+        self.assertEqual(D._gam_names(text, "GAME_GLOBAL_VARS:"), ["GVAR_A", "GVAR_B", "GVAR_C"])
+
     def test_output_inside_input_is_refused(self):
         with tempfile.TemporaryDirectory() as td:
             rc, rep, err = run("decompile.py", td, "-o", td)

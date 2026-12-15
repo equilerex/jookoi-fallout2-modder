@@ -12,6 +12,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
 | `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
 | `dat2.py` | lists and extracts files from Fallout 2 `.dat` archives, read only. Never extract game files into this repo |
+| `build_mod_script_table.py` | builds the table of a mod's scripts with name, description, maps, area and text file. Source of `assets/project-mutants-rising-scripts.tsv` |
 | `script_refs.py` | shows which scripts the maps and prototypes of a mod use, and which nothing uses |
 | `int_describe.py` | describes a compiled script from its opcodes and strings, for scripts the decompiler cannot read |
 | `run_roundtrip.py` | decompiles a random sample of `.int` files, recompiles and compares them |
