@@ -40,3 +40,4 @@ fs_find,sfall opcode,ce,partial,"yes (implemented: fs_copy, fs_find, fs_delete)"
 fs_find,sfall opcode,note,"alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered)",,,
 fs_delete,sfall opcode,ce,partial,"yes (implemented: fs_copy, fs_find, fs_delete)","fs_copy only registers a path alias used for asset lookup; there is no virtual file content, read, write or resize",fallout2-ce/src/sfall_filesystem.cc:58; fallout2-ce/SFALL_COMPATIBILITY.md:116
 fs_delete,sfall opcode,note,"alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered)",,,
+scr_return,vanilla,args,(int value) -> void,,signature list of the script editor shows no argument. The engine handler pops one integer,fallout2-ce/src/interpreter_extra.cc:5002

@@ -1,0 +1,15 @@
+/* Spatial script sample. Place it in the mapper as a spatial script on a tile,
+   or create it with create_spatial(<scripts.lst line>, tile, elevation, radius).
+   Any walking critter can fire it, so test source_obj. */
+
+procedure start;
+procedure spatial_p_proc;
+
+procedure start begin
+end
+
+procedure spatial_p_proc begin
+   if (source_obj == dude_obj) then begin
+      display_msg("You step on the marked spot.");
+   end
+end

@@ -85,7 +85,7 @@ setoneoptpause	vanilla	0x809e	(1 args)	yes	yes	yes			fallout2-ce/src/interpreter
 selectfilelist	vanilla	0x809f	(string title, string mask) -> string	yes	yes	yes			fallout2-ce/src/interpreter_lib.cc:2240; sslc/parselib.c:102
 tokenize	vanilla	0x80a0	(3 args)	yes	yes	yes			fallout2-ce/src/interpreter_lib.cc:2241; sslc/parselib.c:106
 give_exp_points	vanilla	0x80a1	(int points) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5001; sslc/extra.c:1273
-scr_return	vanilla	0x80a2	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5002; sslc/extra.c:1274
+scr_return	vanilla	0x80a2	(int value) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5002; sslc/extra.c:1274; fallout2-ce/src/interpreter_extra.cc:5002
 play_sfx	vanilla	0x80a3	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5003; sslc/extra.c:1275
 obj_name	vanilla	0x80a4	(ObjectPtr what) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5004; sslc/extra.c:1276
 sfx_build_open_name	vanilla	0x80a5	(2 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5005; sslc/extra.c:1277

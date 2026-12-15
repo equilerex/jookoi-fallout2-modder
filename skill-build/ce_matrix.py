@@ -745,7 +745,7 @@ def build(root):
             continue
         if field == "note":
             row["note"] = (row["note"] + "; " if row["note"] else "") + clean(value)
-        elif field in ("ce", "sfall", "alternative"):
+        elif field in ("ce", "sfall", "alternative", "args"):
             row[field] = clean(value)
         else:
             diag["override_bad_field"].append(key)

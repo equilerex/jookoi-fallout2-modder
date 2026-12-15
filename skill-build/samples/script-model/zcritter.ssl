@@ -1,0 +1,35 @@
+/* Critter script sample without dialogue. Needs scripts.lst line
+   "zcritter.int  # local_vars=1" and the critter .pro script field set to it.
+   There is no talk_p_proc, so talking uses the default (a missing event
+   procedure runs start, which stays empty here). Keep critter_p_proc cheap. */
+
+#define LVAR_Alerted    (0)
+
+procedure start;
+procedure critter_p_proc;
+procedure damage_p_proc;
+procedure destroy_p_proc;
+
+procedure start begin
+end
+
+procedure critter_p_proc begin
+   if (local_var(LVAR_Alerted) == 0) then begin
+      if (tile_distance_objs(self_obj, dude_obj) < 4) then begin
+         set_local_var(LVAR_Alerted, 1);
+         float_msg(self_obj, "Who goes there?", 0);
+      end
+   end
+end
+
+procedure damage_p_proc begin
+   /* fixed_param is the damage amount, source_obj the attacker */
+   if (fixed_param > 10) then begin
+      float_msg(self_obj, "Ouch!", 0);
+   end
+end
+
+procedure destroy_p_proc begin
+   /* runs when the critter dies, source_obj is who hit it last */
+   display_msg("The critter is dead.");
+end

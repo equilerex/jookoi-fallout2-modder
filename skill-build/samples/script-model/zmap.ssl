@@ -1,0 +1,29 @@
+/* Map script sample. Attach it as the map script in the mapper
+   (map header script id). Map scripts cannot use LVARs, so state is in MVARs.
+   MVAR 0 must exist in the map .gam file under MAP_GLOBAL_VARS. */
+
+#define MVAR_Visited    (0)
+
+procedure start;
+procedure map_enter_p_proc;
+procedure map_update_p_proc;
+procedure map_exit_p_proc;
+
+procedure start begin
+end
+
+procedure map_enter_p_proc begin
+   /* fixed_param is 1 on the first visit (map never saved), else 0 */
+   if (fixed_param == 1) then begin
+      display_msg("First visit to this map.");
+   end
+   set_map_var(MVAR_Visited, map_var(MVAR_Visited) + 1);
+end
+
+procedure map_update_p_proc begin
+   /* about every 30 seconds, and after dialogue, Pip-Boy, item use, elevation change */
+end
+
+procedure map_exit_p_proc begin
+   display_msg("Leaving the map.");
+end

@@ -1,0 +1,39 @@
+/* Item script sample. Needs a scripts.lst line "zitem.int  # local_vars=1"
+   and the item .pro script field set to that line.
+   Shows: empty start, use_p_proc with script_overrides, LVAR as use counter,
+   description_p_proc, a timer event on the item itself. */
+
+#define LVAR_Uses       (0)
+#define TIMER_Cooldown  (1)
+
+procedure start;
+procedure use_p_proc;
+procedure description_p_proc;
+procedure timed_event_p_proc;
+
+procedure start begin
+end
+
+procedure use_p_proc begin
+   variable uses;
+   script_overrides;
+   uses := local_var(LVAR_Uses);
+   if (uses >= 3) then begin
+      display_msg("The item is spent.");
+   end else begin
+      set_local_var(LVAR_Uses, uses + 1);
+      display_msg("You use the item.");
+      add_timer_event(self_obj, game_ticks(5), TIMER_Cooldown);
+   end
+end
+
+procedure description_p_proc begin
+   script_overrides;
+   display_msg("A plain item with a script.");
+end
+
+procedure timed_event_p_proc begin
+   if (fixed_param == TIMER_Cooldown) then begin
+      display_msg("The item is ready again.");
+   end
+end

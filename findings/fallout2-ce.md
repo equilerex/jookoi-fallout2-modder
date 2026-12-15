@@ -32,6 +32,10 @@ Level: `source`. `map.cc` `mapGetLocalVar`, `scripts.cc` `scriptGetLocalVar`. Th
 
 Level: `source`. `sfall_metarules.cc`, `intface_redraw` with an argument is a fatal error. The document says only the form without arguments works. The header macros `interface_redraw_all` and `interface_redraw_win` both pass an argument, so they stop the script too, and the document does not mention them.
 
+### 5. Event procedures that never run
+
+Level: `source`. `create_p_proc`, `combat_is_starting_p_proc` and `combat_is_over_p_proc` are in the name table of CE and of the original engine, but nothing calls them. Guides tell script authors to use `create_p_proc`. A debug message when a script defines one would help.
+
 ## Known and documented, listed so nobody reports it
 
 - Hooks of several scripts run in the opposite order to sfall. Noted in the source and in `SFALL_COMPATIBILITY.md`.
