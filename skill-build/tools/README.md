@@ -10,13 +10,21 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `find_thin_handlers.py <workspace>` | lists CE handlers that do almost nothing, to find stubs the generator missed |
 | `split_docs.py`, then `index_docs.py` | splits the guides and docs into sections and writes `INDEX.tsv` with topics. Manual topics: `topic_overrides.tsv` |
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
+| `run_roundtrip.py` | decompiles a random sample of `.int` files, recompiles and compares them |
+| `mutate_compare.py` | changes one thing in decompiled scripts and checks that the compare notices |
+| `run_up_compile.py` | compiles a sample of Unofficial Patch scripts on a copy |
+| `run_ce_false_positives.py` | runs `check_ssl.py` on CE's own test scripts. An error there is a real problem or a bug in the check |
+| `run_mod_scan.py` | `.int`-only checks over a whole mod |
+| `run_msg_hash_check.py` | proves that `msg_lint.py` changes no file |
+| `../tests/test_validators.py` | unit tests. Set `F2_WORKSPACE` to include the ones that need the clones |
 | `spikes/` | first experiments with the `.int` format and compile flags. Kept as a record, `check_ssl.py` and `decompile.py` in the skill replace them. `flags.py` and `audit.py` expect decompiled scripts in `mr/ssl` under the current folder |
 
 ## Refresh for a new engine version
 
 1. Update the clones and note the new commits.
 2. Run `ce_matrix.py <workspace> --check`. A failed check means the source changed shape or a number needs a new look. Find out which before changing the check.
-3. Run `git diff` on the two TSV files. That is the list of what changed for script authors.
-4. Run `find_thin_handlers.py` and read the new hits in the source.
-5. Search the skill references for every name that was removed or changed status, and update them.
-6. Update the pinned commits in the skill.
+3. Run the unit tests, `run_ce_false_positives.py` and `run_roundtrip.py`.
+4. Run `git diff` on the two TSV files. That is the list of what changed for script authors.
+5. Run `find_thin_handlers.py` and read the new hits in the source.
+6. Search the skill references for every name that was removed or changed status, and update them.
+7. Update the pinned commits in the skill.

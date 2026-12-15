@@ -1,0 +1,5 @@
+// message list 1 = scripts.lst line 0 = fixt_msg.msg ; id 999 is not in the file
+procedure start begin
+  display_msg(message_str(1, 100));
+  display_msg(message_str(1, 999));
+end

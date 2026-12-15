@@ -1,0 +1,7 @@
+#include "sfall.h"
+procedure start;
+procedure start begin
+  if (metarule_exist("set_rest_option")) then begin
+    sfall_func2("set_rest_option", 1, 1);
+  end
+end

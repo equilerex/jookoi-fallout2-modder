@@ -1,0 +1,9 @@
+#include "sfall.h"
+procedure start;
+procedure start begin
+  variable a, b;
+  a := dude_obj;
+  b := 3;
+  if (a andAlso obj_pid(a) == 16777216) then display_msg("sce");
+  if (a and b) then display_msg("plain");
+end

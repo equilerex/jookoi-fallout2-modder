@@ -1,0 +1,7 @@
+procedure start;
+procedure later begin
+  display_msg("later");
+end
+procedure start begin
+  call "later";
+end

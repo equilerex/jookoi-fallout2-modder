@@ -1,0 +1,10 @@
+// fixture: compiles and uses only functions that exist on sfall and CE
+#include "sfall.h"
+procedure start;
+procedure start begin
+  variable who;
+  who := dude_obj;
+  if (who andAlso obj_pid(who) > 0) then begin
+    display_msg("hello");
+  end
+end

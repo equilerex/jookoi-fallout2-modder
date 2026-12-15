@@ -1,0 +1,8 @@
+procedure start;
+procedure helper_never_named;
+procedure start begin
+  display_msg("start");
+end
+procedure helper_never_named begin
+  display_msg("removed by the compiler");
+end

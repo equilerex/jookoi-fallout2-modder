@@ -27,9 +27,11 @@ The method expects one official manual, one forum and one app to apply changes t
 | 13 | Keep the clones and raw captures in an unversioned umbrella folder and build in a small git repo inside it, with a commit per reviewed step | About 5 GB of clones stay out of the repo | convert-docs: gather phase, intake question | open |
 | 14 | Keep the build tools with a refresh guide. The method says "update tooling: none" | Owner decision. Phase 9 tests the guide once | convert-docs: `requirements-checklist.md` | open |
 | 15 | A restrictive licence needs a middle path between "stop" and "go": facts only, no copied code or text, private by default, licence check before release | CE, sfall, RPU and UP | convert-docs: scope section | open |
-| 16 | Checking tools must say "not checked". Silence reads as "ok" | Pending: phase 2 review | convert-docs: scripts section. create-skill: script rules | open |
+| 16 | Checking tools must say "not checked". Silence reads as "ok" | Phase 2: the tools list what they skipped in every report, and that exposed what phase 3 still has to verify | convert-docs: scripts section. create-skill: script rules | open |
 | 17 | One data file for both the agent (grep) and the scripts, so they cannot disagree. It also removes the YAML dependency from shipped scripts | `api-index.tsv` | create-skill: script rules | open |
 | 18 | Long jobs need a timeout per item, a progress line and no leftover watcher. Otherwise the owner cannot tell slow from stuck | The issue fetch was finished while its watcher kept waiting, and the owner asked if the tests hang. The round-trip runs had a timeout per file and were fine | convert-docs: brief template. create-skill: script rules | open |
+| 19 | The reviewer attacks the validators with own tests, not the builder's suite. Best attack: change one thing in valid input and count how many changes go unnoticed. Always run an unchanged control group | 175 of 175 changes noticed, control 59 of 60. Own faulty scripts found one problem that was only a warning and always fails in game | convert-docs: verify phase, review gate | open |
+| 20 | The builder may correct the plan, and must bring the evidence | The phase 2 agent disproved a planning claim (string-named procedures survive). The planner had misread its own test output | convert-docs: brief template | open |
 
 ## Tools that could move into the method
 

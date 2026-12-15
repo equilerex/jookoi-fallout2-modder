@@ -1,0 +1,9 @@
+#include "sfall.h"
+procedure start;
+procedure start begin
+  variable who;
+  who := dude_obj;
+  if (who and obj_pid(who) == 16777216) then begin
+    display_msg("both sides evaluated");
+  end
+end

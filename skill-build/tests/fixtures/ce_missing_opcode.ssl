@@ -1,0 +1,5 @@
+// read_int exists in sfall, not registered in CE
+procedure start begin
+  variable v;
+  v := read_int(100);
+end

@@ -1,0 +1,7 @@
+procedure start;
+procedure talk_p_prc;
+procedure start begin
+end
+procedure talk_p_prc begin
+  display_msg("never called by the engine");
+end

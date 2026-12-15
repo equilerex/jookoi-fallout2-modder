@@ -1,3 +1,6 @@
 __pycache__/
 *.tmp
 /build/
+
+# local machine paths for the validators (format: scripts/check_ssl.py --help)
+f2_local.json

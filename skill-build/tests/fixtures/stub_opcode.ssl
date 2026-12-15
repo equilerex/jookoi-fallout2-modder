@@ -1,0 +1,4 @@
+// set_fake_trait is registered in CE but only prints a not-implemented error
+procedure start begin
+  set_fake_trait("My trait", 1, 0, "text");
+end

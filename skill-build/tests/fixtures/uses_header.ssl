@@ -1,0 +1,6 @@
+#include "fixt_helpers.h"
+procedure start;
+procedure start begin
+  display_msg("this text mentions call nothing_here but is only a string");
+  call helper_from_header;
+end
