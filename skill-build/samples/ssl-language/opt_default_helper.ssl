@@ -1,0 +1,9 @@
+// helper: compiled with the runner's flags but -O0 replaced by nothing
+// FLAGS: -O1
+procedure start;
+procedure start begin
+   variable a := 2 + 3, c;
+   c := 4 * 2;
+   display_msg("x");
+end
+procedure unused begin end

@@ -1,0 +1,15 @@
+// macro patterns that compile
+#define SUM (1 + 2)
+#define DBL(x) ((x) * 2)
+#define SETA(v) a := (v)
+#define BOTH(x) begin x := 1; x := 2; end
+#define LEN(x) len_array(x)
+procedure start;
+procedure start begin
+   variable a, n;
+   a := SUM * 3;
+   a := DBL(1 + 2);
+   SETA(5);
+   if (a) then BOTH(a) else a := 3;
+   n := LEN(([1, 2]));
+end

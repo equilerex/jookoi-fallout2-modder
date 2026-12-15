@@ -1,0 +1,9 @@
+// plain and/or compiled with -s must equal andAlso/orElse
+// FLAGS: -s
+// SAME-OPS: sce_short_circuit.ssl
+procedure start;
+procedure start begin
+   variable a := 1, b := 2, r;
+   r := a and b;
+   r := a or b;
+end

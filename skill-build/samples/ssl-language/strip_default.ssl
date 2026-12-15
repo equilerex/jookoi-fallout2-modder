@@ -1,0 +1,48 @@
+// default optimization (no -O flag, same as -O1): what survives
+// FLAGS: -Onone
+// PROCS-HAVE: start use_p_proc talk_p_proc timed_event_p_proc byname viaref viahook exported timed
+// PROCS-LACK: unused bystring bystringvar critical_one orphan only_from_orphan
+procedure start;
+procedure use_p_proc;
+procedure talk_p_proc;
+procedure timed_event_p_proc;
+procedure unused;
+procedure byname;
+procedure bystring;
+procedure bystringvar;
+procedure viaref;
+procedure viahook;
+export procedure exported;
+procedure timed;
+procedure critical_one;
+procedure orphan;
+procedure only_from_orphan;
+
+procedure start begin
+   variable p, s;
+   call byname;
+   call "bystring";
+   s := "bystringvar";
+   call s;
+   p := @viaref;
+   call p;
+   register_hook_proc(1, viahook);
+   call timed in 5;
+end
+
+procedure use_p_proc begin end
+procedure talk_p_proc begin end
+procedure timed_event_p_proc begin end
+procedure unused begin end
+procedure byname begin end
+procedure bystring begin end
+procedure bystringvar begin end
+procedure viaref begin end
+procedure viahook begin end
+procedure exported begin end
+procedure timed begin end
+critical procedure critical_one begin end
+procedure orphan begin
+   call only_from_orphan;
+end
+procedure only_from_orphan begin end

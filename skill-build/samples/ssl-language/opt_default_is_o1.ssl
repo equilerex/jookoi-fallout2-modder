@@ -1,0 +1,10 @@
+// no -O flag at all equals -O1 (helper is compiled with -O1)
+// FLAGS: -Onone
+// SAME-OPS: opt_default_helper.ssl
+procedure start;
+procedure start begin
+   variable a := 2 + 3, c;
+   c := 4 * 2;
+   display_msg("x");
+end
+procedure unused begin end

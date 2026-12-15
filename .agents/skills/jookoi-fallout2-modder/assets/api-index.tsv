@@ -86,8 +86,8 @@ selectfilelist	vanilla	0x809f	(string title, string mask) -> string	yes	yes	yes	
 tokenize	vanilla	0x80a0	(3 args)	yes	yes	yes			fallout2-ce/src/interpreter_lib.cc:2241; sslc/parselib.c:106
 give_exp_points	vanilla	0x80a1	(int points) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5001; sslc/extra.c:1273
 scr_return	vanilla	0x80a2	(int value) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5002; sslc/extra.c:1274; fallout2-ce/src/interpreter_extra.cc:5002
-play_sfx	vanilla	0x80a3	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5003; sslc/extra.c:1275
-obj_name	vanilla	0x80a4	(ObjectPtr what) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5004; sslc/extra.c:1276
+play_sfx	vanilla	0x80a3	(string sfxName) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5003; sslc/extra.c:1275; skill-build/tools/check_signatures.py
+obj_name	vanilla	0x80a4	(ObjectPtr what) -> string	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5004; sslc/extra.c:1276; skill-build/tools/check_signatures.py
 sfx_build_open_name	vanilla	0x80a5	(2 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5005; sslc/extra.c:1277
 get_pc_stat	vanilla	0x80a6	(int pcStat) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5006; sslc/extra.c:1278
 tile_contains_pid_obj	vanilla	0x80a7	(int tile, 0-2 elev, int pid) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5007; sslc/extra.c:1279
@@ -96,7 +96,7 @@ override_map_start	vanilla	0x80a9	(int x, int y, 0-2 elev, 0-5 rot) -> void	yes	
 has_skill	vanilla	0x80aa	(ObjectPtr who, int skill [0 to 17]) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5010; sslc/extra.c:1282
 using_skill	vanilla	0x80ab	(ObjectPtr who, int skill) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5011; sslc/extra.c:1283
 roll_vs_skill	vanilla	0x80ac	(ObjectPtr who, int skill, int modifier) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5012; sslc/extra.c:1284
-skill_contest	vanilla	0x80ad	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5013; sslc/extra.c:1285
+skill_contest	vanilla	0x80ad	(ObjectPtr who, ObjectPtr target, int skill) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5013; sslc/extra.c:1285; skill-build/tools/check_signatures.py
 do_check	vanilla	0x80ae	(ObjectPtr who, int check, int modifier) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5014; sslc/extra.c:1286
 is_success	vanilla	0x80af	(int val) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5015; sslc/extra.c:1287
 is_critical	vanilla	0x80b0	(int val) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5016; sslc/extra.c:1288
@@ -144,7 +144,7 @@ rm_obj_from_inven	vanilla	0x80d9	(ObjectPtr who, ObjectPtr obj) -> void	yes	yes	
 wield_obj_critter	vanilla	0x80da	(ObjectPtr who, ObjectPtr obj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5058; sslc/extra.c:1342
 use_obj	vanilla	0x80db	(ObjectPtr obj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5059; sslc/extra.c:1343
 obj_can_see_obj	vanilla	0x80dc	(ObjectPtr src_obj, ObjectPtr dst_obj) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5060; sslc/extra.c:1344
-attack	vanilla	0x80dd	(ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5061; sslc/extra.c:1345
+attack	vanilla	0x80dd	(ObjectPtr who, int called_shot, int num_attacks, int bonus, int min_damage, int max_damage, int attacker_results, int target_results) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5061; sslc/extra.c:1345; skill-build/tools/check_signatures.py
 start_gdialog	vanilla	0x80de	(int msgFileNum, ObjectPtr who, int mood, int headNum, int backgroundIdx) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5062; sslc/extra.c:1346
 end_dialogue	vanilla	0x80df	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5063; sslc/extra.c:1347
 dialogue_reaction	vanilla	0x80e0	(int mood) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5064; sslc/extra.c:1348
@@ -155,19 +155,19 @@ load_map	vanilla	0x80e4	(string or int map_name, int start_location) -> void	yes
 wm_area_set_pos	vanilla	0x80e5	(int areaIdx, int xPos, int yPos) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5069; sslc/extra.c:1362
 set_exit_grids	vanilla	0x80e6	(elevation markElev, int mapID, int elevation, int tileNum, int rotation) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5070; sslc/extra.c:1363
 anim_busy	vanilla	0x80e7	(ObjectPtr who) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5071; sslc/extra.c:1368
-critter_heal	vanilla	0x80e8	(ObjectPtr who, int amount) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5072; sslc/extra.c:1370
+critter_heal	vanilla	0x80e8	(ObjectPtr who, int amount) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5072; sslc/extra.c:1370; skill-build/tools/check_signatures.py
 set_light_level	vanilla	0x80e9	(int: 1-100 level) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5073; sslc/extra.c:1371
 game_time	vanilla	0x80ea	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5074; sslc/extra.c:1372
 game_time_in_seconds	vanilla	0x80eb	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5075; sslc/extra.c:1373
 elevation	vanilla	0x80ec	(ObjectPtr obj) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5076; sslc/extra.c:1374
 kill_critter	vanilla	0x80ed	(ObjectPtr obj, int death_frame) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5077; sslc/extra.c:1375
-kill_critter_type	vanilla	0x80ee	(int pid) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5078; sslc/extra.c:1376
+kill_critter_type	vanilla	0x80ee	(int pid, int how) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5078; sslc/extra.c:1376; skill-build/tools/check_signatures.py
 critter_dmg	vanilla	0x80ef	(ObjectPtr who, int dmg_amount, int dmg_type) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5079; sslc/extra.c:1377
 add_timer_event	vanilla	0x80f0	(ObjectPtr obj, int time, int info) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5080; sslc/extra.c:1378
 rm_timer_event	vanilla	0x80f1	(ObjectPtr obj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5081; sslc/extra.c:1379
 game_ticks	vanilla	0x80f2	(int seconds) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5082; sslc/extra.c:1380
 has_trait	vanilla	0x80f3	(int trait_type, ObjectPtr who, int trait) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5083; sslc/extra.c:1381
-destroy_object	vanilla	0x80f4	(ObjectPtr obj) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5084; sslc/extra.c:1382
+destroy_object	vanilla	0x80f4	(ObjectPtr obj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5084; sslc/extra.c:1382; skill-build/tools/check_signatures.py
 obj_can_hear_obj	vanilla	0x80f5	(ObjectPtr src_obj, ObjectPtr dst_obj) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5085; sslc/extra.c:1383
 game_time_hour	vanilla	0x80f6	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5086; sslc/extra.c:1384
 fixed_param	vanilla	0x80f7	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5087; sslc/extra.c:1385
@@ -200,15 +200,15 @@ reg_anim_obj_move_to_obj	vanilla	0x8111	(ObjectPtr who, ObjectPtr dest_obj, int 
 reg_anim_obj_run_to_obj	vanilla	0x8112	(ObjectPtr who, ObjectPtr dest_obj, int delay) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5114; sslc/extra.c:1418
 reg_anim_obj_move_to_tile	vanilla	0x8113	(ObjectPtr who, int dest_tile, int delay) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5115; sslc/extra.c:1419
 reg_anim_obj_run_to_tile	vanilla	0x8114	(ObjectPtr who, int dest_tile, int delay) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5116; sslc/extra.c:1420
-play_gmovie	vanilla	0x8115	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5117; sslc/extra.c:1421
+play_gmovie	vanilla	0x8115	(int movie) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5117; sslc/extra.c:1421; skill-build/tools/check_signatures.py
 add_mult_objs_to_inven	vanilla	0x8116	(ObjectPtr who, ObjectPtr item, int count) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5118; sslc/extra.c:1422
 rm_mult_objs_from_inven	vanilla	0x8117	(ObjectPtr who, ObjectPtr obj, int count) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5119; sslc/extra.c:1423
 get_month	vanilla	0x8118	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5120; sslc/extra.c:1424
 get_day	vanilla	0x8119	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5121; sslc/extra.c:1425
-explosion	vanilla	0x811a	(int where, 0-2 elevation, int damage) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5122; sslc/extra.c:1426
+explosion	vanilla	0x811a	(int where, 0-2 elevation, int damage) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5122; sslc/extra.c:1426; skill-build/tools/check_signatures.py
 days_since_visited	vanilla	0x811b	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5123; sslc/extra.c:1427
 gsay_start	vanilla	0x811c	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5124; sslc/extra.c:1428
-gsay_end	vanilla	0x811d	(unsigned int var_index) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5125; sslc/extra.c:1429
+gsay_end	vanilla	0x811d	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5125; sslc/extra.c:1429; skill-build/tools/check_signatures.py
 gsay_reply	vanilla	0x811e	(int msg_list, int msg_num) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5126; sslc/extra.c:1430
 gsay_option	vanilla	0x811f	(int msg_list, int msg_num, procedure target, int reaction) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5127; sslc/extra.c:1431
 gsay_message	vanilla	0x8120	(int msg_list, int msg_num, int reaction) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5128; sslc/extra.c:1432
@@ -217,13 +217,13 @@ poison	vanilla	0x8122	(ObjectPtr who, int amount) -> void	yes	yes	yes			fallout2
 get_poison	vanilla	0x8123	(ObjectPtr who) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5131; sslc/extra.c:1435
 party_add	vanilla	0x8124	(ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5132; sslc/extra.c:1436
 party_remove	vanilla	0x8125	(ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5133; sslc/extra.c:1437
-reg_anim_animate_forever	vanilla	0x8126	(ObjectPtr what, int anim, int delay) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5134; sslc/extra.c:1438
-critter_injure	vanilla	0x8127	(ObjectPtr who, int how) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5135; sslc/extra.c:1439
+reg_anim_animate_forever	vanilla	0x8126	(ObjectPtr what, int anim) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5134; sslc/extra.c:1438; skill-build/tools/check_signatures.py
+critter_injure	vanilla	0x8127	(ObjectPtr who, int how) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5135; sslc/extra.c:1439; skill-build/tools/check_signatures.py
 combat_is_initialized	vanilla	0x8128	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5136; sslc/extra.c:1440
-gdialog_mod_barter	vanilla	0x8129	(+/- percent modifier) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5137; sslc/extra.c:1441
+gdialog_mod_barter	vanilla	0x8129	(+/- percent modifier) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5137; sslc/extra.c:1441; skill-build/tools/check_signatures.py
 difficulty_level	vanilla	0x812a	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5138; sslc/extra.c:1442
 running_burning_guy	vanilla	0x812b	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5139; sslc/extra.c:1443
-inven_unwield	vanilla	0x812c	(ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5140; sslc/extra.c:1444
+inven_unwield	vanilla	0x812c	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5140; sslc/extra.c:1444; skill-build/tools/check_signatures.py
 obj_is_locked	vanilla	0x812d	(ObjectPtr what) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5141; sslc/extra.c:1445
 obj_lock	vanilla	0x812e	(ObjectPtr what) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5142; sslc/extra.c:1446
 obj_unlock	vanilla	0x812f	(ObjectPtr what) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5143; sslc/extra.c:1447
@@ -239,32 +239,32 @@ item_caps_total	vanilla	0x8138	(ObjectPtr obj) -> int	yes	yes	yes			fallout2-ce/
 item_caps_adjust	vanilla	0x8139	(ObjectPtr obj, int amount) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5153; sslc/extra.c:1457
 anim_action_frame	vanilla	0x813a	(ObjectPtr who, int frame) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5154; sslc/extra.c:1458
 reg_anim_play_sfx	vanilla	0x813b	(ObjectPtr who, string sfx_name, int delay) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5155; sslc/extra.c:1459
-critter_mod_skill	vanilla	0x813c	(ObjectPtr who, int skill, int amount) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5156; sslc/extra.c:1460
-sfx_build_char_name	vanilla	0x813d	(ObjectPtr who, int anim_num, int gsound_character_extra) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5157; sslc/extra.c:1461
+critter_mod_skill	vanilla	0x813c	(ObjectPtr who, int skill, int amount) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5156; sslc/extra.c:1460; skill-build/tools/check_signatures.py
+sfx_build_char_name	vanilla	0x813d	(ObjectPtr who, int anim_num, int gsound_character_extra) -> string	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5157; sslc/extra.c:1461; skill-build/tools/check_signatures.py
 sfx_build_ambient_name	vanilla	0x813e	(1 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5158; sslc/extra.c:1462
 sfx_build_interface_name	vanilla	0x813f	(1 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5159; sslc/extra.c:1463
 sfx_build_item_name	vanilla	0x8140	(1 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5160; sslc/extra.c:1464
-sfx_build_weapon_name	vanilla	0x8141	(int gsound_sfx_weapon_action_type, ObjectPtr what, int hit_mode, ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5161; sslc/extra.c:1465
+sfx_build_weapon_name	vanilla	0x8141	(int gsound_sfx_weapon_action_type, ObjectPtr what, int hit_mode, ObjectPtr who) -> string	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5161; sslc/extra.c:1465; skill-build/tools/check_signatures.py
 sfx_build_scenery_name	vanilla	0x8142	(3 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5162; sslc/extra.c:1466
 attack_setup	vanilla	0x8143	(ObjectPtr who, ObjectPtr victim) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5163; sslc/extra.c:1467
 destroy_mult_objs	vanilla	0x8144	(ObjectPtr item, int count) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5164; sslc/extra.c:1468
-use_obj_on_obj	vanilla	0x8145	(ObjectPtr item, ObjectPtr targetObj) -> ObjectPtr	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5165; sslc/extra.c:1469
+use_obj_on_obj	vanilla	0x8145	(ObjectPtr item, ObjectPtr targetObj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5165; sslc/extra.c:1469; skill-build/tools/check_signatures.py
 endgame_slideshow	vanilla	0x8146	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5166; sslc/extra.c:1470
-move_obj_inven_to_obj	vanilla	0x8147	(ObjectPtr srcObj, ObjectPtr destObj) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5167; sslc/extra.c:1471
+move_obj_inven_to_obj	vanilla	0x8147	(ObjectPtr srcObj, ObjectPtr destObj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5167; sslc/extra.c:1471; skill-build/tools/check_signatures.py
 endgame_movie	vanilla	0x8148	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5168; sslc/extra.c:1472
 obj_art_fid	vanilla	0x8149	(ObjectPtr obj) -> ObjectPtr	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5169; sslc/extra.c:1473
-art_anim	vanilla	0x814a	(int fid) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5170; sslc/extra.c:1474
+art_anim	vanilla	0x814a	(int fid) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5170; sslc/extra.c:1474; skill-build/tools/check_signatures.py
 party_member_obj	vanilla	0x814b	(int pid) -> ObjectPtr	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5171; sslc/extra.c:1475
 rotation_to_tile	vanilla	0x814c	(int srcTile, int destTile) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5172; sslc/extra.c:1476
-jam_lock	vanilla	0x814d	(ObjectPtr lockableObj) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5173; sslc/extra.c:1477
+jam_lock	vanilla	0x814d	(ObjectPtr lockableObj) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5173; sslc/extra.c:1477; skill-build/tools/check_signatures.py
 gdialog_set_barter_mod	vanilla	0x814e	(int mod) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5174; sslc/extra.c:1478
 combat_difficulty	vanilla	0x814f	() -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5175; sslc/extra.c:1479
 obj_on_screen	vanilla	0x8150	(ObjectPtr what) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5176; sslc/extra.c:1480
 critter_is_fleeing	vanilla	0x8151	(ObjectPtr who) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5177; sslc/extra.c:1481
-critter_set_flee_state	vanilla	0x8152	(ObjectPtr who, Boolean flee_on) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5178; sslc/extra.c:1482
+critter_set_flee_state	vanilla	0x8152	(ObjectPtr who, Boolean flee_on) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5178; sslc/extra.c:1482; skill-build/tools/check_signatures.py
 terminate_combat	vanilla	0x8153	() -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5179; sslc/extra.c:1483
 debug_msg	vanilla	0x8154	(string text) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5180; sslc/extra.c:1484
-critter_stop_attacking	vanilla	0x8155	(ObjectPtr who) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5181; sslc/extra.c:1485
+critter_stop_attacking	vanilla	0x8155	(ObjectPtr who) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5181; sslc/extra.c:1485; skill-build/tools/check_signatures.py
 read_byte	sfall opcode	0x8156	(int address) -> int	yes	partial	partial		only one address is emulated; do not rely on it	fallout2-ce/src/sfall_opcodes.cc:2393; sfall/artifacts/scripting/functions.yml:31; fallout2-ce/src/sfall_opcodes.cc:116; fallout2-ce/src/sfall_opcodes.cc:2393
 read_short	sfall opcode	0x8157	(int address) -> int	yes	no	no		not registered in CE	fallout2-ce/src/sfall_opcodes.cc:2394; sfall/artifacts/scripting/functions.yml:37
 read_int	sfall opcode	0x8158	(int address) -> int	yes	no	no		not registered in CE	fallout2-ce/src/sfall_opcodes.cc:2395; sfall/artifacts/scripting/functions.yml:43

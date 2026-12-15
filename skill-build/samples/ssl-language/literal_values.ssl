@@ -1,0 +1,10 @@
+// literals: 010 is ten, hex and char constants
+// OPS-CONTAIN: int:10 int:255 int:97 int:-1
+procedure start;
+procedure start begin
+   variable r;
+   r := 010;
+   r := 0xFF;
+   r := 'a';
+   r := 4294967295;
+end

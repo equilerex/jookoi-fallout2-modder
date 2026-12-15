@@ -1,0 +1,7 @@
+// andAlso/orElse without -s
+procedure start;
+procedure start begin
+   variable a := 1, b := 2, r;
+   r := a andAlso b;
+   r := a orElse b;
+end

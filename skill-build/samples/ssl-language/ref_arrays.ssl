@@ -1,0 +1,19 @@
+// sample: arrays
+procedure start begin
+   variable list, map, v, k, small[3];
+   list := [10, 20, 30];
+   map := {"hp": 5, 7: "seven"};
+   small[0] := list[1];
+   list[2] += 5;
+   map.hp := map.hp + 1;
+   map["name"] := "rat";
+   foreach (v in list) begin
+      display_msg("" + v);
+   end
+   foreach (k: v in map) begin
+      display_msg(k + "=" + v);
+   end
+   foreach (variable idx: item in list while idx < 2) begin
+      display_msg("" + item);
+   end
+end

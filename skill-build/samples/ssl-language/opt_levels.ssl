@@ -1,0 +1,10 @@
+// -O alone is -O2 (constant folding), no flag is -O1
+// FLAGS: -O
+// SAME-OPS: opt_level2.ssl
+procedure start;
+procedure start begin
+   variable a := 2 + 3, c;
+   c := 4 * 2;
+   if (0) then c := 9;
+   display_msg("x" + (1 + 1));
+end

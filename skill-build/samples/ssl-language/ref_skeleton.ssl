@@ -1,0 +1,18 @@
+// sample: skeleton
+#define LOG_TAG "demo"
+
+procedure start;
+procedure helper(variable amount, variable bonus := 0);
+
+variable gCalls := 0;
+
+procedure helper(variable amount, variable bonus) begin
+   gCalls += 1;
+   return amount + bonus;
+end
+
+procedure start begin
+   variable total;
+   total := helper(2, 3);
+   display_msg(LOG_TAG + ": " + total);
+end

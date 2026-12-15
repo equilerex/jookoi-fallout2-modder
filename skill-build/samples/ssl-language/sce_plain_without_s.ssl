@@ -1,0 +1,8 @@
+// plain and/or without -s differ from andAlso/orElse
+// DIFF-OPS: sce_short_circuit.ssl
+procedure start;
+procedure start begin
+   variable a := 1, b := 2, r;
+   r := a and b;
+   r := a or b;
+end

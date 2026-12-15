@@ -1,0 +1,32 @@
+// sample: statements
+procedure check(variable v);
+procedure check(variable v) begin
+   return v * 2;
+end
+
+procedure start begin
+   variable i, r, list;
+   if (random(0, 1) == 0) then r := 1; else r := 2;
+   while (r < 4) do begin
+      r++;
+   end
+   for (i := 0; i < 5; i++) begin
+      if (i == 1) then continue;
+      if (i == 3) then break;
+      r += i;
+   end
+   switch (r) begin
+      case 1: display_msg("one");
+      case 2: begin
+         display_msg("two");
+         display_msg("still two");
+      end
+      default: display_msg("other");
+   end
+   list := [10, 20, 30];
+   foreach (variable idx: k in list) begin
+      r += k + idx;
+   end
+   call check(r);
+   r := check(r) if r > 0 else 0;
+end

@@ -1,0 +1,9 @@
+// -O0 keeps every procedure and warns about the unreferenced ones
+// FLAGS: -O0
+// EXPECT: warn
+// MSG: Procedure unused not referenced
+// PROCS-HAVE: start unused
+procedure start;
+procedure unused;
+procedure start begin end
+procedure unused begin end

@@ -16,6 +16,7 @@ Routine:
 | 2026-12-15 | `decompile.py` took GVAR numbers from the comments in the `.gam` file, not from the position | wrong names for variables 102 to 129 in `.names.json` files | every GVAR name with a number in `findings/`, the references, the glossary and the notes compared with the position | no document affected | closed |
 | 2026-12-15 | `decompile.py` did not subtract 100 from ids in `scrname.msg` | wrong script names in `.names.json` files | `project-mutants-rising-scripts.tsv` takes its descriptions from `scripts.lst`, not from `scrname.msg`. Findings name scripts by file | no finding or table affected | closed |
 | 2026-12-15 | `api-index.tsv` showed `scr_return` without its argument. The override file could not change arguments | `check_ssl.py` and the references could teach a wrong call | index generated again, only that row changed | corrected | closed |
+| 2026-12-16 | `api-index.tsv` had wrong argument counts for 8 functions and wrong return types for 15, taken from the script editor's list | `check_ssl.py` lost track inside scripts that use them and skipped message ids. References could teach wrong calls | all functions tested with `tools/check_signatures.py`. Full scan of Mutants Rising for both engines, old and new compared | 146 scripts are now read completely. No new and no vanished errors | closed |
 
 Files named `.names.json` in the research folder that are older than 2026-12-15 23:00 still hold the old names. Generate them again before use.
 

@@ -1,0 +1,9 @@
+// helper for opt_levels.ssl
+// FLAGS: -O2
+procedure start;
+procedure start begin
+   variable a := 2 + 3, c;
+   c := 4 * 2;
+   if (0) then c := 9;
+   display_msg("x" + (1 + 1));
+end

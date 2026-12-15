@@ -7,6 +7,13 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 ## Language and compiler
 
 - **`and` and `or` have the same priority and are read left to right.** `a or b and c` means `(a or b) and c`. Usual assumption: `and` binds tighter, as in other languages. Always write brackets. `tested`
+- **`critical` does not protect a procedure from removal.** The sfall compiler document suggests it as the solution. Name the procedure in code, for example with `@name`. `tested`
+- **`return` and `scr_return` are different.** `return` hands a value to the calling procedure, `scr_return` hands one to the engine. A language guide's grammar shows only `scr_return` as the return statement. `tested`
+- **`not a == b` means `(not a) == b`.** Write `not (a == b)`. `tested`
+- **There is no `&&`, `||` or `!`.** Ray's guide uses them. `tested`
+- **A variable declared inside a loop is not reset on each pass** when its start value is a constant. It is set once when the procedure starts. `tested`
+- **`floor -1.5` is -1, not -2.** It cuts toward zero. `source`
+- **The script editor's function list has errors.** Eight functions with a wrong number of arguments, 15 with a wrong return type, for example `obj_name` as returning nothing. `tested`
 - **The compiler removes procedures that no code names.** A procedure whose name appears only in a string is removed too. `-O0` keeps them. `tested`
 - **int2ssl can swap `and` and `or`.** `a and (b or 5) and d`, compiled with `-s`, comes back with the two swapped. Only seen with a plain number as the second value. `tested`, example in `int2ssl/`
 - **A decompiled script can lose its short-circuit evaluation.** The text looks the same, the recompiled script behaves differently unless `-s` is set again. `tested`

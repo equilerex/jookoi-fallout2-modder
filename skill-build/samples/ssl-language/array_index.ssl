@@ -1,0 +1,7 @@
+// helper for array_dot.ssl
+procedure start;
+procedure start begin
+   variable m;
+   m := create_array(0, 1);
+   m["name"] := 5;
+end

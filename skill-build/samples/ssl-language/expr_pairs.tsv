@@ -1,0 +1,60 @@
+kind	exprA	exprB
+# same: opcode sequences equal. diff: they differ. err: exprA must not compile. Variables a b c d are int variables.
+same	a + b * c	a + (b * c)
+same	a * b + c	(a * b) + c
+same	a - b - c	(a - b) - c
+same	a / b / c	(a / b) / c
+same	a + b bwand c	(a + b) bwand c
+same	a bwand b + c	(a bwand b) + c
+same	a bwor b bwand c	(a bwor b) bwand c
+same	a bwand b bwor c	(a bwand b) bwor c
+same	a bwand b == c	(a bwand b) == c
+same	a == b bwand c	a == (b bwand c)
+same	a * b bwand c	(a * b) bwand c
+same	a bwxor b + c	(a bwxor b) + c
+same	a + b == c	(a + b) == c
+same	a < b and c	(a < b) and c
+same	a and b == c	a and (b == c)
+same	a or b and c	(a or b) and c
+same	a and b or c	(a and b) or c
+same	a andAlso b orElse c	(a andAlso b) orElse c
+same	a or b andAlso c	(a or b) andAlso c
+same	not a + b	(not a) + b
+same	not a == b	(not a) == b
+same	not a and b	(not a) and b
+same	not a bwand b	(not a) bwand b
+same	-a + b	(-a) + b
+same	-a * b	(-a) * b
+same	a - -b	a - (-b)
+same	floor a + b	(floor a) + b
+same	bwnot a + b	(bwnot a) + b
+same	a % b * c	(a % b) * c
+same	a div b * c	(a div b) * c
+same	a ^ b * c	(a ^ b) * c
+same	a ^ b + c	(a ^ b) + c
+same	a ^ b ^ c	(a ^ b) ^ c
+same	a + b ^ c	a + (b ^ c)
+same	a + b if c else d	(a + b) if c else d
+same	a if b else c + d	a if b else (c + d)
+same	a if b else c if d else a	a if b else (c if d else a)
+same	a and b if c else d	(a and b) if c else d
+same	a if b and c else d	a if (b and c) else d
+diff	a or b and c	a or (b and c)
+diff	not a + b	not (a + b)
+diff	not a == b	not (a == b)
+diff	not a and b	not (a and b)
+diff	-a * b	-(a * b)
+diff	a bwand b == c	a bwand (b == c)
+diff	a + b bwand c	a + (b bwand c)
+err	a < b < c
+err	a == b == c
+err	a = b
+err	a != b <> c
+err	a && b
+err	a || b
+err	!a
+err	+a
+err	a mod b
+err	a := b
+err	0b101
+err	1e3

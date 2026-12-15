@@ -1,0 +1,9 @@
+// #pragma sce has the same effect as -s
+// SAME-OPS: sce_short_circuit.ssl
+#pragma sce
+procedure start;
+procedure start begin
+   variable a := 1, b := 2, r;
+   r := a and b;
+   r := a or b;
+end
