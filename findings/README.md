@@ -2,6 +2,8 @@
 
 Findings about the projects we read and tested while building the skill. One file per project, written so it can be posted to that project later. Not part of the skill.
 
+`little-known-facts.md` is different: facts that guides and docs get wrong or leave out, collected for a later guide for modders.
+
 | Project | File | Worth reporting |
 |---|---|---|
 | Mutants Rising 0.0.3 | [mutants-rising.md](mutants-rising.md) | a game over after stealing on CE, two scripts that stop on CE, smaller script and text errors |
