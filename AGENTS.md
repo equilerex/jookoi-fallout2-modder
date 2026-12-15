@@ -6,4 +6,5 @@
 - Copy no code or doc text from the CE, sfall, RPU or UP clones into this repo. Facts only.
 - Keep every tool that could be useful again in `skill-build/tools/`, with a row in its `README.md`. No hardcoded machine paths. Throwaway exploration stays in the parent's `_research/`.
 - Checked defects in other projects (mods, engines, tools) go into `findings/<project>.md`, by the rules in `findings/README.md`. Add them in the step that finds them. The owner decides what gets posted.
+- A bug found in one of our own scripts gets a row in `skill-build/tool-bugs.md`. Recheck everything the old version produced (findings, references, tables) before closing the row. Nothing in `findings/` is ready to post while a row that touches it is open.
 - After each phase, add what it taught about building skills to `skill-build/method-learnings.md`, with evidence.

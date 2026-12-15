@@ -42,6 +42,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 28 | Compare sources by content before dropping one as a duplicate, and list every source file with "used", "duplicate of" or "skipped, why" | A PDF guide was missed because its title matched another guide. Found only when the owner asked how the docs are used | convert-docs: `sources.md`, extract phase | open |
 | 29 | Agree a limit for checking real projects, and keep one project unread for the final test | Owner call: the mod audit was useful but expensive, and a project analysed earlier cannot test the skill fairly | convert-docs: intake, verify phase | open |
 | 30 | When an agent reports back, list its background shells and stop the ones still running. Never run `cat > file` without input, it waits forever | A shell of the finished phase 4 agent sat idle for three hours. The orchestrator had told the owner that nothing hangs, after checking only the tests | convert-docs: "Small steps, saved as you go", brief template | open |
+| 31 | A bug in an own checker can make findings false. Keep a register of own tool bugs, and recheck everything the old version produced before closing a row. Confirm findings meant for other people with a second method that shares no code | Four tool bugs so far. A recheck confirmed all tested findings. The first recheck script was itself wrong (40 repeated ids, really 59), so a difference means: check both sides | convert-docs: verify phase | open |
 
 ## Tools that could move into the method
 

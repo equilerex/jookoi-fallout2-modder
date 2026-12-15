@@ -1,0 +1,36 @@
+# Bugs in our own tools and what they touched
+
+A bug in a checker can create false findings or hide real ones. Every bug found in a script of this repo gets a row here, and stays open until everything the script produced before the fix has been checked again.
+
+Routine:
+
+1. Fix the bug and add a test that fails without the fix.
+2. List what the old version produced: findings, references, tables, notes.
+3. Rerun the script on the same input and compare. Look in both directions: results that disappear and results that are new.
+4. Confirm what is reported to other projects with a second method that shares no code with the fixed script (`skill-build/recheck/`).
+5. Correct the documents, then close the row.
+
+| Found | Bug | Could cause | Checked again | Result | State |
+|---|---|---|---|---|---|
+| 2026-12-15 | `f2checks.py` read every external variable name as "?", so two different names compared equal | hidden differences in the decompile and recompile comparison | full rerun over 1227 Mutants Rising scripts | nothing was hidden | closed |
+| 2026-12-15 | `decompile.py` took GVAR numbers from the comments in the `.gam` file, not from the position | wrong names for variables 102 to 129 in `.names.json` files | every GVAR name with a number in `findings/`, the references, the glossary and the notes compared with the position | no document affected | closed |
+| 2026-12-15 | `decompile.py` did not subtract 100 from ids in `scrname.msg` | wrong script names in `.names.json` files | `project-mutants-rising-scripts.tsv` takes its descriptions from `scripts.lst`, not from `scrname.msg`. Findings name scripts by file | no finding or table affected | closed |
+| 2026-12-15 | `api-index.tsv` showed `scr_return` without its argument. The override file could not change arguments | `check_ssl.py` and the references could teach a wrong call | index generated again, only that row changed | corrected | closed |
+
+Files named `.names.json` in the research folder that are older than 2026-12-15 23:00 still hold the old names. Generate them again before use.
+
+## Recheck of the Mutants Rising findings, 2026-12-15
+
+Second method: plain text search in the decompiled scripts and a separate text file reader.
+
+| Finding | Result |
+|---|---|
+| 57 missing texts in 28 scripts | all confirmed |
+| `LVC47` and `LVI50` without a text file in the mod | confirmed |
+| `CEDC13`, `CEDC53`, `CEDC53B` raise global variable 7 | confirmed |
+| `init_hook` in `gl_ammopa` and `gl_weapon_reload` | confirmed |
+| local variable numbers in `ziradio`, `NCRC19`, `GROOMC69`, `khansc41`, `khansi1` | confirmed |
+| 59 repeated text ids in 16 files, `GROOMC42.msg` and `CMBATAI2.msg` broken | confirmed |
+| `LVC95`, special areas 45 and 46, other rows with level `source` | not part of this recheck. They come from reading source or a round trip |
+
+Both methods use the output of `int2ssl`, so an error there would pass both. The round trip comparison covers that.
