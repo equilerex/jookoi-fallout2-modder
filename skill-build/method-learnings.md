@@ -1,0 +1,42 @@
+# Learnings for the skill-building method
+
+What this build taught about turning large repositories and docs into a skill. Input for updating the owner's own skills, mainly `jookoi-convert-docs-to-skill`. Applied in phase 10 of the build plan, after the evals show what held up.
+
+Add an entry when something worked, failed or cost time in a way the method did not predict. Every entry needs evidence from this build. Status: `open`, `confirmed` (evals or later phases support it), `rejected` (with the reason), `applied`.
+
+## Where the method did not fit
+
+The method expects one official manual, one forum and one app to apply changes to. This project had source repositories, machine-readable definitions, two engines, a compiler, and a mod without source code.
+
+## Learnings
+
+| # | Learning | Evidence here | Goes to | Status |
+|---|---|---|---|---|
+| 1 | Add "source repositories" as a source type next to manual and forum: engine source, yml and header definitions, test scripts, issue trackers, other projects that use the product | The best facts came from C++ source and `functions.yml`. The guides were secondary | convert-docs: `sources.md`, intake | open |
+| 2 | Set a trust order for sources at intake. Source code and test results beat the project's own compatibility doc | The official compat doc marks `init_hook` as supported. The source says "do not implement" | convert-docs: `sources.md` | open |
+| 3 | Generate the support index by joining sources by script. Manual decisions go in an overrides file with reason and source line. A `--check` mode fails when the sources change shape | 776 rows, 25 random rows checked, 0 wrong. Disagreements are listed, not hidden | convert-docs: extract phase, generalised script | open |
+| 4 | Registered does not mean implemented. Read the function bodies and look for ones that do nothing | One stub was marked only by a comment, another fails only with one argument | convert-docs: verify rules | open |
+| 5 | Two targets: one index with a status column per target, not parallel docs. Find a run-time check that tells the targets apart | The version number cannot do it, CE reports an sfall version | convert-docs: `skill-shape.md` | open |
+| 6 | Test the toolchain round trip before designing, and compare the result, not the exit code | The decompiler hides short-circuit logic in 505 scripts, the compiler drops unused code with exit 0. Both looked "tested" in the handoff | convert-docs: a toolchain spike next to the apply-safety spike | open |
+| 7 | Plan from measurements. Test the handoff's assumptions with short spikes before writing the plan | Four handoff claims were wrong. The compatibility audit turned out far smaller than expected | convert-docs: design phase. plan-review: check numbers and hypotheses by running them | open |
+| 8 | Build the validators before the reference files, with a review gate between them | Pending: phases 5 to 8 show whether it paid off | convert-docs: phase order | open |
+| 9 | Split the work by model: strong model plans and reviews, mid model builds one phase, small model does bulk splitting and sorting | Phase 1 (Sonnet) needed one correction. The Haiku pass was lossless on text and rough on judgement: topic tags, and a Fallout 1 flag that only meant "mentions it" | convert-docs: roles | open |
+| 10 | A good phase brief has: authority order, known traps, acceptance checks with numbers, "do not loosen a check", boundaries, and "report what you are unsure about" | Both agents reported gaps and deviations unasked | convert-docs: a brief template in `assets/` | open |
+| 11 | Split documents by script and prove that the joined sections equal the original | 80 documents, 812 sections, byte-identical | convert-docs: `split_docs.py` next to the PDF extractor | open |
+| 12 | Save structured facts while reading the docs for prose, if a tool may need them later | Pending: `api-details.json` | convert-docs: draft phase | open |
+| 13 | Keep the clones and raw captures in an unversioned umbrella folder and build in a small git repo inside it, with a commit per reviewed step | About 5 GB of clones stay out of the repo | convert-docs: gather phase, intake question | open |
+| 14 | Keep the build tools with a refresh guide. The method says "update tooling: none" | Owner decision. Phase 9 tests the guide once | convert-docs: `requirements-checklist.md` | open |
+| 15 | A restrictive licence needs a middle path between "stop" and "go": facts only, no copied code or text, private by default, licence check before release | CE, sfall, RPU and UP | convert-docs: scope section | open |
+| 16 | Checking tools must say "not checked". Silence reads as "ok" | Pending: phase 2 review | convert-docs: scripts section. create-skill: script rules | open |
+| 17 | One data file for both the agent (grep) and the scripts, so they cannot disagree. It also removes the YAML dependency from shipped scripts | `api-index.tsv` | create-skill: script rules | open |
+
+## Tools that could move into the method
+
+Generalise each first: no Fallout names, paths from arguments.
+
+| Tool | General form |
+|---|---|
+| `tools/split_docs.py`, `tools/index_docs.py` | lossless Markdown splitter, topic index with keyword rules and manual overrides |
+| `tools/fetch_issues.sh` | polite, resumable GitHub issue fetch |
+| `ce_matrix.py` | too specific to move. Its pattern (join sources, overrides file, `--check`) becomes a documented recipe |
+| `tools/find_thin_handlers.py` | the idea only: look for registered functions with empty bodies |
