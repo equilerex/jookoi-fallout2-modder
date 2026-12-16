@@ -92,8 +92,9 @@ async function main() {
   const all = args.includes("--include-unused") && args.splice(args.indexOf("--include-unused"), 1);
   const exportTo = option("--export"), treeOf = option("--tree"), depth = Number(option("--depth") || 3);
   const includeBase = args.includes("--include-base");
-  /* only for a page served over http: the file sits next to it and is fetched on a first visit */
-  const demoUrl = option("--demo-url") || null;
+  /* only for a page served over http: examples/<id>.json.gz sit next to it, listed in this file */
+  const listed = option("--examples");
+  const examples = listed ? JSON.parse(fs.readFileSync(listed, "utf8")) : null;
   const every = (name) => { const found = []; for (let value; (value = option(name)) !== undefined; ) found.push(value); return found; };
   const compiled = every("--compiled"), added = every("--add"), gameDirs = every("--game-dir");
   const excluded = every("--exclude").map((text) => text.replace(/\\/g, "/").toLowerCase());
@@ -140,7 +141,7 @@ async function main() {
     read(source, "scanner.js"),
     read(source, "export.js"),
     read(source, "layout.js"),
-    "const F2_API_TSV = " + embed(apiTsv) + ";\nconst F2_SNAPSHOT = " + embed(pack(snapshot)) + ";\nconst F2_DEMO = " + embed(demoUrl) + ";",
+    "const F2_API_TSV = " + embed(apiTsv) + ";\nconst F2_SNAPSHOT = " + embed(pack(snapshot)) + ";\nconst F2_DEMO = " + embed(examples) + ";",
     read(source, "ui.js"),
     read(source, "app.js"),
   ].map(script).join("\n");

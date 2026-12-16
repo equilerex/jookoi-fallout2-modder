@@ -46,7 +46,9 @@ Put together as a small favour, to help review and debug the upcoming [Mutants R
 
 ## Dependency graph
 
-**[Open the live page](https://equilerex.github.io/jookoi-fallout2-modder/)**. It opens with the original **Fallout 2** loaded as an example (names and connections, no game text). Then pick your own game or mod folder.
+**[Open the live page](https://equilerex.github.io/jookoi-fallout2-modder/)**. It opens with the original **Fallout 2** loaded as an example (names and connections, game text replaced by a © mark). Then pick your own game or mod folder.
+
+Ready-made examples: [Fallout 2](https://equilerex.github.io/jookoi-fallout2-modder/?example=fallout2) · [Restoration Project](https://equilerex.github.io/jookoi-fallout2-modder/?example=restoration) · [Fallout Sonora](https://equilerex.github.io/jookoi-fallout2-modder/?example=sonora) · [Olympus 2207](https://equilerex.github.io/jookoi-fallout2-modder/?example=olympus)
 
 It works with **compiled mods and source repositories**:
 

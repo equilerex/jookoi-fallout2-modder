@@ -72,7 +72,7 @@ const hideTip = () => (byId("tip").hidden = true);
 /* the side panels and the sheet change the graph's size without a window resize */
 const observer = new ResizeObserver(() => { if (renderer) { renderer.resize(); renderer.refresh(); } });
 
-function load(result, keepCard) {
+function load(result, keepCard, isExample) {
   data = result;
   choose("engine", data.engine);
   byId("base").checked = !!data.include_base;
@@ -97,9 +97,10 @@ function load(result, keepCard) {
   history = [];
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView("all");
-  byId("example-note").hidden = data.project !== "Fallout 2 example";
+  byId("example-note").hidden = !isExample;
+  byId("example-name").textContent = data.project;
   /* a saved page holds its own graph, there is nothing to forget */
-  byId("forget").hidden = !!F2_SNAPSHOT || data.project === "Fallout 2 example";
+  byId("forget").hidden = !!F2_SNAPSHOT || !!isExample;
   buildLocations();
   home = F2Layout.compute(data.nodes, nodes, links);
   shape = "";
@@ -476,22 +477,13 @@ function paged(container, items, render, size = 100) {
   next();
 }
 
-const CHECKS = {
-  "msg-id-missing": "Asks for a dialog line that does not exist",
-  "msg-file-missing": "Its dialog file does not exist",
-  "list-unresolved": "Points at a script number that is not in scripts.lst",
-  "engine-support": "Uses a function this engine lacks or only partly has",
-  "engine-call-may-be-guarded": "Unsupported function, but the script checks for engine features",
-  "metarule-unknown": "Unknown sfall function",
-  "metarule-arity": "Unusual argument count",
-  "hook-support": "Hook this engine lacks",
-  "int-unparsable": "Compiled script cannot be read",
-  "opcode-unknown": "Unknown instruction",
-};
 
 /* Counted per script, not per missing line, so one broken script is one entry. */
 function showFindings() {
   const box = byId("findings");
+  const found = F2Export.issues(data, !byId("hide-unused").checked).length;
+  byId("issues").hidden = !found;
+  byId("issues-count").textContent = found.toLocaleString();
   const scripts = data.nodes.filter((n) => n.kind === "script");
   const byCheck = new Map();
   for (const node of scripts) for (const finding of shelved(node) ? [] : node.findings) {
@@ -507,7 +499,7 @@ function showFindings() {
   for (const [check, found] of byCheck) {
     /* scripts on a map first: those are the ones a player can meet */
     const rows = [...found].sort((x, y) => unused(x[0]) - unused(y[0]) || y[1] - x[1]);
-    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
+    section(box, F2Export.CHECKS[check]?.[0] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
   }
   section(box, "Partly checked, not faults", partial, (n) => nodeButton(n.id), false);
   const spare = data.unused_variables || [];
@@ -777,24 +769,43 @@ function store(mode, run) {
 const remember = (key, value) => store("readwrite", (s) => s.put(value, key)).catch((error) => console.log("not remembered:", error.message));
 const recall = (key) => store("readonly", (s) => s.get(key)).catch(() => undefined);
 
+/* ?example=<id> in a shared link asks for that example, whatever was opened here before */
+const asked = () => F2_DEMO?.find((example) => example.id === new URLSearchParams(location.search).get("example"));
+
 async function restore() {
+  listExamples();
   const last = await recall("graph");
-  if (!last) return showExample();
+  if (asked() || !last) {
+    byId("own").hidden = !last;
+    return showExample();
+  }
   remembered = Boolean(await recall("folder"));
   load(last);
   byId("rescan").hidden = !remembered;
 }
 
-/* First visit: the card stays open over a finished example, and can be closed to look at it. */
+function listExamples() {
+  if (!F2_DEMO) return;
+  for (const example of F2_DEMO) {
+    const link = make("a", "btn", example.title);
+    link.href = "?example=" + example.id;
+    byId("examples").querySelector("div").append(link);
+  }
+  byId("own").href = location.pathname;
+  byId("examples").hidden = false;
+}
+
+/* First visit: the card stays open over a finished example. A shared link goes straight to the graph. */
 async function showExample() {
   if (!F2_DEMO) return void (byId("example-note").hidden = byId("progress").hidden = true);
+  const chosenExample = asked() || F2_DEMO[0];
   try {
-    await progress("Loading the Fallout 2 example… This can take a while on a phone.");
-    const response = await fetch(F2_DEMO);
-    if (!response.ok) throw new Error(response.status + " " + F2_DEMO);
+    await progress("Loading the " + chosenExample.title + " example… This can take a while on a phone.");
+    const response = await fetch("examples/" + chosenExample.id + ".json.gz");
+    if (!response.ok) throw new Error(response.status + " " + chosenExample.id);
     const example = await gunzipJson(await response.arrayBuffer());
     await progress("Drawing the example…");
-    if (!files) load(example, true); /* not if a folder was picked meanwhile */
+    if (!files) load(example, !asked(), true); /* not if a folder was picked meanwhile */
   } catch (error) {
     stopped("Could not load the example: " + error.message);
   }
@@ -847,7 +858,9 @@ function download(content, suffix, type) {
 
 const save = async () => download(await standalone(byId("save-text").checked), "graph.html", "text/html");
 
-for (const button of document.querySelectorAll("[data-export]")) button.onclick = () => download(exported(button.dataset.export), button.dataset.export, "text/plain;charset=utf-8");
+const downloadExport = (kind) => download(exported(kind), kind, "text/plain;charset=utf-8");
+for (const button of document.querySelectorAll("[data-export]")) button.onclick = () => downloadExport(button.dataset.export);
+byId("issues").onclick = () => downloadExport("issues.md");
 
 byId("pick").onclick = () => {
   F2Ui.closeMenu();

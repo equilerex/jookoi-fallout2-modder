@@ -12,34 +12,77 @@
     .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", attachment: node.props.attachment || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
     .sort((a, b) => a.severity.localeCompare(b.severity) || a.check.localeCompare(b.check) || a.script.localeCompare(b.script));
 
+  /* report order: what a player sees first. Each check: [title, how a person can verify it] */
+  const CATEGORIES = [
+    ["Missing dialog text", {
+      "msg-id-missing": ["Asks for a dialog line that does not exist", "Open the named .msg file and look for the id. In game the line shows as an error text."],
+      "msg-file-missing": ["Its dialog file does not exist", "Look for the .msg file in the mod and base game data."],
+      "list-unresolved": ["Points at a script number that is not in scripts.lst", "Count the lines of scripts.lst and compare with the number."],
+    }],
+    ["Unreadable or unknown code", {
+      "int-unparsable": ["Compiled script cannot be read", "Recompile the script, or decompile it with int2ssl to see if it opens."],
+      "opcode-unknown": ["Unknown instruction", "Check which compiler and engine extension built the script."],
+    }],
+    ["Engine compatibility", {
+      "engine-support": ["Uses a function this engine lacks or only partly has", "Play the procedure on the target engine, or check the engine source."],
+      "engine-call-may-be-guarded": ["Unsupported function, but the script checks for engine features", "Read the condition around the call."],
+      "engine-support-source": ["Source mentions a function this engine lacks", "Text match only. Read the line and its guard."],
+      "metarule-unknown": ["Unknown sfall function", "Compare the name with the sfall documentation."],
+      "metarule-arity": ["Unusual argument count", "Compare the call with the sfall documentation."],
+      "hook-support": ["Hook this engine lacks", "Trigger the hook in game on the target engine."],
+    }],
+  ];
+  const CHECKS = Object.assign({}, ...CATEGORIES.map(([, checks]) => checks));
+
   function issuesMarkdown(data, everything) {
     const all = issues(data, everything);
-    const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
-    const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + new Set(all.map((i) => i.script)).size + " scripts with issues, " + all.length + " findings.", "",
-      "Static findings from reading the files. Whether the game reaches the code is not checked.", ""];
-    for (const check of [...new Set(all.map((i) => i.check))]) {
-      const rows = all.filter((i) => i.check === check);
-      out.push("## " + check + " (" + rows.length + ")", "");
-      let script = "";
-      for (const i of rows) {
-        if (i.script !== script) {
-          script = i.script;
-          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.attachment === "no use found" || i.attachment === "not in scripts.lst" ? " (" + i.attachment + ")" : ""));
-        }
-        out.push("  - " + i.severity + ": " + i.message + (i.procedure ? " (`" + i.procedure + "` " + i.offset + ")" : ""));
-      }
+    const nodes = new Map(data.nodes.map((n) => [n.label, n]).filter(([, n]) => n.kind === "script"));
+    const scripts = (rows) => new Set(rows.map((i) => i.script)).size;
+    const count = (severity) => all.filter((i) => i.severity === severity).length;
+    const known = new Set(CATEGORIES.flatMap(([, checks]) => Object.keys(checks)));
+    const rest = [...new Set(all.map((i) => i.check).filter((check) => !known.has(check)))];
+    const categories = [...CATEGORIES, ["Other", Object.fromEntries(rest.map((check) => [check, [check, ""]]))]]
+      .map(([name, checks]) => [name, Object.entries(checks).map(([check, [title, verify]]) => ({ check, title, verify, rows: all.filter((i) => i.check === check) })).filter((g) => g.rows.length)])
+      .filter(([, groups]) => groups.length);
+    const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + scripts(all) + " scripts, " + count("error") + " errors, " + count("warning") + " warnings.", "",
+      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", ""];
+    if (categories.length) {
+      out.push("| Category | Problem | Findings | Scripts |", "|---|---|---:|---:|");
+      for (const [name, groups] of categories) for (const g of groups) out.push("| " + name + " | " + g.title + " | " + g.rows.length + " | " + scripts(g.rows) + " |");
       out.push("");
+    } else out.push("No problems found.", "");
+    for (const [name, groups] of categories) {
+      out.push("## " + name, "");
+      for (const g of groups) {
+        out.push("### " + g.title + " (" + g.rows.length + ")", "", (g.verify ? "Verify: " + g.verify + " " : "") + "Check id: `" + g.check + "`.", "");
+        for (const script of new Set(g.rows.map((i) => i.script))) {
+          const rows = g.rows.filter((i) => i.script === script), node = nodes.get(script);
+          const about = [rows[0].description, node && node.town, /^(no use found|not in scripts\.lst)$/.test(rows[0].attachment) ? rows[0].attachment : ""].filter((part, i, parts) => part && parts.indexOf(part) === i);
+          out.push("- [ ] **" + script + "**" + (about.length ? ": " + about.join(" · ") : "") + (rows[0].file ? " (`" + rows[0].file + "`)" : ""));
+          /* the same message from several places is one line */
+          const places = new Map();
+          for (const i of rows) {
+            const key = i.severity + ": " + i.message.replace(/\n/g, " ");
+            if (!places.has(key)) places.set(key, []);
+            if (i.procedure) places.get(key).push("`" + i.procedure + "`" + (i.offset ? " " + i.offset : ""));
+          }
+          for (const [message, at] of places) out.push("  - " + message + (at.length ? " (" + at.join(", ") + ")" : ""));
+        }
+        out.push("");
+      }
     }
     const left = everything ? [] : data.nodes.filter((n) => n.kind === "script" && isUnused(n) && n.findings.some((f) => f.severity !== "not-checked"));
     if (left.length) {
-      out.push("## Faults left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
+      out.push("## Left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
       for (const n of left) out.push("- " + n.label + " (" + n.props.attachment + "): " + n.findings.filter((f) => f.severity !== "not-checked").length);
       out.push("");
     }
     if (data.unused_variables && data.unused_variables.length) {
       out.push("## Global variables nothing scanned uses (" + data.unused_variables.length + ")", "", variableCaveat(data), "", data.unused_variables.map((v) => v.name).join(", "), "");
     }
-    out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial, "");
+    const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
+    out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial,
+      "- `.msg` file syntax and encoding are not checked here. [validate_mod.py](https://github.com/equilerex/jookoi-fallout2-modder/blob/main/.agents/skills/jookoi-fallout2-modder/scripts/validate_mod.py) does that, with `--report-md`.", "");
     return out.join("\n");
   }
 
@@ -107,7 +150,7 @@
     return copy;
   }
 
-  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
+  const api = { CHECKS, issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Export = api;
 })(typeof globalThis === "object" ? globalThis : this);

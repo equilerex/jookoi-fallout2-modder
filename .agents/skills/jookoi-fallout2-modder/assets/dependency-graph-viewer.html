@@ -141,7 +141,7 @@ fieldset:disabled * { cursor: default; }
   position: relative; z-index: 20;
 }
 .topbar::after { content: ""; position: absolute; inset: auto 0 -3px; height: 3px; background: var(--hazard); }
-.brand { display: none; flex: 1; min-width: 0; line-height: 1.25; }
+.brand { display: none; flex: 0 1 auto; min-width: 0; line-height: 1.25; }
 .brand b { display: block; font-weight: normal; font-size: 17px; color: var(--olive); }
 .brand span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dim); }
 .searchbox { flex: 1; min-width: 0; position: relative; }
@@ -152,6 +152,8 @@ fieldset:disabled * { cursor: default; }
 }
 
 .views { grid-area: views; margin: 9px 8px 6px; }
+/* labels differ in length: share the width by content so none spills over */
+.views.segmented > * { flex: 1 1 auto; width: auto; }
 
 /* ---------- graph ---------- */
 
@@ -174,6 +176,9 @@ main { grid-area: graph; position: relative; min-width: 0; min-height: 0; backgr
 #bar i { display: block; height: 100%; width: 35%; background: var(--amber); animation: slide 1.1s linear infinite; }
 #bar i.measured { animation: none; }
 @keyframes slide { from { margin-left: -35%; } to { margin-left: 100%; } }
+
+.header-credit { display: none; }
+#issues { margin: 0 0 8px; }
 
 /* ---------- menu drawer ---------- */
 
@@ -247,7 +252,7 @@ summary:hover { color: var(--blue); }
   }
   .topbar { padding: 10px 12px; gap: 12px; }
   .brand { display: block; }
-  .searchbox { flex: 0 1 420px; }
+  .searchbox { flex: 0 1 420px; min-width: 200px; }
   #results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; }
   .views { margin: 9px 12px 6px; width: min(520px, calc(100% - 24px)); justify-self: center; }
   #left { grid-area: menu; position: static; width: 320px; min-height: 0; transform: none; transition: none; border-right-width: 1px; display: none; }
@@ -255,6 +260,12 @@ summary:hover { color: var(--blue); }
   .menu-open #scrim, #menu-close { display: none; }
   #right, .details-full #right { grid-area: sheet; height: auto; width: 360px; border-top: 0; border-left: 1px solid var(--edge); }
   .details-full #right { width: min(620px, 46vw); }
+}
+
+/* the credit moves into the header once there is room beside the search; narrower screens have it in the menu */
+@media (min-width: 1100px) {
+  .header-credit { display: block; flex: none; margin-left: auto; white-space: nowrap; }
+  .narrow-credit { display: none; }
 }
 
 /* mouse users get tighter rows */
@@ -272,6 +283,7 @@ summary:hover { color: var(--blue); }
 #progress.stopped { position: static; transform: none; width: auto; margin-top: 14px; border-color: var(--danger); }
 #bar i { animation-name: sweep; will-change: transform; }
 @keyframes sweep { from { transform: translateX(0); } 50% { transform: translateX(185%); } to { transform: translateX(0); } }
+#examples a.btn { text-decoration: none; text-align: center; }
 
 </style>
 </head>
@@ -280,6 +292,7 @@ summary:hover { color: var(--blue); }
   <button id="menu-toggle" class="btn btn--icon" aria-controls="left" aria-expanded="false" aria-label="Menu"><span class="burger"></span></button>
   <div class="brand"><b>Dependency graph</b><span id="title"></span></div>
   <div class="searchbox"><input id="search" type="search" placeholder="Search names, text, quests" aria-label="Search names, dialog text, quests, variables" enterkeyhint="search"><div id="results" hidden></div></div>
+  <span class="dim header-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></span>
 </header>
 
 <nav class="views segmented" aria-label="View">
@@ -337,13 +350,13 @@ summary:hover { color: var(--blue); }
 
   <section class="panel"><h3>Nodes</h3><div id="kinds" class="chips"></div></section>
   <section class="panel"><h3 title="calls lines are drawn for the selected node; tick calls to draw all">Links</h3><div id="relations" class="chips"></div></section>
-  <section class="panel"><h3>Flagged</h3><div id="findings"></div></section>
+  <section class="panel"><h3>Flagged</h3><div id="findings"></div><p class="dim">Not checked here: <code>.msg</code> syntax and encoding. <a href="https://github.com/equilerex/jookoi-fallout2-modder/blob/main/.agents/skills/jookoi-fallout2-modder/scripts/validate_mod.py" target="_blank" rel="noopener">validate_mod.py</a> checks those.</p></section>
   <section class="panel"><h3>Scan coverage</h3><div id="coverage"></div></section>
 
   <section class="panel">
     <h3>Share</h3>
+    <button class="btn btn--wide" id="issues" title="All problems, grouped by category, as a Markdown checklist" hidden>Download issues (<span id="issues-count"></span>)</button>
     <div id="export" class="buttons" hidden>
-      <button class="btn" data-export="issues.md">Issues .md</button>
       <button class="btn" data-export="issues.csv">Issues .csv</button>
       <button class="btn" data-export="tree.md" title="Select a node first" disabled>Node tree .md</button>
       <button class="btn" data-export="graph.json">Graph .json</button>
@@ -352,7 +365,7 @@ summary:hover { color: var(--blue); }
     <label class="switch" id="save-text-label" title="Off: no dialog lines, quest wording or script descriptions. Place names stay." hidden><span>Include dialog text</span><input id="save-text" type="checkbox" role="switch" checked></label>
   </section>
 
-  <p class="dim credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
+  <p class="dim credit narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
 </aside>
 
 <main>
@@ -367,7 +380,7 @@ summary:hover { color: var(--blue); }
   </div>
   <div id="empty"><div class="card">
     <h2>Open a game or mod</h2>
-    <p id="example-note">Behind this box: <b>Fallout 2</b>, the original game, loaded as an example.</p>
+    <p id="example-note">Behind this box: <b id="example-name">an example</b>.</p>
     <p>To graph your own game or mod, open its folder. Best is the one with <b>master.dat</b>, your mod installed in <b>mods/</b>.</p>
     <button class="btn btn--primary btn--wide" id="pick2">Open folder</button>
     <p class="dim">For folders outside system locations. Remembered, with Rescan.</p>
@@ -376,7 +389,8 @@ summary:hover { color: var(--blue); }
     <div id="progress"><div id="status">Loading…</div><div id="bar"><i></i></div></div>
     <button class="btn btn--wide" id="forget" hidden title="Forget the folder you opened and its graph">Clear my folder</button>
     <button class="btn btn--wide" id="card-close" hidden>Close and look around</button>
-    <p class="dim">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
+    <div id="examples" hidden><p class="dim">Examples to share:</p><div class="buttons"></div><p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p><p><a id="own" hidden>Back to my folder</a></p></div>
+    <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
   </div></div>
 </main>
 
@@ -5484,34 +5498,77 @@ else globalThis.F2Theme = theme;
     .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", attachment: node.props.attachment || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
     .sort((a, b) => a.severity.localeCompare(b.severity) || a.check.localeCompare(b.check) || a.script.localeCompare(b.script));
 
+  /* report order: what a player sees first. Each check: [title, how a person can verify it] */
+  const CATEGORIES = [
+    ["Missing dialog text", {
+      "msg-id-missing": ["Asks for a dialog line that does not exist", "Open the named .msg file and look for the id. In game the line shows as an error text."],
+      "msg-file-missing": ["Its dialog file does not exist", "Look for the .msg file in the mod and base game data."],
+      "list-unresolved": ["Points at a script number that is not in scripts.lst", "Count the lines of scripts.lst and compare with the number."],
+    }],
+    ["Unreadable or unknown code", {
+      "int-unparsable": ["Compiled script cannot be read", "Recompile the script, or decompile it with int2ssl to see if it opens."],
+      "opcode-unknown": ["Unknown instruction", "Check which compiler and engine extension built the script."],
+    }],
+    ["Engine compatibility", {
+      "engine-support": ["Uses a function this engine lacks or only partly has", "Play the procedure on the target engine, or check the engine source."],
+      "engine-call-may-be-guarded": ["Unsupported function, but the script checks for engine features", "Read the condition around the call."],
+      "engine-support-source": ["Source mentions a function this engine lacks", "Text match only. Read the line and its guard."],
+      "metarule-unknown": ["Unknown sfall function", "Compare the name with the sfall documentation."],
+      "metarule-arity": ["Unusual argument count", "Compare the call with the sfall documentation."],
+      "hook-support": ["Hook this engine lacks", "Trigger the hook in game on the target engine."],
+    }],
+  ];
+  const CHECKS = Object.assign({}, ...CATEGORIES.map(([, checks]) => checks));
+
   function issuesMarkdown(data, everything) {
     const all = issues(data, everything);
-    const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
-    const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + new Set(all.map((i) => i.script)).size + " scripts with issues, " + all.length + " findings.", "",
-      "Static findings from reading the files. Whether the game reaches the code is not checked.", ""];
-    for (const check of [...new Set(all.map((i) => i.check))]) {
-      const rows = all.filter((i) => i.check === check);
-      out.push("## " + check + " (" + rows.length + ")", "");
-      let script = "";
-      for (const i of rows) {
-        if (i.script !== script) {
-          script = i.script;
-          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.attachment === "no use found" || i.attachment === "not in scripts.lst" ? " (" + i.attachment + ")" : ""));
-        }
-        out.push("  - " + i.severity + ": " + i.message + (i.procedure ? " (`" + i.procedure + "` " + i.offset + ")" : ""));
-      }
+    const nodes = new Map(data.nodes.map((n) => [n.label, n]).filter(([, n]) => n.kind === "script"));
+    const scripts = (rows) => new Set(rows.map((i) => i.script)).size;
+    const count = (severity) => all.filter((i) => i.severity === severity).length;
+    const known = new Set(CATEGORIES.flatMap(([, checks]) => Object.keys(checks)));
+    const rest = [...new Set(all.map((i) => i.check).filter((check) => !known.has(check)))];
+    const categories = [...CATEGORIES, ["Other", Object.fromEntries(rest.map((check) => [check, [check, ""]]))]]
+      .map(([name, checks]) => [name, Object.entries(checks).map(([check, [title, verify]]) => ({ check, title, verify, rows: all.filter((i) => i.check === check) })).filter((g) => g.rows.length)])
+      .filter(([, groups]) => groups.length);
+    const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + scripts(all) + " scripts, " + count("error") + " errors, " + count("warning") + " warnings.", "",
+      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", ""];
+    if (categories.length) {
+      out.push("| Category | Problem | Findings | Scripts |", "|---|---|---:|---:|");
+      for (const [name, groups] of categories) for (const g of groups) out.push("| " + name + " | " + g.title + " | " + g.rows.length + " | " + scripts(g.rows) + " |");
       out.push("");
+    } else out.push("No problems found.", "");
+    for (const [name, groups] of categories) {
+      out.push("## " + name, "");
+      for (const g of groups) {
+        out.push("### " + g.title + " (" + g.rows.length + ")", "", (g.verify ? "Verify: " + g.verify + " " : "") + "Check id: `" + g.check + "`.", "");
+        for (const script of new Set(g.rows.map((i) => i.script))) {
+          const rows = g.rows.filter((i) => i.script === script), node = nodes.get(script);
+          const about = [rows[0].description, node && node.town, /^(no use found|not in scripts\.lst)$/.test(rows[0].attachment) ? rows[0].attachment : ""].filter((part, i, parts) => part && parts.indexOf(part) === i);
+          out.push("- [ ] **" + script + "**" + (about.length ? ": " + about.join(" · ") : "") + (rows[0].file ? " (`" + rows[0].file + "`)" : ""));
+          /* the same message from several places is one line */
+          const places = new Map();
+          for (const i of rows) {
+            const key = i.severity + ": " + i.message.replace(/\n/g, " ");
+            if (!places.has(key)) places.set(key, []);
+            if (i.procedure) places.get(key).push("`" + i.procedure + "`" + (i.offset ? " " + i.offset : ""));
+          }
+          for (const [message, at] of places) out.push("  - " + message + (at.length ? " (" + at.join(", ") + ")" : ""));
+        }
+        out.push("");
+      }
     }
     const left = everything ? [] : data.nodes.filter((n) => n.kind === "script" && isUnused(n) && n.findings.some((f) => f.severity !== "not-checked"));
     if (left.length) {
-      out.push("## Faults left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
+      out.push("## Left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
       for (const n of left) out.push("- " + n.label + " (" + n.props.attachment + "): " + n.findings.filter((f) => f.severity !== "not-checked").length);
       out.push("");
     }
     if (data.unused_variables && data.unused_variables.length) {
       out.push("## Global variables nothing scanned uses (" + data.unused_variables.length + ")", "", variableCaveat(data), "", data.unused_variables.map((v) => v.name).join(", "), "");
     }
-    out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial, "");
+    const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
+    out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial,
+      "- `.msg` file syntax and encoding are not checked here. [validate_mod.py](https://github.com/equilerex/jookoi-fallout2-modder/blob/main/.agents/skills/jookoi-fallout2-modder/scripts/validate_mod.py) does that, with `--report-md`.", "");
     return out.join("\n");
   }
 
@@ -5579,7 +5636,7 @@ else globalThis.F2Theme = theme;
     return copy;
   }
 
-  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
+  const api = { CHECKS, issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Export = api;
 })(typeof globalThis === "object" ? globalThis : this);
@@ -5958,7 +6015,7 @@ const hideTip = () => (byId("tip").hidden = true);
 /* the side panels and the sheet change the graph's size without a window resize */
 const observer = new ResizeObserver(() => { if (renderer) { renderer.resize(); renderer.refresh(); } });
 
-function load(result, keepCard) {
+function load(result, keepCard, isExample) {
   data = result;
   choose("engine", data.engine);
   byId("base").checked = !!data.include_base;
@@ -5983,9 +6040,10 @@ function load(result, keepCard) {
   history = [];
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView("all");
-  byId("example-note").hidden = data.project !== "Fallout 2 example";
+  byId("example-note").hidden = !isExample;
+  byId("example-name").textContent = data.project;
   /* a saved page holds its own graph, there is nothing to forget */
-  byId("forget").hidden = !!F2_SNAPSHOT || data.project === "Fallout 2 example";
+  byId("forget").hidden = !!F2_SNAPSHOT || !!isExample;
   buildLocations();
   home = F2Layout.compute(data.nodes, nodes, links);
   shape = "";
@@ -6362,22 +6420,13 @@ function paged(container, items, render, size = 100) {
   next();
 }
 
-const CHECKS = {
-  "msg-id-missing": "Asks for a dialog line that does not exist",
-  "msg-file-missing": "Its dialog file does not exist",
-  "list-unresolved": "Points at a script number that is not in scripts.lst",
-  "engine-support": "Uses a function this engine lacks or only partly has",
-  "engine-call-may-be-guarded": "Unsupported function, but the script checks for engine features",
-  "metarule-unknown": "Unknown sfall function",
-  "metarule-arity": "Unusual argument count",
-  "hook-support": "Hook this engine lacks",
-  "int-unparsable": "Compiled script cannot be read",
-  "opcode-unknown": "Unknown instruction",
-};
 
 /* Counted per script, not per missing line, so one broken script is one entry. */
 function showFindings() {
   const box = byId("findings");
+  const found = F2Export.issues(data, !byId("hide-unused").checked).length;
+  byId("issues").hidden = !found;
+  byId("issues-count").textContent = found.toLocaleString();
   const scripts = data.nodes.filter((n) => n.kind === "script");
   const byCheck = new Map();
   for (const node of scripts) for (const finding of shelved(node) ? [] : node.findings) {
@@ -6393,7 +6442,7 @@ function showFindings() {
   for (const [check, found] of byCheck) {
     /* scripts on a map first: those are the ones a player can meet */
     const rows = [...found].sort((x, y) => unused(x[0]) - unused(y[0]) || y[1] - x[1]);
-    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
+    section(box, F2Export.CHECKS[check]?.[0] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
   }
   section(box, "Partly checked, not faults", partial, (n) => nodeButton(n.id), false);
   const spare = data.unused_variables || [];
@@ -6663,24 +6712,43 @@ function store(mode, run) {
 const remember = (key, value) => store("readwrite", (s) => s.put(value, key)).catch((error) => console.log("not remembered:", error.message));
 const recall = (key) => store("readonly", (s) => s.get(key)).catch(() => undefined);
 
+/* ?example=<id> in a shared link asks for that example, whatever was opened here before */
+const asked = () => F2_DEMO?.find((example) => example.id === new URLSearchParams(location.search).get("example"));
+
 async function restore() {
+  listExamples();
   const last = await recall("graph");
-  if (!last) return showExample();
+  if (asked() || !last) {
+    byId("own").hidden = !last;
+    return showExample();
+  }
   remembered = Boolean(await recall("folder"));
   load(last);
   byId("rescan").hidden = !remembered;
 }
 
-/* First visit: the card stays open over a finished example, and can be closed to look at it. */
+function listExamples() {
+  if (!F2_DEMO) return;
+  for (const example of F2_DEMO) {
+    const link = make("a", "btn", example.title);
+    link.href = "?example=" + example.id;
+    byId("examples").querySelector("div").append(link);
+  }
+  byId("own").href = location.pathname;
+  byId("examples").hidden = false;
+}
+
+/* First visit: the card stays open over a finished example. A shared link goes straight to the graph. */
 async function showExample() {
   if (!F2_DEMO) return void (byId("example-note").hidden = byId("progress").hidden = true);
+  const chosenExample = asked() || F2_DEMO[0];
   try {
-    await progress("Loading the Fallout 2 example… This can take a while on a phone.");
-    const response = await fetch(F2_DEMO);
-    if (!response.ok) throw new Error(response.status + " " + F2_DEMO);
+    await progress("Loading the " + chosenExample.title + " example… This can take a while on a phone.");
+    const response = await fetch("examples/" + chosenExample.id + ".json.gz");
+    if (!response.ok) throw new Error(response.status + " " + chosenExample.id);
     const example = await gunzipJson(await response.arrayBuffer());
     await progress("Drawing the example…");
-    if (!files) load(example, true); /* not if a folder was picked meanwhile */
+    if (!files) load(example, !asked(), true); /* not if a folder was picked meanwhile */
   } catch (error) {
     stopped("Could not load the example: " + error.message);
   }
@@ -6733,7 +6801,9 @@ function download(content, suffix, type) {
 
 const save = async () => download(await standalone(byId("save-text").checked), "graph.html", "text/html");
 
-for (const button of document.querySelectorAll("[data-export]")) button.onclick = () => download(exported(button.dataset.export), button.dataset.export, "text/plain;charset=utf-8");
+const downloadExport = (kind) => download(exported(kind), kind, "text/plain;charset=utf-8");
+for (const button of document.querySelectorAll("[data-export]")) button.onclick = () => downloadExport(button.dataset.export);
+byId("issues").onclick = () => downloadExport("issues.md");
 
 byId("pick").onclick = () => {
   F2Ui.closeMenu();

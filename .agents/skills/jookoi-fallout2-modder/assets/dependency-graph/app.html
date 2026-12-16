@@ -14,6 +14,7 @@
   <button id="menu-toggle" class="btn btn--icon" aria-controls="left" aria-expanded="false" aria-label="Menu"><span class="burger"></span></button>
   <div class="brand"><b>Dependency graph</b><span id="title"></span></div>
   <div class="searchbox"><input id="search" type="search" placeholder="Search names, text, quests" aria-label="Search names, dialog text, quests, variables" enterkeyhint="search"><div id="results" hidden></div></div>
+  <span class="dim header-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></span>
 </header>
 
 <nav class="views segmented" aria-label="View">
@@ -71,13 +72,13 @@
 
   <section class="panel"><h3>Nodes</h3><div id="kinds" class="chips"></div></section>
   <section class="panel"><h3 title="calls lines are drawn for the selected node; tick calls to draw all">Links</h3><div id="relations" class="chips"></div></section>
-  <section class="panel"><h3>Flagged</h3><div id="findings"></div></section>
+  <section class="panel"><h3>Flagged</h3><div id="findings"></div><p class="dim">Not checked here: <code>.msg</code> syntax and encoding. <a href="https://github.com/equilerex/jookoi-fallout2-modder/blob/main/.agents/skills/jookoi-fallout2-modder/scripts/validate_mod.py" target="_blank" rel="noopener">validate_mod.py</a> checks those.</p></section>
   <section class="panel"><h3>Scan coverage</h3><div id="coverage"></div></section>
 
   <section class="panel">
     <h3>Share</h3>
+    <button class="btn btn--wide" id="issues" title="All problems, grouped by category, as a Markdown checklist" hidden>Download issues (<span id="issues-count"></span>)</button>
     <div id="export" class="buttons" hidden>
-      <button class="btn" data-export="issues.md">Issues .md</button>
       <button class="btn" data-export="issues.csv">Issues .csv</button>
       <button class="btn" data-export="tree.md" title="Select a node first" disabled>Node tree .md</button>
       <button class="btn" data-export="graph.json">Graph .json</button>
@@ -86,7 +87,7 @@
     <label class="switch" id="save-text-label" title="Off: no dialog lines, quest wording or script descriptions. Place names stay." hidden><span>Include dialog text</span><input id="save-text" type="checkbox" role="switch" checked></label>
   </section>
 
-  <p class="dim credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
+  <p class="dim credit narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
 </aside>
 
 <main>
@@ -101,7 +102,7 @@
   </div>
   <div id="empty"><div class="card">
     <h2>Open a game or mod</h2>
-    <p id="example-note">Behind this box: <b>Fallout 2</b>, the original game, loaded as an example.</p>
+    <p id="example-note">Behind this box: <b id="example-name">an example</b>.</p>
     <p>To graph your own game or mod, open its folder. Best is the one with <b>master.dat</b>, your mod installed in <b>mods/</b>.</p>
     <button class="btn btn--primary btn--wide" id="pick2">Open folder</button>
     <p class="dim">For folders outside system locations. Remembered, with Rescan.</p>
@@ -110,7 +111,8 @@
     <div id="progress"><div id="status">Loading…</div><div id="bar"><i></i></div></div>
     <button class="btn btn--wide" id="forget" hidden title="Forget the folder you opened and its graph">Clear my folder</button>
     <button class="btn btn--wide" id="card-close" hidden>Close and look around</button>
-    <p class="dim">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
+    <div id="examples" hidden><p class="dim">Examples to share:</p><div class="buttons"></div><p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p><p><a id="own" hidden>Back to my folder</a></p></div>
+    <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
   </div></div>
 </main>
 
