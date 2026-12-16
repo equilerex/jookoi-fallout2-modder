@@ -1,0 +1,63 @@
+# Choosing an engine
+
+Write for the engine your players use, or support both when the benefits justify the extra testing. **Neither engine is the default for every mod.** Community Edition (CE) implements broad, incomplete compatibility with sfall scripting extensions.
+
+## What differs
+
+| | sfall | Community Edition |
+|---|---|---|
+| Engine model | A `ddraw.dll` extender that modifies the original Fallout 2 executable in memory. | A native reimplementation of the Fallout 2 engine. |
+| Platforms | The supplied runtime targets the original Windows game. Some users run it through compatibility layers. | Native builds are available for Windows, macOS, Linux, Android, and iOS. |
+| Scripting | Full sfall extension set for the selected sfall release. | Many sfall extensions are implemented, but some are missing, partial, or behave differently. |
+| Configuration | Primarily `ddraw.ini` and `sfall-mods.ini`. | CE uses its own config files. Some sfall settings moved to `fallout2.cfg` or `config/game.cfg`. |
+
+CE is the newer native reimplementation of the old engine, not a newer sfall release. Their version numbers describe different projects and cannot be compared directly. CE reports an sfall compatibility version for scripts. That value does not identify CE reliably.
+
+CE's README describes compatibility as broad, but not total. Check each extension your mod needs in the [API index](../assets/api-index.tsv) and the [hook table](../assets/hooks.tsv). The CE project's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) is useful for orientation. Verify important claims against the API index, which records source-checked support and partial implementations.
+
+## Pick a target
+
+- **Target sfall** when the mod depends on an sfall feature CE does not implement, such as direct memory access, shader APIs, or parts of its virtual file system.
+- **Target CE** when native support on macOS, Linux, Android, or iOS is a requirement, and the mod uses features available there.
+- **Target both** when wider reach is worth maintaining two tested paths. Keep the shared code within the common feature set. Guard unavoidable engine-specific code.
+
+An extension marked partial needs its own review. A successful compile only checks names and syntax. It does not prove that the engine implements the feature as the mod expects.
+
+## Detect CE
+
+Use a CE-only metarule as a feature probe. `metarule_exist("set_rest_option")` is true on CE and false on sfall in the checked implementations.
+
+```ssl
+#include "sfall.h"
+
+procedure start begin
+    if (metarule_exist("set_rest_option")) begin
+        // Community Edition path
+    end else begin
+        // sfall path
+    end
+end
+```
+
+Do not use the reported sfall compatibility version as the engine check. CE reports `4.3.4` for compatibility, so a version comparison can misidentify it.
+
+Prefer feature probes close to the feature you need. A CE check tells you which engine is running. It does not prove that every other sfall extension is present.
+
+## Supporting both
+
+Most ordinary SSL scripts can be shared. Differences appear at the extension boundary and in engine behavior:
+
+- A function or metarule can be absent, partial, or differently implemented on CE. Check support before calling it.
+- Hook callbacks run in a different order when multiple scripts register the same hook. CE runs the first registered script first. sfall runs the last registered script first. Test the combined result on both.
+- Configuration keys can live in different files. Keep separate configuration for each engine. CE's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) names settings it moved from `ddraw.ini`.
+- An engine-specific feature may need a fallback, or may force you to choose one target. Do not silently skip required gameplay when a feature probe fails.
+
+Test each supported engine with its own executable and configuration. Keep a separate game-folder copy while developing. CE and sfall use different runtime files and configuration conventions, so one folder can make it unclear which engine or settings produced a result.
+
+Keep separate save backups while testing. This guide does not establish save portability between engines. Do not promise that players can move a save between them unless the mod has tested that path.
+
+If you distribute or bundle engine files, check the license for each project. A mod that only distributes its own scripts has a different packaging question from one that includes an engine runtime.
+
+## Check sources when versions change
+
+The engine projects change independently. Before relying on a feature, check the current [sfall project](https://github.com/sfall-team/sfall) and [CE compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md), then confirm the claim in the relevant source or API index. Do not treat compatibility as all-or-nothing.

@@ -1,0 +1,9 @@
+#include "sfall.h"
+
+procedure start begin
+    if (metarule_exist("set_rest_option")) then begin
+        // Community Edition path
+    end else begin
+        // sfall path
+    end
+end
