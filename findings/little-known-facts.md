@@ -52,3 +52,11 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 - **`HOOK_REMOVEINVENOBJ` arg3 differs between sfall and CE.** sfall passes the removal call-site address/value, not an `RMOBJ_*` reason. CE passes `RemoveInventoryObjectHookReason`. The sfall code and docs describe it as a reason enum. `source`, `sfall/Modules/HookScripts/InventoryHs.cpp` and `fallout2-ce/src/sfall_script_hooks.cc:1025-1027`
 - **Party-member `HOOK_BARTERPRICE` differs in arg7.** sfall passes 0; CE passes the offer value. Both engines ignore hook returns for party-member trades. `source`, `sfall/Modules/HookScripts/MiscHs.cpp` and `fallout2-ce/src/inventory.cc:5497-5510`
 - **`HOOK_ADJUSTRADS` only runs for the player.** The sfall call site checks `PID_Player`; CE returns early unless the object is `gDude`. `source`, `sfall/Modules/HookScripts/ObjectHs.cpp` and `fallout2-ce/src/critter.cc:397-406`
+
+## Dialogue and message files
+
+- **A `message_str` ID of 0 differs by engine.** CE accepts it at the opcode boundary, while the original engine returns `Error` for every ID below 1. Only `(0, 0)` and `(-1, -1)` are special empty-string pairs. `source`, CE `interpreter_extra.cc:3061-3087`, original `intextra.c:3941-3974`, `scripts.c:2621-2633`
+- **CE merges missing English IDs into an existing localized `.msg` file.** The original engine loads only the configured language path. A translation gap may therefore show English on CE and `Error` on the original engine. `source`, CE `message.cc:219-273`, original `message.c:161-235`
+- **Repeated `.msg` IDs replace earlier entries in both engines.** The parser does not preserve two separately addressable entries with the same ID. `source`, CE `message.cc:422-480`, original `message.c:335-375`
+- **A 1024-byte field can write past the original engine's buffer.** Its parser checks length after writing; CE rejects a field at that boundary. Keep fields at 1023 bytes or fewer. `source`, finding in `findings/fallout2-re.md`
+- **`skill_contest` and `roll_dice` compile as names but are stubs in both engines.** Their handlers report not implemented and return 0. `source`, CE `interpreter_extra.cc:620-631, 790-798`, original `intextra.c:701-723, 956-978`

@@ -75,6 +75,8 @@ CHECKS = {
     "msg-bad-id": "message id is not a plain decimal number",
     "msg-possible-missing-brace": "text field looks like it swallowed the next entry",
     "msg-non-ascii": "file has non-ASCII bytes (information only)",
+    "msg-translation-file-missing": "reference message file is missing from a locale",
+    "msg-translation-id-missing": "reference message id is missing from a locale",
     "decompile-failed": "the decompiler failed or wrote nothing",
     "decompile-timeout": "the decompiler did not finish in time",
     "recompile-failed": "the decompiled source does not compile",

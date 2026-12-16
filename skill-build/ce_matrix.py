@@ -172,6 +172,8 @@ def handler_status(handler, funcs):
     fname, line, body, lead = info
     if re.search(r"not implemented", body, re.I):
         return "stub", "handler only prints a not-implemented error"
+    if re.search(r"SCRIPT_ERROR_NOT_IMPLEMENTED", body, re.I):
+        return "stub", "handler reports not implemented and returns a fixed result"
     if re.search(r"always returns|stubbed|does nothing|no-op", lead + " " + " ".join(re.findall(r"//[^\n]*", body)), re.I):
         return "stub", "handler is a stub (comment in CE source says it does nothing or returns a fixed value)"
     code = re.sub(r"//[^\n]*", "", body)
@@ -877,7 +879,7 @@ def run_checks(root, rows, diag, parsed):
 
     r = one("init_hook")
     check(r and r["ce"] == "no", "init_hook ce=no")
-    for n in ("set_fake_trait", "fs_create", "set_hero_style", "set_hero_race", "eax_available"):
+    for n in ("set_fake_trait", "fs_create", "set_hero_style", "set_hero_race", "eax_available", "skill_contest", "roll_dice"):
         r = one(n)
         check(r and r["ce"] == "stub", f"{n} ce=stub")
     r = one("get_sfall_arg_at")

@@ -96,7 +96,7 @@ override_map_start	vanilla	0x80a9	(int x, int y, 0-2 elev, 0-5 rot) -> void	yes	
 has_skill	vanilla	0x80aa	(ObjectPtr who, int skill [0 to 17]) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5010; sslc/extra.c:1282
 using_skill	vanilla	0x80ab	(ObjectPtr who, int skill) -> boolean	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5011; sslc/extra.c:1283
 roll_vs_skill	vanilla	0x80ac	(ObjectPtr who, int skill, int modifier) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5012; sslc/extra.c:1284
-skill_contest	vanilla	0x80ad	(ObjectPtr who, ObjectPtr target, int skill) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5013; sslc/extra.c:1285; skill-build/tools/check_signatures.py
+skill_contest	vanilla	0x80ad	(ObjectPtr who, ObjectPtr target, int skill) -> int	no	stub	no		handler reports not implemented and returns a fixed result	fallout2-ce/src/interpreter_extra.cc:5013; sslc/extra.c:1285; skill-build/tools/check_signatures.py; sfall/sfall/FalloutEngine/FunctionOffsets_def.h:3371; fallout2-re/src/int/support/intextra.c:701-723
 do_check	vanilla	0x80ae	(ObjectPtr who, int check, int modifier) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5014; sslc/extra.c:1286
 is_success	vanilla	0x80af	(int val) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5015; sslc/extra.c:1287
 is_critical	vanilla	0x80b0	(int val) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5016; sslc/extra.c:1288
@@ -104,7 +104,7 @@ how_much	vanilla	0x80b1	(int val) -> int	yes	yes	yes			fallout2-ce/src/interpret
 mark_area_known	vanilla	0x80b2	(int mark_type, int area, int mark_state) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5018; sslc/extra.c:1292
 reaction_influence	vanilla	0x80b3	(3 args)	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5019; sslc/extra.c:1296
 random	vanilla	0x80b4	(int min, int max) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5020; sslc/extra.c:1298
-roll_dice	vanilla	0x80b5	(obj Critter, int Skill) -> Critter	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5021; sslc/extra.c:1299
+roll_dice	vanilla	0x80b5	(int arg0, int arg1) -> int	no	stub	no		handler reports not implemented and returns a fixed result	fallout2-ce/src/interpreter_extra.cc:5021; sslc/extra.c:1299; fallout2-ce/src/interpreter_extra.cc:790-798; fallout2-re/src/int/support/intextra.c:956-978; sfall/sfall/FalloutEngine/FunctionOffsets_def.h:2714; fallout2-re/src/int/support/intextra.c:956-978
 move_to	vanilla	0x80b6	(ObjectPtr obj, int tile_num, 0-2 elev) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5022; sslc/extra.c:1300
 create_object_sid	vanilla	0x80b7	(int pid, int tile_num, 0-2 elev, int sid) -> int	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5023; sslc/extra.c:1301
 display_msg	vanilla	0x80b8	(string message) -> void	yes	yes	yes			fallout2-ce/src/interpreter_extra.cc:5024; sslc/extra.c:1302

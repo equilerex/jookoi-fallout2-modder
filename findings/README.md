@@ -8,6 +8,7 @@ Findings about the projects we read and tested while building the skill. One fil
 |---|---|---|
 | Mutants Rising 0.0.3 | [mutants-rising.md](mutants-rising.md) | a game over after stealing on CE, two scripts that stop on CE, smaller script and text errors |
 | Fallout 2 Community Edition | [fallout2-ce.md](fallout2-ce.md) | `init_hook` stops scripts, sfall switches without a counterpart |
+| Fallout 2 reverse-engineered source | [fallout2-re.md](fallout2-re.md) | `.msg` field parser boundary write; `skill_contest` and `roll_dice` are registered stubs |
 | int2ssl (decompiler) | [int2ssl.md](int2ssl.md) | swaps `and` and `or` in one case, reproduced with a small script |
 | Unofficial Patch | [unofficial-patch.md](unofficial-patch.md) | nothing serious, 2 unused scripts and 8 templates do not compile |
 

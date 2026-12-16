@@ -1,0 +1,25 @@
+#include "sfall.h"
+
+#define DIALOGUE_LIST 1
+
+procedure Node001;
+procedure NodeEnd;
+
+procedure start begin
+end
+
+procedure talk_p_proc begin
+    start_gdialog(DIALOGUE_LIST, self_obj, 0, -1, -1);
+    call Node001;
+    end_dialogue;
+end
+
+procedure Node001 begin
+    gsay_reply(DIALOGUE_LIST, 100);
+    giq_option(4, DIALOGUE_LIST, 101, NodeEnd, 50);
+    giq_option(-3, DIALOGUE_LIST, 102, NodeEnd, 50);
+end
+
+procedure NodeEnd begin
+    end_dialogue;
+end

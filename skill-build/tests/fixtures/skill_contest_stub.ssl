@@ -1,0 +1,6 @@
+procedure start begin
+    variable result;
+
+    result := skill_contest(self_obj, source_obj, 0);
+    result := roll_dice(1, 6);
+end

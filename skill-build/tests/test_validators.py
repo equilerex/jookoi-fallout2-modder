@@ -51,6 +51,14 @@ class CheckSslNewScript(unittest.TestCase):
             self.assertEqual(rc, 0, (eng, rep and rep["findings"]))
             self.assertTrue(rep["ok"])
 
+    def test_registered_but_unimplemented_native_opcode_is_flagged(self):
+        rc, rep, _ = self.check("skill_contest_stub.ssl", "ce")
+        self.assertEqual(rc, 1)
+        self.assertIn("opcode-stub-on-engine", checks(rep, "error"))
+        rc, rep, _ = self.check("skill_contest_stub.ssl", "sfall")
+        self.assertEqual(rc, 1)
+        self.assertIn("opcode-missing-on-engine", checks(rep, "error"))
+
     def test_syntax_error_fails(self):
         rc, rep, _ = self.check("syntax_error.ssl", "dual")
         self.assertEqual(rc, 1)
@@ -296,6 +304,50 @@ class MsgLint(unittest.TestCase):
         self.assertEqual(rc, 2)
 
 
+class MsgCompare(unittest.TestCase):
+    def test_missing_translation_ids_and_files_are_reported(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "text"
+            (root / "english" / "dialog").mkdir(parents=True)
+            (root / "french" / "dialog").mkdir(parents=True)
+            (root / "english" / "dialog" / "npc.msg").write_bytes(b"{1}{}{One}{2}{}{Two}\n")
+            (root / "english" / "dialog" / "other.msg").write_bytes(b"{8}{}{Eight}\n")
+            (root / "french" / "dialog" / "npc.msg").write_bytes(b"{1}{}{Un}{3}{}{Trois}\n")
+            md = Path(td) / "translation-report.md"
+            rc, rep, _ = run("msg_compare.py", root, "--report-md", md)
+            self.assertEqual(rc, 0)
+            missing = {f["check"] for f in rep["findings"]}
+            self.assertEqual(missing, {"msg-translation-file-missing", "msg-translation-id-missing"})
+            self.assertIn(2, {f.get("message_id") for f in rep["findings"]})
+            self.assertTrue(rep["ok"])
+            missing_id = next(f for f in rep["findings"] if f.get("message_id") == 2)
+            self.assertEqual(missing_id["reference_text"], "Two")
+            report_text = md.read_text(encoding="utf-8")
+            self.assertIn("ID 2", report_text)
+            self.assertIn("Two", report_text)
+            self.assertIn("other.msg", report_text)
+
+    def test_bad_reference_file_is_an_error(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "text"
+            (root / "english").mkdir(parents=True)
+            (root / "french").mkdir()
+            (root / "english" / "bad.msg").write_bytes(b"{1}{}{")
+            md = Path(td) / "parse-report.md"
+            rc, rep, _ = run("msg_compare.py", root, "--report-md", md)
+            self.assertEqual(rc, 1)
+            self.assertIn("msg-parse-problem", checks(rep, "error"))
+            report_text = md.read_text(encoding="utf-8")
+            self.assertIn("{1}{}{", report_text)
+            self.assertIn("Source context", report_text)
+
+    def test_missing_reference_is_a_bad_call(self):
+        with tempfile.TemporaryDirectory() as td:
+            rc, _rep, err = run("msg_compare.py", td)
+            self.assertEqual(rc, 2)
+            self.assertIn("reference language folder not found", err)
+
+
 class ModuleLevel(unittest.TestCase):
     def test_every_check_id_documented_and_findings_have_schema(self):
         f = C.finding("opcode-unknown", "error", "x", file="a", procedure="p", line=3)
@@ -362,6 +414,9 @@ class ModuleLevel(unittest.TestCase):
         self.assertIsNone(C.row_cause(ix.by_opcode[0x81EA][0], "sfall")[0])
         rows, how = ix.metarule_rows("intface_redraw", 1)
         self.assertEqual(C.row_cause(rows[0], "ce")[0], "stub")
+        skill_contest = next(r for r in ix.rows if r["name"] == "skill_contest")
+        self.assertEqual(C.row_cause(skill_contest, "ce")[0], "stub")
+        self.assertEqual(C.row_cause(skill_contest, "sfall")[0], "missing")
 
 
 @unittest.skipUnless(HAVE_COMPILER and WORKSPACE and (Path(WORKSPACE) / "fallout2-ce" / "sfall_testing").is_dir(), "needs F2_WORKSPACE with fallout2-ce clone")

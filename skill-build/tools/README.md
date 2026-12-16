@@ -24,6 +24,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `run_mod_scan.py` | `.int`-only checks over a whole mod |
 | `run_msg_hash_check.py` | proves that `msg_lint.py` changes no file |
 | `../tests/test_validators.py` | unit tests. Set `F2_WORKSPACE` to include the ones that need the clones |
+| Shipped `scripts/msg_compare.py` | compares `.msg` file and ID coverage across language folders, using English by default. Runs without the AI skill or game executable. |
 | `spikes/` | first experiments with the `.int` format and compile flags. Kept as a record, `check_ssl.py` and `decompile.py` in the skill replace them. `flags.py` and `audit.py` expect decompiled scripts in `mr/ssl` under the current folder |
 
 ## Refresh for a new engine version
