@@ -448,6 +448,18 @@ class ModuleLevel(unittest.TestCase):
         self.assertTrue(C.check_entry_names(["strat"]))
         self.assertFalse(C.check_entry_names(["start", "stat"]))
 
+    def test_called_helper_is_not_a_misspelled_entry(self):
+        src = "procedure drp_proc;\nprocedure start begin call drp_proc; end\nprocedure drp_proc begin end\n"
+        used = C.referenced_names(src, ["drp_proc", "start"])
+        self.assertFalse(C.check_entry_names(["start", "drp_proc"], referenced=used))
+        dead = "procedure look_p_proc;\nprocedure start begin end\nprocedure look_p_proc begin end\n"
+        self.assertTrue(C.check_entry_names(["look_p_proc"], referenced=C.referenced_names(dead, ["look_p_proc"])))
+
+    def test_only_quoted_call_reports_stripped_target(self):
+        gone = [{"name": "Node005"}]
+        self.assertFalse(C.check_stripped_call_targets("call Node005;", gone))
+        self.assertTrue(C.check_stripped_call_targets('call "Node005";', gone))
+
     def test_unguarded_andor_source_check(self):
         src = "procedure start begin\n if (o and obj_pid(o) == 1) then begin end\n if (o andAlso obj_pid(o) == 1) then begin end\n if (a and b) then begin end\nend\n"
         found = C.check_unguarded_andor(src)

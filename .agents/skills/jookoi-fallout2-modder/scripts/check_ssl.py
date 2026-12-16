@@ -136,7 +136,8 @@ def source_checks(text: str, path: str, include_dirs=()):
     procs = C.source_procedures(text)
     defined = [n for n, d in procs.items() if d["defined"]]
     out = []
-    out += C.check_entry_names(defined, file=path, lines={n: d["line"] for n, d in procs.items()})
+    out += C.check_entry_names(defined, file=path, lines={n: d["line"] for n, d in procs.items()},
+                               referenced=C.referenced_names(text, defined))
     out += C.check_computed_calls(text, procs, file=path, extra_text=C.included_text(text, Path(path).parent, include_dirs))
     out += C.check_unguarded_andor(text, file=path)
     return out

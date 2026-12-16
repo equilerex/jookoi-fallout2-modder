@@ -14,6 +14,8 @@
   SFALL_FUNC.set(0x8280, 7).set(0x8281, 8);
   const BASE_ARCHIVES = ["master.dat", "critter.dat", "f2_res.dat", "sfall.dat", "ce.dat"];
   const EVIDENCE_LIMIT = 20;
+  /* calls that give an object a script: [argument count, which one is the script number] */
+  const SCRIPT_ASSIGN = { set_script: [2, 1], create_object_sid: [4, 3], create_spatial: [4, 0] };
 
   const latin1 = new TextDecoder("latin1");
   const Story = typeof module === "object" ? require("./story.js") : root.F2Story;
@@ -234,8 +236,23 @@
       }
       return low ? procs[low - 1].name : "(startup code)";
     };
-    let probes = false;
-    for (const value of script.strings.values()) if (value === "metarule_exist" || value === "opcode_exists") probes = true;
+    /* What the script asks the engine for. Asking for a CE-only function (or a computed name) tells the
+     * engines apart, so it can guard anything. Any other question only guards the function it names. */
+    const probed = new Set();
+    let enginesApart = false;
+    script.code.forEach(([, op], k) => {
+      if (SFALL_FUNC.get(op) !== 1) return;
+      const groups = argumentGroups(script, index, k, 2);
+      const asked = groups && literal(script, groups[0]);
+      if (!asked || (asked.str !== "metarule_exist" && asked.str !== "opcode_exists")) return;
+      const subject = literal(script, groups[1]);
+      if (!subject) return void (enginesApart = true);
+      const rows = subject.str !== undefined ? index.byName.get(subject.str) : index.byOpcode.get(subject.int);
+      for (const row of rows || []) {
+        probed.add(row.name);
+        if (row.sfall === "no" && row.ce === "yes") enginesApart = true;
+      }
+    });
     let untraced = 0;
 
     const useApi = (row, where) => {
@@ -245,7 +262,7 @@
       if (!problem) return;
       const text = "'" + row.name + "' " + problem[1] + (row.alternative ? ". Use instead: " + row.alternative : "");
       if (RANK[problem[0]] > RANK[api.status]) api.status = problem[0];
-      if (problem[0] === "error" && probes) graph.finding(target, "warning", "engine-call-may-be-guarded", text + ". Script probes engine features, check the guard", where);
+      if (problem[0] === "error" && (enginesApart || probed.has(row.name))) graph.finding(target, "warning", "engine-call-may-be-guarded", text + ". Script probes engine features, check the guard", where);
       else graph.finding(target, problem[0], "engine-support", text, where);
     };
 
@@ -269,9 +286,10 @@
       }
       useApi(rows[0], where);
 
-      if (name === "create_object_sid" || name === "set_script") {
-        const groups = argumentGroups(script, index, k, name === "set_script" ? 2 : 4);
-        const id = groups && literal(script, groups[name === "set_script" ? 1 : 3]);
+      if (SCRIPT_ASSIGN[name]) {
+        const [argc, idAt] = SCRIPT_ASSIGN[name];
+        const groups = argumentGroups(script, index, k, argc);
+        const id = groups && literal(script, groups[idAt]);
         if (!id || id.int === undefined) runtime.computed++;
         else if (id.int > 0) {
           const line = (id.int & 0x0fffffff) - 1;
@@ -312,7 +330,8 @@
   /* Source without a compiled .int: include and name matching only. */
   function scanSource(text, context) {
     const { graph, index, engine, target } = context;
-    const code = text.replace(/\/\*[^]*?\*\//g, " ").replace(/\/\/.*$/gm, "");
+    /* strings are matched too, so that "//" or "/*" inside one does not start a comment */
+    const code = text.replace(/("(?:\\.|[^"\\\n])*")|\/\*[^]*?\*\/|\/\/[^\n]*/g, (match, string) => string || " ");
     for (const match of code.matchAll(/^\s*#include\s+["<]([^">]+)[">]/gm)) {
       const name = match[1].replace(/\\/g, "/").split("/").pop();
       graph.edge(target, "includes", graph.node("header", name, name));
@@ -336,13 +355,16 @@
     const coverage = [], problems = [];
     files = files.map((file) => Object.assign({}, file, { path: file.path.replace(/\\/g, "/"), read: file.read }));
 
-    let modOrder = [];
-    const orderFile = files.find((file) => /(^|\/)mods_order\.txt$/i.test(file.path));
+    const modOf = (path) => ((/(?:^|\/)mods\/([^/]+)\//i.exec(path) || /(?:^|\/)mods\/([^/]+\.dat)$/i.exec(path) || [])[1] || "").toLowerCase();
+    /* mods/mods_order.txt is the list of what the engine loads; a line with ; or # is skipped (CE sfall_ext.cc) */
+    const orderFile = files.find((file) => /(^|\/)mods\/mods_order\.txt$/i.test(file.path));
+    let modOrder, unloaded = [];
     if (orderFile) {
-      modOrder = latin1.decode(await orderFile.read(0, orderFile.size)).split(/\r?\n/).map((line) => line.trim().toLowerCase()).filter((line) => line && !/^[;#]/.test(line));
-    }
-    if (!modOrder.length) {
-      modOrder = [...new Set(files.map((file) => (/(?:^|\/)mods\/([^/]+)/i.exec(file.path) || [])[1]).filter(Boolean))].map((name) => name.toLowerCase()).sort();
+      modOrder = latin1.decode(await orderFile.read(0, orderFile.size)).split(/\r?\n/).map((line) => line.trim().toLowerCase()).filter((line) => line && !/[;#]/.test(line));
+      unloaded = [...new Set(files.map((file) => modOf(file.path)).filter((name) => name && !modOrder.includes(name)))];
+      files = files.filter((file) => !unloaded.includes(modOf(file.path)));
+    } else {
+      modOrder = [...new Set(files.map((file) => modOf(file.path)).filter(Boolean))].sort();
     }
 
     const resources = [];
@@ -367,9 +389,30 @@
     const winners = new Map();
     for (const resource of resources) if (!winners.has(resource.key)) winners.set(resource.key, resource);
 
+    /* one unreadable file is reported and skipped, it does not end the scan */
+    const readOrReport = async (resource) => {
+      try {
+        return await resource.read();
+      } catch (error) {
+        problems.push(resource.path + ": " + error.message);
+        return null;
+      }
+    };
+
     const listFile = winners.get("scripts/scripts.lst") || resources.find((r) => r.key.endsWith("/scripts.lst") || r.key === "scripts.lst");
-    const scriptLines = listFile ? latin1.decode(await listFile.read()).split("\n") : [];
-    const scriptList = listFile ? scriptLines.map((line) => stem(line.split(/[;#]/)[0].trim())) : null;
+    const listBytes = listFile ? await readOrReport(listFile) : null;
+    const scriptLines = listBytes ? latin1.decode(listBytes).split("\n") : [];
+    const scriptList = listBytes ? scriptLines.map((line) => stem(line.split(/[;#]/)[0].trim())) : null;
+
+    /* two files of one name in the same layer: only one is scanned, and the engine may use the other */
+    const sameName = new Map();
+    for (const resource of resources) {
+      const kind = extension(resource.key);
+      if ((kind !== "int" && kind !== "ssl") || (resource.base && !options.includeBase)) continue;
+      const id = resource.rank + "|" + stem(resource.key) + "." + kind;
+      (sameName.get(id) || sameName.set(id, []).get(id)).push(resource.path);
+    }
+    const clashes = [...sameName.values()].filter((paths) => paths.length > 1);
 
     /* one script per name: the highest layer wins */
     const compiled = new Map(), sources = new Map(), headers = [];
@@ -402,7 +445,8 @@
       const fileName = resource.path.split("/").pop();
       const target = isHeader ? graph.node("header", fileName, fileName, { file: resource.path }) : graph.node("script", name, stem(resource.path), { file: resource.path, source_only: true });
       if (!isHeader && sourceOnly++ % 100 === 0) await progress("Scanning sources " + sourceOnly);
-      scanSource(latin1.decode(await resource.read()), { graph, index, engine, target });
+      const bytes = await readOrReport(resource);
+      if (bytes) scanSource(latin1.decode(bytes), { graph, index, engine, target });
     }
 
     await progress("Resolving " + messageRefs.length + " message references");
@@ -421,12 +465,15 @@
       let entry = messageFiles.get(key);
       if (!entry) {
         const resource = winners.get(key);
-        entry = { node: graph.node("message-file", key, key, { file: resource && resource.path }), ids: resource ? Story.parseMsg(await resource.read()) : null };
+        const bytes = resource ? await readOrReport(resource) : null;
+        entry = { node: graph.node("message-file", key, key, { file: resource && resource.path }), ids: bytes ? Story.parseMsg(bytes) : null, unreadable: Boolean(resource) && !bytes };
         if (entry.ids) entry.node.lines = [...entry.ids];
         messageFiles.set(key, entry);
       }
       graph.edge(ref.target, "uses message file", entry.node, Object.assign({ message_id: ref.id, text: entry.ids ? entry.ids.get(ref.id) : undefined }, ref.where));
-      if (!entry.ids) {
+      if (entry.unreadable) {
+        graph.finding(ref.target, "not-checked", "msg-file-unreadable", key + " could not be read (id " + ref.id + ")", ref.where);
+      } else if (!entry.ids) {
         const severity = hasBase ? "error" : "not-checked";
         graph.finding(entry.node, severity, "msg-file-missing", hasBase ? "no layer provides this file" : "not in the project; base game archives are not in this folder");
         graph.finding(ref.target, severity, "msg-file-missing", key + " is missing (id " + ref.id + ")", ref.where);
@@ -440,9 +487,9 @@
       }
     }
 
-    /* listed scripts this run did not read: their variables and calls are unknown */
-    const unscanned = scriptList ? scriptList.filter((n) => n && !compiled.has(n.toLowerCase()) && !sources.has(n.toLowerCase())).length : 0;
-    const story = await Story.addStory({ graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
+    /* scripts not read as compiled code (source only or absent): their variables are unknown */
+    const unscanned = new Set([...(scriptList || []).map((n) => n.toLowerCase()), ...sources.keys()].filter((n) => n && !compiled.has(n))).size;
+    const story = await Story.addStory({ engine, graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
 
     coverage.push(
       { domain: "quests and variables", status: story.quests ? "checked" : "none found", detail: story.quests + " quests, " + story.variables + " named variables" },
@@ -452,10 +499,13 @@
       { domain: "messages", status: hasBase ? "checked" : "partial", detail: hasBase ? "base archives present" : "master.dat not in folder, missing files are unchecked" },
       { domain: "prototypes", status: story.protos ? "checked" : "none found", detail: story.protos + " read" },
       { domain: "scripts assigned at run time", status: runtime.computed ? "partial" : "checked", detail: runtime.ids.size + " scripts assigned by literal id, " + runtime.computed + " calls with a computed id" },
-      { domain: "world map encounters, map and local variables", status: "not checked", detail: "not scanned" }
+      { domain: "world map encounters", status: story.encounters ? "scripts only" : "none found", detail: story.encounters + " scripts named in worldmap.txt" },
+      { domain: "map and local variables", status: "not checked", detail: "not scanned" }
     );
-    for (const problem of problems) coverage.push({ domain: "archive", status: "unreadable", detail: problem });
-    return { project: options.project || "project", engine, coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
+    if (unloaded.length) coverage.push({ domain: "mods", status: "skipped", detail: "not listed in mods_order.txt: " + unloaded.join(", ") });
+    if (clashes.length) coverage.push({ domain: "duplicate script names", status: "partial", detail: clashes.length + " names have several files in one layer, one of each was scanned. " + clashes.slice(0, 3).map((paths) => paths.join(" and ")).join("; ") });
+    for (const problem of problems) coverage.push({ domain: "file", status: "unreadable", detail: problem });
+    return { project: options.project || "project", engine, include_base: Boolean(options.includeBase), coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
   }
 
   const api = { scanProject, parseApiIndex, parseInt2 };

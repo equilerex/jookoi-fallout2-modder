@@ -21,7 +21,7 @@ function listFiles(folder, prefix = "", out = []) {
   for (const entry of fs.readdirSync(path.join(folder, prefix), { withFileTypes: true })) {
     const relative = prefix ? prefix + "/" + entry.name : entry.name;
     if (entry.isDirectory()) { if (entry.name !== ".git") listFiles(folder, relative, out); }
-    else if (/\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city)\.txt$/i.test(entry.name)) {
+    else if (/\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city|worldmap)\.txt$/i.test(entry.name)) {
       const full = path.join(folder, relative);
       out.push({ path: relative, size: fs.statSync(full).size, read: async (start, end) => {
         const buffer = new Uint8Array(end - start);
@@ -35,7 +35,7 @@ function listFiles(folder, prefix = "", out = []) {
 }
 
 /* Rebuild the graph whenever git moves the working copy. Existing hooks are kept. */
-function installHooks(project, out, engine, commitIt) {
+function installHooks(project, out, engine, commitIt, includeBase) {
   const run = (...a) => require("child_process").execFileSync("git", ["-C", project, ...a], { encoding: "utf8" }).trim();
   const top = run("rev-parse", "--show-toplevel");
   const hooks = path.resolve(top, run("rev-parse", "--git-path", "hooks"));
@@ -44,12 +44,17 @@ function installHooks(project, out, engine, commitIt) {
   if (commitIt && inside.startsWith("..")) throw new Error("--pre-commit needs --out inside the repository");
   const quote = (value) => "'" + value.replace(/\\/g, "/").replace(/'/g, "'\\''") + "'";
   const marker = "# fallout2-dependency-graph";
-  let line = "node " + quote(__filename) + " . --out " + quote(inside.startsWith("..") ? target : inside) + " --engine " + engine + " >/dev/null";
+  let line = "node " + quote(__filename) + " . --out " + quote(inside.startsWith("..") ? target : inside) + " --engine " + engine + (includeBase ? " --include-base" : "") + " >/dev/null";
   if (commitIt) line += " && git add -- " + quote(inside);
   fs.mkdirSync(hooks, { recursive: true });
   for (const name of commitIt ? ["pre-commit"] : ["post-commit", "post-merge", "post-checkout", "post-rewrite"]) {
     const file = path.join(hooks, name);
     let body = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "#!/bin/sh\n";
+    /* a shell line would break a hook written in another language */
+    if (!/^#!.*\b(ba|da|z)?sh\b/.test(body)) {
+      console.error("not a shell hook, left unchanged: " + file + "\nrun this from it yourself: " + line);
+      continue;
+    }
     body = body.split("\n").filter((l) => !l.endsWith(marker)).join("\n").replace(/\n*$/, "\n");
     /* right after the shebang, so an "exit" further down cannot skip it */
     const [first, ...rest] = body.split("\n");
@@ -66,9 +71,10 @@ async function main() {
   const exportTo = option("--export"), treeOf = option("--tree"), depth = Number(option("--depth") || 3);
   const includeBase = args.includes("--include-base");
   const project = args.find((arg) => !arg.startsWith("--"));
+  if (engine !== "ce" && engine !== "sfall") throw new Error("--engine is ce or sfall, not " + engine);
   if (args.includes("--install-hooks")) {
     if (!project || !out) throw new Error("--install-hooks needs <repository> and --out <file.html>");
-    installHooks(project, out, engine, args.includes("--pre-commit"));
+    installHooks(project, out, engine, args.includes("--pre-commit"), includeBase);
   }
   const apiTsv = read(assets, "api-index.tsv");
 

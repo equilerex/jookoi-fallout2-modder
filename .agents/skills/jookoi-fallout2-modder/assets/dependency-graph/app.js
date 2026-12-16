@@ -28,6 +28,8 @@ const SEVERITY = ["error", "warning", "not-checked"];
 let data = null, graph = null, renderer = null, files = null;
 let nodes = new Map(), links = new Map(), home = new Map();
 let selected = null, focus = null, history = [];
+/* a folder handle from an earlier visit, so engine and base game choices can rescan it */
+let remembered = false, searchTimer = null;
 let groups = [], shape = "", labels = null, location_ = "", pathStart = null, chain = null;
 const hiddenKinds = new Set(), hiddenRelations = new Set();
 /* Too many to draw at once; shown for the selected node, or all via the toggle. */
@@ -62,6 +64,10 @@ const hideTip = () => (byId("tip").hidden = true);
 
 function load(result) {
   data = result;
+  byId("engine").value = data.engine;
+  byId("base").checked = !!data.include_base;
+  /* a saved page has no folder to read again, so these would do nothing or scan another project */
+  byId("engine").disabled = byId("base").disabled = !files && !remembered;
   nodes = new Map(data.nodes.map((n) => [n.id, n]));
   links = new Map(data.nodes.map((n) => [n.id, []]));
   for (const link of data.edges) {
@@ -257,7 +263,7 @@ function setFocus(id, depth) {
 function startPath(id) {
   pathStart = id;
   byId("trace").hidden = false;
-  byId("trace").textContent = "From " + nodes.get(id).label + ": now click or search the other end";
+  byId("trace").textContent = "From " + nodes.get(id).label + ": now click or search the other end (Esc cancels)";
 }
 
 function tracePath(end) {
@@ -378,6 +384,12 @@ function reveal(id) {
   buildFilters();
   if (focus) focus.id = id;
   chain = null;
+  if (!focus) {
+    /* drop whichever filter would leave the wanted node invisible */
+    if (!statusColor(node)) byId("problems").checked = false;
+    if (links.get(id).length) byId("isolated").checked = false;
+    if (location_ && !around(location_).has(id)) location_ = byId("location").value = "";
+  }
   select(id);
   if (focus) return;
   const shown = renderer.getNodeDisplayData(id);
@@ -659,7 +671,7 @@ async function scan() {
   }
 }
 
-const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city)\.txt$/i;
+const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city|worldmap)\.txt$/i;
 const entry = (path, file) => ({ path, size: file.size, read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
 
 /* Folder access API (Chrome, Edge): no "upload" prompt, and the folder can be reopened later. */
@@ -694,7 +706,10 @@ async function chooseFolder() {
 async function rescan() {
   const handle = await recall("folder");
   if (!handle) return scan();
-  if ((await handle.requestPermission({ mode: "read" })) !== "granted") return;
+  if ((await handle.requestPermission({ mode: "read" })) !== "granted") {
+    if (data) byId("engine").value = data.engine;
+    return;
+  }
   await progress("Listing folder…");
   await readFolder(handle);
 }
@@ -732,9 +747,9 @@ const recall = (key) => store("readonly", (s) => s.get(key)).catch(() => undefin
 async function restore() {
   const last = await recall("graph");
   if (!last) return;
-  byId("engine").value = last.engine;
+  remembered = Boolean(await recall("folder"));
   load(last);
-  byId("rescan").hidden = !(await recall("folder"));
+  byId("rescan").hidden = !remembered;
 }
 
 /* ---------- sharing ---------- */
@@ -790,11 +805,23 @@ byId("pick").onclick = byId("pick2").onclick = chooseFolder;
 byId("rescan").onclick = rescan;
 byId("save").onclick = save;
 byId("engine").onchange = byId("base").onchange = () => (files ? scan() : rescan());
-byId("search").oninput = search;
+/* searching reads every dialog line, so wait for a pause in typing */
+byId("search").oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { searchTimer = null; search(); }, 150);
+};
 byId("search").onkeydown = (event) => {
-  if (event.key === "Enter") byId("results").querySelector("button")?.click();
+  if (event.key === "Enter") {
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; search(); }
+    byId("results").querySelector("button")?.click();
+  }
   if (event.key === "Escape") byId("results").hidden = true;
 };
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !pathStart) return;
+  pathStart = null;
+  byId("trace").hidden = true;
+});
 byId("problems").onchange = apply;
 byId("hide-unused").onchange = () => {
   if (!data) return;

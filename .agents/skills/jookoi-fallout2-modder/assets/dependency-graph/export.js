@@ -43,7 +43,7 @@
     return out.join("\n");
   }
 
-  const variableCaveat = (data) => "No literal read, write or quest refers to these. The engine or a computed number still can." + (data.unscanned_scripts ? " " + data.unscanned_scripts + " listed scripts were not scanned (base game scripts off or missing), so treat this list as incomplete evidence." : "");
+  const variableCaveat = (data) => "No literal read, write or quest refers to these. The engine or a computed number still can." + (data.unscanned_scripts ? " " + data.unscanned_scripts + " scripts were not read as compiled code (source only, base game scripts off, or missing), so treat this list as incomplete evidence." : "");
 
   function issuesCsv(data, everything) {
     const columns = ["severity", "check", "script", "description", "attachment", "procedure", "offset", "message", "file"];
@@ -100,7 +100,7 @@
     return out.join("\n") + "\n";
   }
 
-  /* The same graph without anything quoted from the game's text. */
+  /* The same graph without dialog lines, quest wording and script descriptions. Place names stay. */
   function withoutText(data) {
     const copy = JSON.parse(JSON.stringify(data, (key, value) => (key === "lines" || key === "text" || key === "title" ? undefined : value)));
     for (const node of copy.nodes) if (node.kind === "quest") node.label = "quest " + node.id.slice(6);

@@ -1415,7 +1415,15 @@ def source_procedures(text: str):
     return procs
 
 
-def check_entry_names(defined_names, file=None, lines=None):
+def referenced_names(text: str, names):
+    """Names that code mentions outside their own 'procedure X' lines, so they are called as helpers."""
+    code = blank_comments_and_strings(text)
+    code = re.sub(r"\bprocedure\s+\w+", " ", code, flags=re.I)
+    words = {w.lower() for w in re.findall(r"\w+", code)}
+    return {n for n in names if n.lower() in words}
+
+
+def check_entry_names(defined_names, file=None, lines=None, referenced=()):
     out = []
     known = set(ENTRY_PROCEDURES)
     names = set(defined_names)
@@ -1423,7 +1431,7 @@ def check_entry_names(defined_names, file=None, lines=None):
     pproc = [k for k in ENTRY_PROCEDURES if k.endswith("_p_proc")]
     for name in sorted(names):
         low = name.lower()
-        if low in known:
+        if low in known or name in referenced:
             continue
         line = lines.get(name) if lines else None
         hit = None
@@ -1637,8 +1645,10 @@ def check_stripped_call_targets(text: str, eliminated, file=None):
     blank = blank_comments_and_strings(text)
     out = []
     for m in _CALL_RE.finditer(blank):
-        name = code[m.start(1) : m.end(1)].strip('"')
-        if name.lower() in gone:
+        target = code[m.start(1) : m.end(1)]
+        name = target.strip('"')
+        # an unquoted call keeps its target, unless the calling procedure is dead code itself
+        if target.startswith('"') and name.lower() in gone:
             out.append(
                 finding(
                     "call-target-stripped",

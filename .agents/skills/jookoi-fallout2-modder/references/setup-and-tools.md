@@ -190,7 +190,7 @@ Plain HTML and JavaScript. No Python, server or network. Not the same scan as `v
 
 - Open [`assets/dependency-graph-viewer.html`](../assets/dependency-graph-viewer.html) and pick a folder. The game folder gives quests, towns and all text. A mod or source folder alone also works.
 - The page can be hosted as a static file. It holds no game data, each visitor picks their own folder.
-- "Save as HTML" or `node "<skill dir>/scripts/build-dependency-graph.js" <project> --out graph.html [--engine sfall]` writes one shareable file. It contains the game's text unless "with dialog text" is unticked.
+- "Save as HTML" or `node "<skill dir>/scripts/build-dependency-graph.js" <project> --out graph.html [--engine sfall]` writes one shareable file. It contains the game's text unless "with dialog text" is unticked (place names stay).
 - Results as files, from the Export menu or the command line: `<project> --export issues.md|issues.csv|graph.json`, or `--export tree.md --tree <node name> [--depth 3]` for one dependency tree. For review work, read `issues.md` or a tree, not the whole JSON.
 - `--install-hooks` (with `<repository> --out graph.html`) rebuilds after commit, merge, checkout and rebase. Add `--pre-commit` to stage the file into each commit instead.
 - Each script shows its attachment: map, prototype, run-time call, global, not in scripts.lst, or no use found. Unused global variables are listed too. Faults in the last two kinds of script are hidden by default, in the page and in issue exports (`--include-unused` keeps them).

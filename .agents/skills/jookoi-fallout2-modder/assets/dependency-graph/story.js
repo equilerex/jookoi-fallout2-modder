@@ -26,12 +26,18 @@
     return sections;
   }
 
-  /* GAME_GLOBAL_VARS: NAME :=value; // comment. The position is the variable number. */
+  /* GAME_GLOBAL_VARS: NAME :=value; // comment. The position is the variable number, so lines are
+   * counted as the engine counts them: all but empty ones and those starting with // (CE game.cc). */
   function parseGam(text) {
+    const lines = text.split(/\r?\n/);
     const names = [];
-    for (const raw of text.split(/\r?\n/)) {
-      const found = /^\s*([A-Za-z_]\w*)\s*:=\s*(-?\d+)\s*;\s*(?:\/\/\s*(.*))?$/.exec(raw);
-      if (found) names.push({ name: found[1], initial: Number(found[2]), comment: (found[3] || "").replace(/^\(\d+\)\s*/, "") });
+    for (const raw of lines.slice(lines.findIndex((line) => line.startsWith("GAME_GLOBAL_VARS")) + 1)) {
+      if (raw === "" || raw.startsWith("//")) continue;
+      const code = raw.split(";")[0];
+      const name = (/^\s*([A-Za-z_]\w*)/.exec(code) || [, ""])[1];
+      const initial = Number((/=\s*([+-]?\d+)/.exec(code) || [, 0])[1]);
+      const comment = (/\/\/\s*(.*)$/.exec(raw) || [, ""])[1].replace(/^\(\d+\)\s*/, "");
+      names.push({ name, initial, comment });
     }
     return names;
   }
@@ -90,12 +96,18 @@
   }
 
   async function addStory(context) {
-    const { graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language } = context;
-    const text = async (key) => { const found = winners.get(key); return found ? decoder.decode(await found.read()) : ""; };
-    const msg = async (name) => {
-      const found = winners.get("text/" + language + "/game/" + name) || winners.get("text/english/game/" + name);
-      return found ? parseMsg(await found.read()) : new Map();
+    const { engine, graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language } = context;
+    const read = async (found) => {
+      if (!found) return new Uint8Array(0);
+      try {
+        return await found.read();
+      } catch (error) {
+        problems.push(found.path + ": " + error.message);
+        return new Uint8Array(0);
+      }
     };
+    const text = async (key) => decoder.decode(await read(winners.get(key)));
+    const msg = async (name) => parseMsg(await read(winners.get("text/" + language + "/game/" + name) || winners.get("text/english/game/" + name)));
     const listName = (index) => ((scriptLines[index] || "").split(/[;#]/)[0].trim().replace(/\.int$/i, "") || "").toLowerCase();
 
     /* what each script is, from the scripts.lst comment */
@@ -108,7 +120,7 @@
     const variables = parseGam(await text("data/vault13.gam"));
     const variable = (number) => {
       const known = variables[number];
-      const node = graph.node("variable", number, known ? known.name : "GVAR " + number, { number, initial: known ? known.initial : undefined, note: known && known.comment || undefined });
+      const node = graph.node("variable", number, (known && known.name) || "GVAR " + number, { number, initial: known ? known.initial : undefined, note: known && known.comment || undefined });
       return node;
     };
     for (const ref of varRefs) {
@@ -163,9 +175,9 @@
 
     const protoFiles = [...winners.values()].filter((r) => r.key.startsWith("proto/") && r.key.endsWith(".pro"));
     const inProto = new Set();
-    let read = 0;
+    let protosRead = 0;
     for (const resource of protoFiles) {
-      if (read++ % 500 === 0) await progress("Reading prototypes " + read + " / " + protoFiles.length);
+      if (protosRead++ % 500 === 0) await progress("Reading prototypes " + protosRead + " / " + protoFiles.length);
       try {
         const index = parseProtoScript(await resource.read());
         if (index >= 0) inProto.add(listName(index));
@@ -174,12 +186,24 @@
       }
     }
 
+    /* random encounters give their critters a script: "Script:N", N counting from 1 */
+    const inEncounter = new Set();
+    for (const line of (await text("data/worldmap.txt")).split(/\r?\n/)) {
+      for (const found of line.split(";")[0].matchAll(/\bscript\s*:\s*(\d+)/gi)) {
+        const name = listName(Number(found[1]) - 1);
+        if (scripts.has(name)) inEncounter.add(name);
+      }
+    }
+
     /* How each script can get to run. Only judged when maps were read. */
     if (mapFiles.length) {
       const onMap = new Set([...graph.edges.values()].filter((l) => l.relation === "has script").map((l) => l.to));
       /* a script assigned at run time is in use only if the one assigning it is, so a script that
        * only creates more of itself does not count */
-      const direct = (name) => /^(gl|hs_|obj_dude$)/.test(name) || onMap.has("script:" + name) || inProto.has(name);
+      /* CE runs gl*.int files that scripts.lst does not list; sfall also runs longer listed names and hs_ files */
+      const isGlobal = (name) => name === "obj_dude" || (engine === "sfall" && name.startsWith("hs_"))
+        || (name.startsWith("gl") && ((engine === "sfall" && name.length > 8) || (scripts.get(name) || { props: {} }).props.listed !== true));
+      const direct = (name) => isGlobal(name) || onMap.has("script:" + name) || inProto.has(name) || inEncounter.has(name);
       const assigned = new Set();
       for (let grew = true; grew; ) {
         grew = false;
@@ -191,8 +215,9 @@
         }
       }
       for (const [name, node] of scripts) {
-        node.props.attachment = /^(gl|hs_|obj_dude$)/.test(name) ? "global, hook or player script"
+        node.props.attachment = isGlobal(name) ? "global, hook or player script"
           : onMap.has(node.id) ? "on a map"
+          : inEncounter.has(name) ? "in a world map encounter"
           : inProto.has(name) ? "in a prototype"
           : assigned.has(name) ? "assigned by a script"
           : node.props.listed === false ? "not in scripts.lst"
@@ -230,8 +255,8 @@
     }
 
     const used = new Set([...varRefs.map((r) => r.number), ...quests.map((q) => q.variable)]);
-    const unused = variables.map((v, number) => ({ number, name: v.name })).filter((v) => !used.has(v.number));
-    return { protos: protoFiles.length, unused, quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
+    const unused = variables.map((v, number) => ({ number, name: v.name })).filter((v) => v.name && !used.has(v.number));
+    return { protos: protoFiles.length, unused, encounters: inEncounter.size, quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
   }
 
   const api = { addStory, parseMsg, parseGam, parseQuests, parseMapScripts, parseProtoScript };
