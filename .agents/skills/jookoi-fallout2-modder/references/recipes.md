@@ -24,6 +24,16 @@ If the window opens and closes without a conversation, check for missing `gsay_s
 
 When a procedure never runs, verify the object's assigned script and `scripts.lst` entry before rewriting its body. A correctly named procedure in an unlinked script is never called.
 
+## Add a quest to the Pip-Boy
+
+1. Find an unused, project-approved GVAR index. Check `vault13.gam`, the project's GVAR definitions, and existing scripts before choosing it. Do not reuse an index because a name looks similar.
+2. Add the quest's display/state mapping to `quests.txt` and its player-facing text to `quests.msg`, following nearby entries. Preserve positional fields and existing indexes.
+3. Update the quest script to write the selected GVAR value when the player starts, advances, or completes the quest. Confirm each value matches the states used by the `quests.txt` mapping.
+4. Trace the full chain: script write → GVAR row → quest-state mapping → `quests.msg` text. Check that the chosen index exists and that every displayed message ID is present.
+5. Review the data diff and test each state transition in the target engine. Static reference checks cannot prove the game updates the journal at the intended point.
+
+If the quest name appears but its status does not change, compare the script's GVAR write with the exact GAM row and state values in `quests.txt` before editing the label.
+
 ## Scope and evidence
 
 For either task, report the files changed, checks run, unresolved warnings, and any behavior that still needs a game test. Include file and message/script IDs where useful. After fixing a reported issue, rerun the affected check across the full relevant scope and refresh the report.

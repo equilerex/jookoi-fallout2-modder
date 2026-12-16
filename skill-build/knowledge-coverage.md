@@ -70,13 +70,48 @@ Each bullet is mapped individually. “Integrated” means the current skill giv
 
 ## Other findings
 
-| Source | Current destination | Status |
+### Engine and tool findings
+
+| Finding | Destination | Disposition |
 |---|---|---|
-| `findings/fallout2-ce.md` | API/hook assets; `references/script-model.md`, `references/sfall-on-ce.md`, `references/data-and-config.md`, `references/review-checklist.md` | Partially mapped. Reconcile each actionable finding before final handoff; version-specific engine defects stay in findings unless they change general modder decisions. |
-| `findings/fallout2-re.md` | `references/dialogue-and-msg.md`, `assets/api-index.tsv` | Message boundary and registered stubs integrated. Remaining items need per-finding review. |
-| `findings/int2ssl.md` | `references/review-checklist.md`, `references/ssl-language.md`, `references/setup-and-tools.md` | Principal hazards and failure limitations integrated. Verify any remaining finding individually. |
-| `findings/mutants-rising.md` | `references/project-mutants-rising.md`, `references/project-compat-audit.md` | Project-specific. Keep every defect scoped to this project and preserve evidence. |
-| `findings/unofficial-patch.md` | Maintainer finding unless a reusable rule emerges | Project-specific audit; no general skill claims without checking active files. |
+| CE `init_hook` fatal behavior | `references/sfall-on-ce.md`; `references/project-compat-audit.md` | General rule integrated; MR impact stays project-specific. |
+| CE-specific sfall config switches | `references/project-compat-audit.md` | Project-specific effects retained; do not generalize to other mods. |
+| Out-of-range local variable reads differ | `references/script-model.md`; `references/project-compat-audit.md` | General engine difference integrated; MR examples retained in the project audit. |
+| CE fatal `intface_redraw` macro expansions | `references/sfall-on-ce.md`; `assets/api-index.tsv` | General rule integrated. |
+| Uncalled event procedures | `references/script-model.md` | General rule integrated. |
+| CE INI buffer boundary for long names | `references/sfall-on-ce.md`; `findings/fallout2-ce.md` | User-facing limit integrated; implementation defect retained as engine finding. |
+| `HOOK_REMOVEINVENOBJ` ten differing values | `assets/hooks.tsv`; `references/sfall-on-ce.md`; `findings/fallout2-ce.md` | Integrated and source-audited across all 35 call paths. |
+| `.msg` buffer overrun at the 1024-byte boundary | `references/dialogue-and-msg.md`; `scripts/msg_lint.py`; `findings/fallout2-re.md` | Safe shared limit and checker integrated; engine defect retained as source finding. |
+| `skill_contest` and `roll_dice` stubs | `references/dialogue-and-msg.md`; `assets/api-index.tsv`; `findings/fallout2-re.md` | Unsupported status integrated. |
+| int2ssl boolean-operator swap | `references/review-checklist.md`; `findings/int2ssl.md` | Reproduced pattern and recovery warning integrated. |
+| int2ssl hides short-circuit semantics | `references/ssl-language.md`; `references/review-checklist.md`; `findings/int2ssl.md` | Recompile guidance integrated. |
+| Six MR scripts fail to decompile | `references/setup-and-tools.md`; `findings/int2ssl.md` | Tool limitation and filenames retained; no engine claim. |
+
+### Project-specific findings
+
+| Source | Destination | Disposition |
+|---|---|---|
+| Mutants Rising: caught-stealing game-over behavior | `references/project-compat-audit.md` row 1; `findings/mutants-rising.md` | Project-specific consequence and evidence retained. |
+| Mutants Rising: two global scripts fail on CE | `references/project-compat-audit.md` row 2; `findings/mutants-rising.md` | Project-specific consequence; generic `init_hook` rule is in `sfall-on-ce.md`. |
+| Mutants Rising: Norman Vault/NCR Farm world-map behavior | `references/project-compat-audit.md` row 3; `findings/mutants-rising.md` | Project-specific consequence retained. |
+| Missing `.msg` files for `LVC47` and `LVI50` | `findings/mutants-rising.md`, smaller findings table | Project-specific missing resources retained. |
+| `ziradio` reads local variables at 1327 and 961 | `findings/mutants-rising.md`; general bounds rule in `references/script-model.md` | Project-specific likely GVAR correction retained; requires confirmation before changing. |
+| `NCRC19` writes local variable 628 | `findings/mutants-rising.md`; general bounds rule in `references/script-model.md` | Project-specific likely GVAR correction retained; requires confirmation before changing. |
+| `GROOMC69`, `khansc41`, `khansi1` exceed declared local-variable counts | `findings/mutants-rising.md`; general bounds rule in `references/script-model.md` | Exact project counts and suggested increases retained. |
+| `LVC95` bare-number `or` expressions | `findings/mutants-rising.md`; general SSL precedence/boolean guidance in `references/ssl-language.md` | Project-specific affected scripts and proposed condition retained. |
+| Malformed but unused `GROOMC42.msg` entry | `findings/mutants-rising.md`, smaller findings table | Project-specific; file has no current callers. |
+| Malformed but unused `CMBATAI2.msg` entry | `findings/mutants-rising.md`, smaller findings table | Project-specific; CE loads a different file. |
+| 59 duplicate IDs across 16 MR message files | `findings/mutants-rising.md`; general detection in `scripts/msg_lint.py` | Per-file counts retained in the finding; rerun the current lint before changing. |
+| `GVAR_TOWN_REP_NCR15` names both 60 and 628 | `findings/mutants-rising.md`; relevant project map in `references/project-mutants-rising.md` | Project-specific duplicate name and actual usage retained. |
+| 57 missing message IDs in map-placed scripts | `findings/mutants-rising.md`, “Texts that show Error” table; general check in `scripts/msg_lint.py` and `scripts/check_ssl.py` | Exact script, map, file, and IDs retained in the project finding. |
+| sfall `AnimationsAtOnceLimit=127` vs CE fixed 64 | `findings/mutants-rising.md`; `references/project-compat-audit.md` | Project-specific impact; no portable workaround recorded. |
+| sfall `ObjCanSeeObj_ShootThru_Fix` has no CE counterpart | `findings/mutants-rising.md`; `references/project-compat-audit.md` | Project-specific usage and uncertain gameplay impact retained. |
+| MR `f2_res.ini` values are not read on CE | `findings/mutants-rising.md`; config ownership in `references/data-and-config.md` | Project-specific conflicting values retained. |
+| `[CombatControl]` setting is in ignored `sfall.dat` content | `findings/mutants-rising.md`; CE archive scope in `references/setup-and-tools.md` | Project-specific unused configuration retained. |
+| MR world-map encounter settings have no confirmed CE equivalent | `findings/mutants-rising.md` | Unresolved; remains explicitly unverified. |
+| 118 listed scripts have no scanned map/prototype use; 15 source scripts are unlisted | `findings/mutants-rising.md`, “Leftovers” | Project-specific inventory retained; verify actual runtime generation/use before deleting anything. |
+| Six MR scripts could not be decompiled | `findings/int2ssl.md`; `findings/mutants-rising.md` | Tool limitation and exact names retained; no source-based conclusion about those scripts. |
+| Unofficial Patch unused source scripts and templates | `findings/unofficial-patch.md` | Maintainer-only disposition. Confirm active-file use before treating similar findings as defects. |
 
 ## Research folders
 
