@@ -1,0 +1,13 @@
+#include "sfall.h"
+
+procedure start begin
+    variable enabled;
+
+    set_sfall_global("MYMOD001", 1);
+    enabled := get_sfall_global_int("MYMOD001");
+    enabled := get_ini_setting("mymod.ini|Settings|Enabled");
+
+    if (game_loaded) then begin
+        // Restore per-save state or reset non-saved settings.
+    end
+end

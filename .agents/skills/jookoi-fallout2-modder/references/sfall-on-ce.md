@@ -1,0 +1,144 @@
+# Using sfall extensions on CE
+
+CE implements many sfall scripting extensions, but not all of them. Check each extension your script depends on. This reference covers the differences that can change script behavior; use the [engine-choice reference](engine-choice.md) to choose targets.
+
+## Contents
+
+- [Global scripts](#global-scripts)
+- [Arrays](#arrays)
+- [sfall globals](#sfall-globals)
+- [INI access](#ini-access)
+- [Initialization](#initialization)
+- [Hooks](#hooks)
+- [Check support](#check-support)
+
+## Global scripts
+
+Global scripts have no object attached. Do not read `self_obj` unless you first set it with `set_self`. Script loading and event timing are covered in the [script model](script-model.md).
+
+Use the common mode values and a nonnegative repeat count:
+
+| Mode | Runs in |
+|---:|---|
+| 0 | Main local-map loop |
+| 1 | Input loop |
+| 2 | World-map loop |
+| 3 | Main local-map and world-map loops |
+
+`set_global_script_repeat(frames)` schedules repeat calls. A value of `0` disables repetition. Use a positive frame count for recurring work.
+
+**Do not use `-1` as a portable repeat value.** sfall treats it as a toggle. CE stores it as the repeat value, which makes the script run on every eligible update. Keep repeat values nonnegative.
+
+`available_global_script_types()` is not implemented on CE. Use the documented mode values `0` through `3`. CE ignores invalid mode values. sfall ignores values above `3`, but does not apply CE's same negative-value check.
+
+Set a script's mode and repeat from that script. These settings apply to the calling global script. For `start` and the timing of the first call, see the [script model](script-model.md).
+
+## Arrays
+
+Both engines support lists, maps, temporary arrays, permanent arrays, and saved arrays. **An array ID is not a permanent handle across a game load.**
+
+| Creation or operation | Lifetime |
+|---|---|
+| `temp_array` or an array expression | Temporary. Freed after engine script processing. |
+| `create_array` or `fix_array` | Permanent for the current game session. Not saved automatically. |
+| `save_array(key, id)` | Stored in the save. Retrieve the current ID with `load_array(key)` after loading. |
+
+Temporary-array cleanup runs at different points. sfall clears them after each global-script pass. CE clears them during its main script-processing turn. Do not retain a temporary array ID for a later global-script run or another update. Use `fix_array` for session-long data, or `save_array` and `load_array` for save data.
+
+Permanent arrays are cleared when starting a new game or loading a save. Saved arrays are restored from the save under their keys, with new IDs. `load_array(key)` returns `0` when the key is not present. Key `0` to `save_array` removes the save association.
+
+```ssl
+#include "sfall.h"
+
+procedure start begin
+    variable state;
+
+    state := load_array("my_mod_state");
+    if (state == 0) then begin
+        state := create_array(-1, 0);
+        save_array("my_mod_state", state);
+    end
+end
+```
+
+This initializes a saved map on a new game and retrieves it on a loaded save. Keep the key stable across versions of your mod. Review the [array syntax reference](ssl-language.md) for indexing and iteration.
+
+Do not use temporary arrays as a cross-update cache. If code needs data next time a global script runs, keep it in a permanent or saved array.
+
+## sfall globals
+
+Use sfall globals for a small value shared between scripts. A string key must be exactly **8 characters**. Integer keys are also accepted.
+
+The following is a call fragment. Its names and syntax are covered by a complete dual-engine sample in the build checks.
+
+```ssl
+set_sfall_global("MYMOD001", 1);
+if (get_sfall_global_int("MYMOD001") == 1) then begin
+    // shared state is enabled
+end
+```
+
+Setting an existing key to `0` removes it. Setting an absent key to `0` can create a zero-valued entry, but it reads the same as a missing key. Use a separate key or value when zero must mean “present but false.” Store a float with `set_sfall_global(key, floatValue)` and read it with `get_sfall_global_float(key)`.
+
+Use `variable` or arrays for ordinary script state. Reserve sfall globals for values that must be shared through the sfall global store. They are saved with game state, so treat key names as part of your save format.
+
+## INI access
+
+INI functions take a single string in `file|section|key` form:
+
+This is also a call fragment, shown to make the triplet format clear.
+
+```ssl
+variable enabled;
+enabled := get_ini_setting("mymod.ini|Settings|Enabled");
+```
+
+The file path is relative to the game folder, subject to the engine's configured INI folder. `ddraw.ini` and `f2_res.ini` are special system files. Use `set_ini_setting` to write a value; use `get_ini_string` for text.
+
+| Read | Missing setting | Important limit |
+|---|---|---|
+| `get_ini_setting` | `-1` | Missing or malformed triplets return `-1`. A present empty value reads as `0`. |
+| `get_ini_string` | Empty string | CE copies at most 255 characters; sfall's buffer allows up to 1023 characters plus the terminator. |
+
+CE caches parsed INI files, including files or settings it did not find. `set_ini_setting` invalidates the relevant cache entry. Editing a file outside the game after CE has read it may not affect later reads in the same session.
+
+Do not use `get_ini_string` when you must distinguish a missing setting from a present empty value. Use a numeric setting or a separate presence flag instead.
+
+For engine config files and relocated CE settings, see the [engine-choice reference](engine-choice.md). The planned data and config reference will cover config-file details.
+
+## Initialization
+
+CE does not implement `init_hook`. The CE source marks the opcode obsolete and does not register it. Do not use it in a script intended for both engines.
+
+For one-time work in a global script, use `start`. Use `game_loaded()` when the script must distinguish a new game or save load from later calls. It returns `1` the first time that script calls it after a new game or load, then `0` for that script. Each script has its own state.
+
+On CE, `game_loaded()` returns `1` on every call from a non-global script. Keep this check in a global script when supporting both engines. The `game_loaded()` function is not a drop-in replacement for every use of `init_hook`, which is specifically tied to hook-script initialization.
+
+```ssl
+#include "sfall.h"
+
+procedure start begin
+    if (game_loaded) then begin
+        // restore per-save state or reset non-saved settings
+    end
+end
+```
+
+## Hooks
+
+Hook argument and return details are in the [hook table](../assets/hooks.tsv). Check its CE differences column before relying on an argument or return value.
+
+When multiple scripts register the same hook, their execution order differs:
+
+- **CE:** first registered, first called.
+- **sfall:** last registered, first called.
+
+If several hook scripts set the same return value or modify shared arguments, the final result may differ between engines. Test the combined registrations on both. Hook registration must come from a global script on CE.
+
+## Check support
+
+Check each opcode and metarule your code calls in the [API index](../assets/api-index.tsv). Its engine column distinguishes supported, missing, and partial implementations. A function marked partial needs a behavior check for the specific use.
+
+Use `metarule_exist("set_rest_option")` as a CE probe when a code path must distinguish CE from sfall. Prefer probing the feature you need when the engines expose a direct capability check. See [choosing an engine](engine-choice.md) for the probe pattern.
+
+Compile dual-target scripts with `check_ssl.py --engine dual`. This checks names and engine availability. It does not prove runtime behavior. Test scripts in each engine when they depend on hooks, global-script timing, arrays across updates, or INI settings.

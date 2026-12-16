@@ -1,0 +1,11 @@
+#include "sfall.h"
+
+procedure start begin
+    variable state;
+
+    state := load_array("my_mod_state");
+    if (state == 0) then begin
+        state := create_array(-1, 0);
+        save_array("my_mod_state", state);
+    end
+end
