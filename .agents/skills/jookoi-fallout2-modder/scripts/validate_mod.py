@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
+import tempfile
 import json
 import sys
 from collections import Counter
@@ -20,6 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import f2locate
 import f2lib as L  # noqa: E402
 import f2checks as C  # noqa: E402
 import f2profile as P  # noqa: E402
@@ -59,6 +62,44 @@ def _script_dir(mod):
     return None
 
 
+def _locate(parent, args):
+    """The resource folder and compiled scripts to scan, found or built from whatever folder was given."""
+    mod, scripts = parent, _script_dir(parent)
+    if scripts is None:
+        roots = f2locate.resource_roots(parent)
+        if roots:
+            mod, scripts = roots[0]["root"], roots[0]["scripts"]
+            print("validate_mod: using %s" % mod, file=sys.stderr)
+            for other in roots[1:]:
+                print("validate_mod: not included: %s (pass it as --mod-dir to scan it)" % other["root"], file=sys.stderr)
+    if args.scripts_dir:
+        return mod, Path(args.scripts_dir).resolve()
+    if scripts is not None and L.find_files(scripts, ".int"):
+        stale = [v for v in f2locate.outdated(parent, scripts).values() if v[2] != f2locate.NEVER_BUILT]
+        if stale:
+            print("validate_mod: %d sources are missing from the compiled scripts or changed after the build. "
+                  "These results do not cover those changes. Ask the user, then run build_sources.py %s --in-place"
+                  % (len(stale), parent), file=sys.stderr)
+        return mod, scripts
+    if not f2locate.sources(parent)[0]:
+        raise R.ResourceError("no compiled .int scripts and no .ssl sources under the mod folder")
+    out = Path(tempfile.gettempdir()) / "f2-build" / hashlib.sha256(str(parent).encode()).hexdigest()[:12]
+    print("validate_mod: no compiled scripts, building sources into %s" % out, file=sys.stderr)
+    command = [sys.executable, str(Path(__file__).with_name("build_sources.py")), str(parent), "--output", str(out)]
+    for name in ("config", "compiler", "headers"):
+        if getattr(args, name, None):
+            command += ["--" + name, str(getattr(args, name))]
+    run = subprocess.run(command, capture_output=True, text=True)
+    if run.returncode not in (0, 1):
+        raise R.ResourceError(run.stderr.strip() or "source build failed")
+    built = json.loads(run.stdout)
+    for failure in built["failed"]:
+        print("validate_mod: not built, so not checked: %(file)s: %(error)s" % failure, file=sys.stderr)
+    if not built["built"]:
+        raise R.ResourceError("no source compiled")
+    return mod, out / "scripts"
+
+
 def _profile_from_args(args):
     local_paths = L.paths_from_args(args)
     if args.profile:
@@ -71,6 +112,10 @@ def _profile_from_args(args):
         raise R.ResourceError("choose --engine ce, sfall or dual, or set it in the profile")
     profile["mod_dir"] = str(Path(args.mod_dir).resolve()) if args.mod_dir else profile.get("mod_dir") or local_paths["mod_dir"]["path"]
     profile["game_dir"] = str(Path(args.game_dir).resolve()) if args.game_dir else profile.get("game_dir") or local_paths["game_dir"]["path"]
+    # locate first: the runtime root below is derived from the located mod folder, not from the folder given
+    if profile["mod_dir"] and Path(profile["mod_dir"]).is_dir():
+        mod, scripts = _locate(Path(profile["mod_dir"]).resolve(), args)
+        profile["mod_dir"], profile["scripts_dir"] = str(mod), str(scripts)
     if args.release_dir:
         profile["release_dir"] = str(Path(args.release_dir).resolve())
     if not profile.get("release_dir"):
@@ -431,6 +476,7 @@ def main(argv=None):
     parser.add_argument("--out", help="write detailed JSON report")
     parser.add_argument("--report-md", help="write readable Markdown report")
     parser.add_argument("--graph-out", help="write canonical dependency graph JSON")
+    parser.add_argument("--scripts-dir", help="compiled scripts to scan instead of <mod>/scripts, such as a build_sources.py output")
     L.add_path_options(parser)
     args = parser.parse_args(argv)
     try:
@@ -440,13 +486,11 @@ def main(argv=None):
         mod = Path(profile["mod_dir"]).resolve()
         if not mod.is_dir():
             raise R.ResourceError("mod folder does not exist")
-        scripts = _script_dir(mod)
-        if scripts is None:
-            raise R.ResourceError("scripts folder not found under the subject mod")
+        scripts = Path(profile["scripts_dir"])
         engines = ("ce", "sfall") if profile["engine"] == "dual" else (profile["engine"],)
         # Output paths are user-selected artifacts and must not sit inside any
         # tree the validator treats as read-only input.
-        _check_outputs(args, [mod, profile.get("release_dir"), profile.get("game_dir")])
+        _check_outputs(args, [mod, scripts, profile.get("release_dir"), profile.get("game_dir")])
         build_graph = bool(args.graph_out)
         reports = [run_target(profile, engine, mod, scripts, args, build_graph=build_graph) for engine in engines]
         if build_graph:

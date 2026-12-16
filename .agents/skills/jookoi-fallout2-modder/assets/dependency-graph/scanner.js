@@ -253,7 +253,12 @@
         if (row.sfall === "no" && row.ce === "yes") enginesApart = true;
       }
     });
-    let untraced = 0;
+    /* "function in procedure" -> how often its arguments could not be read from the file */
+    const untraced = new Map();
+    const miss = (call, procedure) => {
+      const key = call + " in " + procedure;
+      untraced.set(key, (untraced.get(key) || 0) + 1);
+    };
 
     const useApi = (row, where) => {
       const api = graph.node("api", row.name, row.name, { theme: themeOf(row.name), api_kind: row.kind, arguments: row.args, source: row.source, note: row.note || undefined });
@@ -277,7 +282,7 @@
         const arity = SFALL_FUNC.get(op);
         const groups = argumentGroups(script, index, k, arity + 1);
         const called = groups && literal(script, groups[0]);
-        if (!called || called.str === undefined) return void untraced++;
+        if (!called || called.str === undefined) return miss(name, where.procedure);
         const known = index.byMetarule.get(called.str);
         if (!known) return graph.finding(target, "error", "metarule-unknown", "sfall_func" + arity + "(\"" + called.str + "\") is not a known metarule", where);
         const match = known.find((entry) => entry.low <= arity && arity <= entry.high);
@@ -299,13 +304,13 @@
       if (name === "global_var" || name === "set_global_var") {
         const groups = argumentGroups(script, index, k, name === "global_var" ? 1 : 2);
         const number = groups && literal(script, groups[0]);
-        if (!number || number.int === undefined) return void untraced++;
+        if (!number || number.int === undefined) return miss(name, where.procedure);
         const value = name === "global_var" ? undefined : literal(script, groups[1]);
         varRefs.push({ target, number: number.int, value: value === undefined ? undefined : value && value.int !== undefined ? value.int : null, where });
       } else if (HOOK_OPS[name]) {
         const groups = argumentGroups(script, index, k, HOOK_OPS[name]);
         const number = groups && literal(script, groups[0]);
-        if (!number || number.int === undefined) return void untraced++;
+        if (!number || number.int === undefined) return miss(name, where.procedure);
         const row = index.byHook.get(number.int);
         const hook = graph.node("hook", number.int, row ? row.name : "hook " + number.int);
         graph.edge(target, "registers hook", hook, where);
@@ -321,10 +326,14 @@
         const id = groups && literal(script, groups[idAt]);
         if (id && id.str !== undefined) return;
         if (list && id && list.int !== undefined && id.int !== undefined) messageRefs.push({ target, list: list.int, id: id.int, where });
-        else untraced++;
+        else miss(name, where.procedure);
       }
     });
-    if (untraced) graph.finding(target, "not-checked", "not-literal", untraced + " call(s) build their arguments at run time, so they were not checked");
+    if (untraced.size) {
+      const total = [...untraced.values()].reduce((a, b) => a + b, 0);
+      const calls = [...untraced].map(([key, count]) => "• " + key + (count > 1 ? " ×" + count : ""));
+      graph.finding(target, "not-checked", "not-literal", total + " call(s) build their arguments at run time, so they were not checked:\n" + calls.join("\n"));
+    }
   }
 
   /* Source without a compiled .int: include and name matching only. */
@@ -372,7 +381,7 @@
     for (const file of files) {
       const layer = layerOf(file.path, modOrder);
       if (extension(file.path) !== "dat" || /(^|\/)worldmap\.dat$/i.test(file.path)) {
-        resources.push({ key: resourceKey(file.path), path: file.path, from: "loose", rank: layer.rank, base: layer.base, read: () => file.read(0, file.size) });
+        resources.push({ key: resourceKey(file.path), path: file.path, from: "loose", modified: file.modified, rank: layer.rank, base: layer.base, read: () => file.read(0, file.size) });
         continue;
       }
       await progress("Reading archive " + file.path);
@@ -385,7 +394,9 @@
         problems.push(file.path + ": " + error.message);
       }
     }
-    resources.sort((a, b) => b.rank - a.rank);
+    /* within one layer, a live folder beats a kept older copy */
+    const stale = (path) => /\b(old|backup|bak|originals?|disused|un ?touched|obsolete)\b[^/]*\//i.test(path) ? 1 : 0;
+    resources.sort((a, b) => b.rank - a.rank || stale(a.path) - stale(b.path));
     const winners = new Map();
     for (const resource of resources) if (!winners.has(resource.key)) winners.set(resource.key, resource);
 
@@ -447,6 +458,24 @@
       if (!isHeader && sourceOnly++ % 100 === 0) await progress("Scanning sources " + sourceOnly);
       const bytes = await readOrReport(resource);
       if (bytes) scanSource(latin1.decode(bytes), { graph, index, engine, target });
+    }
+
+    /* file dates only: a fresh clone gives every file the same one */
+    if (compiled.size || sources.size) {
+      const date = (ms) => new Date(ms).toISOString().slice(0, 10);
+      const built = [...compiled.values()].map((r) => r.modified).filter(Boolean);
+      const newest = built.length ? built.reduce((a, b) => Math.max(a, b)) : 0;
+      const changed = [...sources].filter(([name, r]) => compiled.get(name) && r.modified > compiled.get(name).modified + 2000).length;
+      const missing = [...sources.keys()].filter((name) => !compiled.has(name)).length;
+      const parts = [];
+      if (!compiled.size) parts.push("No compiled scripts: this graph is read from source and only shows includes and name matches. Compile for full results.");
+      else {
+        if (missing) parts.push(missing + " sources have no compiled script and are only partly read.");
+        if (changed) parts.push(changed + " sources look changed after their build (by file date). The graph shows the compiled version.");
+      }
+      const notice = parts.length > 0;
+      if (newest) parts.push("Newest compiled script: " + date(newest) + ".");
+      if (parts.length) coverage.push({ domain: "build", status: notice ? "needs compiling" : "compiled", detail: parts.join(" "), notice });
     }
 
     await progress("Resolving " + messageRefs.length + " message references");

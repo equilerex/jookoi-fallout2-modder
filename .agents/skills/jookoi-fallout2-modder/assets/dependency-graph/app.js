@@ -1,8 +1,15 @@
-/* Dependency graph browser. Needs globals: graphology, Sigma, F2Scan, F2_API_TSV, F2_SNAPSHOT. */
+/* Dependency graph browser. Needs globals: graphology, Sigma, F2Scan, F2_API_TSV, F2_SNAPSHOT, F2_DEMO. */
 "use strict";
 /* the page as built, before anything is added to it: "Save as HTML" reuses it */
 const PAGE = document.documentElement.outerHTML;
+F2Ui.start();
 const byId = (id) => document.getElementById(id);
+/* the engine and reach controls are radio groups */
+const chosen = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+const choose = (name, value) => (document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true);
+/* node sizes are in screen pixels, so a small screen needs smaller ones; zooming in grows them */
+const SMALL_SCREEN = matchMedia("(max-width: 899px), (max-height: 560px)").matches;
+const SIZE_SCALE = SMALL_SCREEN ? 0.65 : 1;
 const make = (tag, className, text) => {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -47,7 +54,7 @@ const HUB = 30;
 /* a fault in a script nothing was found to use is shown only on request */
 const shelved = (node) => byId("hide-unused").checked && F2Export.isUnused(node);
 const statusColor = (node) => (shelved(node) ? undefined : STATUS_COLOR[node.status]);
-const nodeSize = (node) => Math.min(node.kind in BASE_SIZE ? 10 : 7, (BASE_SIZE[node.kind] || 3.5) + Math.sqrt(links.get(node.id).length) / 10) + (node.status === "error" && !shelved(node) ? 1.5 : 0);
+const nodeSize = (node) => SIZE_SCALE * (Math.min(node.kind in BASE_SIZE ? 10 : 7, (BASE_SIZE[node.kind] || 3.5) + Math.sqrt(links.get(node.id).length) / 10) + (node.status === "error" && !shelved(node) ? 1.5 : 0));
 
 const clip = (text) => (text.length > 34 ? text.slice(0, 32) + "…" : text);
 const graphLabel = (node) => clip(node.title && node.kind === "script" ? node.label + " · " + node.title : node.label);
@@ -62,9 +69,12 @@ function showTip(id) {
 }
 const hideTip = () => (byId("tip").hidden = true);
 
-function load(result) {
+/* the side panels and the sheet change the graph's size without a window resize */
+const observer = new ResizeObserver(() => { if (renderer) { renderer.resize(); renderer.refresh(); } });
+
+function load(result, keepCard) {
   data = result;
-  byId("engine").value = data.engine;
+  choose("engine", data.engine);
   byId("base").checked = !!data.include_base;
   /* a saved page has no folder to read again, so these would do nothing or scan another project */
   byId("engine").disabled = byId("base").disabled = !files && !remembered;
@@ -87,6 +97,9 @@ function load(result) {
   history = [];
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView("all");
+  byId("example-note").hidden = data.project !== "Fallout 2 example";
+  /* a saved page holds its own graph, there is nothing to forget */
+  byId("forget").hidden = !!F2_SNAPSHOT || data.project === "Fallout 2 example";
   buildLocations();
   home = F2Layout.compute(data.nodes, nodes, links);
   shape = "";
@@ -96,21 +109,21 @@ function load(result) {
     styles: {
       nodes: [
         Sigma.DEFAULT_STYLES.nodes,
-        { x: { attribute: "x" }, y: { attribute: "y" }, size: { attribute: "size" }, color: { attribute: "color" }, label: { attribute: "label" }, labelColor: "#e7edf2" },
+        { x: { attribute: "x" }, y: { attribute: "y" }, size: { attribute: "size" }, color: { attribute: "color" }, label: { attribute: "label" }, labelColor: "#f2f0e8" },
         /* the built-in hover box is white; #tip replaces it */
         { backdropVisibility: "hidden" },
-        { when: (a) => a.dim, then: { color: "#26333d", label: "" } },
+        { when: (a) => a.dim, then: { color: "#282720", label: "" } },
         { when: (a) => a.forceLabel, then: { labelVisibility: "visible", depth: "topNodes" } },
         { when: (a) => a.hidden, then: { visibility: "hidden" } },
       ],
       edges: [
         Sigma.DEFAULT_STYLES.edges,
-        { color: "#35505f", size: 0.4 },
-        { when: (a) => a.lit, then: { color: "#69d5c2", size: 1.4, depth: "topEdges" } },
+        { color: "#46422f", size: 0.4 },
+        { when: (a) => a.lit, then: { color: "#ffd229", size: 1.4, depth: "topEdges" } },
         { when: (a) => a.hidden, then: { visibility: "hidden" } },
       ],
     },
-    settings: { autoRescale: "once", enableNodeDrag: true, hideEdgesOnMove: true, enableEdgeEvents: false, stagePadding: 40, itemSizesReference: "screen", zoomToSizeRatioFunction: (ratio) => Math.pow(ratio, 0.4), minEdgeThickness: 0.5 },
+    settings: { allowInvalidContainer: true, autoRescale: "once", enableNodeDrag: true, hideEdgesOnMove: true, enableEdgeEvents: false, stagePadding: 40, itemSizesReference: "screen", zoomToSizeRatioFunction: (ratio) => Math.pow(ratio, 0.4), minEdgeThickness: 0.5 },
   });
   renderer.on("clickNode", ({ node }) => (pathStart ? tracePath(node) : select(node)));
   renderer.on("doubleClickNode", ({ node, event }) => { event.preventSigmaDefault(); select(node); setFocus(node, 1); });
@@ -126,7 +139,10 @@ function load(result) {
   labels.id = "groups";
   byId("graph").parentElement.append(labels);
   renderer.on("afterRender", drawGroups);
-  byId("empty").hidden = true;
+  byId("empty").hidden = !keepCard;
+  byId("progress").hidden = true;
+  byId("card-close").hidden = false;
+  observer.observe(byId("graph"));
   byId("save").hidden = byId("save-text-label").hidden = byId("export").hidden = false;
   byId("title").textContent = data.project + " · " + data.engine.toUpperCase() + " · " + data.nodes.length.toLocaleString() + " nodes · " + data.edges.length.toLocaleString() + " links";
   buildFilters();
@@ -134,6 +150,8 @@ function load(result) {
   showDetails();
   apply();
   window.f2graph = { data, graph, renderer, select, setFocus, reveal, startPath, tracePath, standalone, exported, groups: () => groups };
+  /* quests are the easiest way in; a project without any starts with everything */
+  if (data.nodes.some((node) => node.kind === "quest")) setView("story");
 }
 
 const otherEnd = (link, id) => (link.from === id ? link.to : link.from);
@@ -219,7 +237,7 @@ function apply() {
   const problems = byId("problems").checked, isolated = byId("isolated").checked;
   const steps = focus ? walk(focus.id, focus.depth, undefined, focus.depth > 1 ? STORY : undefined) : null;
   const scope = chain ? new Set(chain.ids) : steps ? new Set(steps.keys()) : null;
-  const near = !scope && selected ? (byId("linked").checked ? new Set(walk(selected, Number(byId("reach").value), undefined, LINKED).keys()) : neighborhood(selected, 1)) : null;
+  const near = !scope && selected ? (byId("linked").checked ? new Set(walk(selected, Number(chosen("reach")), undefined, LINKED).keys()) : neighborhood(selected, 1)) : null;
   const place_ = location_ && !scope ? around(location_) : null;
   const visible = new Set(data.nodes.filter((node) => (scope ? scope.has(node.id)
     : (!place_ || place_.has(node.id)) && !hiddenKinds.has(node.kind) && !(problems && !statusColor(node)) && !(isolated && links.get(node.id).length > 0))).map((n) => n.id));
@@ -239,10 +257,11 @@ function apply() {
     const kind = nodes.get(id).kind;
     a.hidden = !visible.has(id);
     a.dim = !!near && !near.has(id);
-    a.forceLabel = id === selected || (!!near && near.has(id) && near.size <= 40) || (visible.size <= 40 && visible.has(id)) || (!!scope && visible.size <= 60) || (kind === "town" && !near);
+    a.forceLabel = id === selected || (!!near && near.has(id) && near.size <= 40) || (visible.size <= 40 && visible.has(id)) || (!!scope && visible.size <= 60) || (kind === "town" && !near && !SMALL_SCREEN);
     a.color = id === selected ? "#ffffff" : a.baseColor;
     return a;
   });
+  byId("reach").disabled = !byId("linked").checked;
   drawLinks(visible, byId("linked").checked && near);
   byId("linked-count").textContent = near && byId("linked").checked ? near.size.toLocaleString() + " connected" : "";
   renderer.refresh();
@@ -264,6 +283,7 @@ function startPath(id) {
   pathStart = id;
   byId("trace").hidden = false;
   byId("trace").textContent = "From " + nodes.get(id).label + ": now click or search the other end (Esc cancels)";
+  F2Ui.hideDetails();
 }
 
 function tracePath(end) {
@@ -284,6 +304,7 @@ function tracePath(end) {
   }
   chain = { ids, links: used, viaPlaces };
   focus = selected = null;
+  byId("trace").hidden = false;
   byId("trace").textContent = ids.length - 1 + " steps" + (viaPlaces ? ", only through a shared place" : " through quests and variables");
   byId("leave-focus").hidden = false;
   showDetails();
@@ -307,6 +328,7 @@ function setView(name) {
   chain = focus = selected = null;
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView(name);
+  F2Ui.closeMenu();
   buildFilters();
   showDetails();
   apply();
@@ -334,6 +356,7 @@ function drawGroups() {
   pen.setTransform(scale, 0, 0, scale, 0, 0);
   pen.clearRect(0, 0, box.width, box.height);
   pen.textAlign = "center";
+  pen.lineJoin = "round";
   for (const group of groups) {
     let left = Infinity, right = -Infinity, top = Infinity;
     for (const id of group.ids) {
@@ -344,12 +367,12 @@ function drawGroups() {
     }
     const width = right - left;
     if (!(width > 34)) continue;
-    pen.font = "600 " + Math.min(18, Math.max(11, width / 12)) + "px Segoe UI, sans-serif";
+    pen.font = "600 " + Math.min(18, Math.max(11, width / 12)) + "px Tahoma, sans-serif";
     const text = group.name + " · " + group.ids.length;
     pen.lineWidth = 4;
-    pen.strokeStyle = "#0f171e";
+    pen.strokeStyle = "#080808";
     pen.strokeText(text, (left + right) / 2, top - 7);
-    pen.fillStyle = "#c9d8e2";
+    pen.fillStyle = "#d9d3b4";
     pen.fillText(text, (left + right) / 2, top - 7);
   }
 }
@@ -411,11 +434,14 @@ function toggleRow(container, name, count, color, hidden) {
 }
 
 function buildFilters() {
+  const notes = data.coverage.filter((c) => c.notice);
+  byId("notice").textContent = notes.map((c) => c.detail).join(" ");
+  byId("notice").hidden = !notes.length;
   const tally = (list, key) => list.reduce((m, item) => m.set(item[key], (m.get(item[key]) || 0) + 1), new Map());
   byId("kinds").replaceChildren();
   for (const [kind, count] of tally(data.nodes, "kind")) toggleRow(byId("kinds"), kind, count, KINDS[kind], hiddenKinds);
   byId("relations").replaceChildren();
-  for (const [relation, count] of tally(data.edges, "relation")) toggleRow(byId("relations"), relation, count, "#69d5c2", hiddenRelations);
+  for (const [relation, count] of tally(data.edges, "relation")) toggleRow(byId("relations"), relation, count, "#e3b61a", hiddenRelations);
   byId("coverage").replaceChildren(...data.coverage.map((c) => {
     const item = make("p", "dim");
     item.append(make("b", "", c.domain + ": " + c.status), make("br"), c.detail);
@@ -550,9 +576,11 @@ function showChain(box) {
 function showDetails(query) {
   const box = byId("details");
   box.replaceChildren();
+  document.querySelector('[data-export="tree.md"]').disabled = !selected;
+  F2Ui.details(Boolean(selected || chain));
   if (chain && !selected) return showChain(box);
   if (!selected) {
-    box.append(make("p", "dim", "Click a node to inspect it. Double-click to open its neighbourhood. Drag to move."),
+    box.append(make("p", "dim", "Tap or click a node to inspect it. Double tap opens its neighbourhood. Drag to move."),
       make("p", "dim", "Questlines: press Story, or search a quest. To see how two things connect, select one and press Connect to…"));
     return;
   }
@@ -560,7 +588,7 @@ function showDetails(query) {
   box.append(make("h2", "", node.label), make("p", "dim", node.kind + (node.town ? " · " + node.town : "") + " · " + node.status));
   if (node.title) box.append(make("p", "", node.title));
   const bar = make("div", "bar");
-  const action = (label, run) => { const b = make("button", "", label); b.onclick = run; bar.append(b); };
+  const action = (label, run) => { const b = make("button", "btn", label); b.onclick = run; bar.append(b); };
   action("Neighbours", () => setFocus(node.id, 1));
   if (byId("linked").checked) action("Isolate web", () => setFocus(node.id, 99));
   action("Chain 3", () => setFocus(node.id, 3));
@@ -638,7 +666,9 @@ function search() {
 
 function progress(text) {
   byId("empty").hidden = false;
-  byId("progress").hidden = false;
+  byId("progress").hidden = byId("bar").hidden = false;
+  byId("progress").classList.remove("stopped");
+  byId("card-close").hidden = true;
   byId("status").textContent = text;
   const bar = byId("bar").firstElementChild, count = /(\d+) \/ (\d+)/.exec(text);
   bar.classList.toggle("measured", !!count);
@@ -650,7 +680,9 @@ function progress(text) {
 function stopped(message) {
   byId("progress").hidden = false;
   byId("bar").hidden = true;
+  byId("progress").classList.add("stopped"); /* an error sits in the card, not over its buttons */
   byId("status").textContent = message;
+  byId("card-close").hidden = !data;
 }
 
 async function scan() {
@@ -659,7 +691,7 @@ async function scan() {
   try {
     await progress("Found " + files.list.length.toLocaleString() + " game files in " + files.name);
     const result = await F2Scan.scanProject(files.list, {
-      apiTsv: F2_API_TSV, project: files.name, engine: byId("engine").value, includeBase: byId("base").checked, progress,
+      apiTsv: F2_API_TSV, project: files.name, engine: chosen("engine"), includeBase: byId("base").checked, progress,
     });
     if (!result.nodes.length) return stopped("No scripts (.int or .ssl) found in " + files.name + ". Pick the game or mod folder.");
     await progress("Drawing " + result.nodes.length.toLocaleString() + " nodes");
@@ -672,7 +704,7 @@ async function scan() {
 }
 
 const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city|worldmap)\.txt$/i;
-const entry = (path, file) => ({ path, size: file.size, read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
+const entry = (path, file) => ({ path, size: file.size, modified: file.lastModified, read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
 
 /* Folder access API (Chrome, Edge): no "upload" prompt, and the folder can be reopened later. */
 async function readFolder(handle) {
@@ -707,7 +739,7 @@ async function rescan() {
   const handle = await recall("folder");
   if (!handle) return scan();
   if ((await handle.requestPermission({ mode: "read" })) !== "granted") {
-    if (data) byId("engine").value = data.engine;
+    if (data) choose("engine", data.engine);
     return;
   }
   await progress("Listing folder…");
@@ -718,7 +750,8 @@ async function rescan() {
 byId("folder").onchange = (event) => {
   const chosen = [...event.target.files];
   event.target.value = "";
-  if (!chosen.length) return;
+  if (!chosen.length) return byId("folder").oncancel();
+  progress("Reading " + chosen.length.toLocaleString() + " files…");
   const list = chosen.map((file) => entry(file.webkitRelativePath.split("/").slice(1).join("/") || file.name, file)).filter((file) => WANTED.test(file.path));
   files = { name: chosen[0].webkitRelativePath.split("/")[0], list };
   byId("rescan").hidden = true;
@@ -746,10 +779,25 @@ const recall = (key) => store("readonly", (s) => s.get(key)).catch(() => undefin
 
 async function restore() {
   const last = await recall("graph");
-  if (!last) return;
+  if (!last) return showExample();
   remembered = Boolean(await recall("folder"));
   load(last);
   byId("rescan").hidden = !remembered;
+}
+
+/* First visit: the card stays open over a finished example, and can be closed to look at it. */
+async function showExample() {
+  if (!F2_DEMO) return void (byId("example-note").hidden = byId("progress").hidden = true);
+  try {
+    await progress("Loading the Fallout 2 example… This can take a while on a phone.");
+    const response = await fetch(F2_DEMO);
+    if (!response.ok) throw new Error(response.status + " " + F2_DEMO);
+    const example = await gunzipJson(await response.arrayBuffer());
+    await progress("Drawing the example…");
+    if (!files) load(example, true); /* not if a folder was picked meanwhile */
+  } catch (error) {
+    stopped("Could not load the example: " + error.message);
+  }
 }
 
 /* ---------- sharing ---------- */
@@ -762,15 +810,20 @@ async function pack(value) {
   return btoa(binary);
 }
 
+async function gunzipJson(bytes) {
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+}
+
 async function unpack(text) {
   const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  return gunzipJson(bytes);
 }
 
 /* The same page with the graph baked in. Without text: no dialog lines, quest wording or script descriptions. */
 async function standalone(withText) {
   const packed = await pack(withText ? data : F2Export.withoutText(data));
-  return "<!doctype html>\n" + PAGE.replace(/const F2_SNAPSHOT = [^\n]*;\n/, () => 'const F2_SNAPSHOT = "' + packed + '";\n');
+  return "<!doctype html>\n" + PAGE.replace(/const F2_SNAPSHOT = [^\n]*;\n/, () => 'const F2_SNAPSHOT = "' + packed + '";\n')
+    .replace(/const F2_DEMO = [^\n]*;\n/, () => "const F2_DEMO = null;\n");
 }
 
 function exported(kind) {
@@ -779,7 +832,7 @@ function exported(kind) {
   if (kind === "issues.md") return F2Export.issuesMarkdown(source, everything);
   if (kind === "issues.csv") return F2Export.issuesCsv(source, everything);
   if (kind === "graph.json") return JSON.stringify(source);
-  const levels = Math.min(Number(byId("reach").value), 12);
+  const levels = Math.min(Number(chosen("reach")), 12);
   return F2Export.tree(source, selected, levels);
 }
 
@@ -794,15 +847,35 @@ function download(content, suffix, type) {
 
 const save = async () => download(await standalone(byId("save-text").checked), "graph.html", "text/html");
 
-byId("export").onchange = (event) => {
-  const kind = event.target.value;
-  event.target.value = "";
-  if (kind === "tree.md" && !selected) return alert("Select a node first, then export its tree.");
-  download(exported(kind), kind, "text/plain;charset=utf-8");
-};
+for (const button of document.querySelectorAll("[data-export]")) button.onclick = () => download(exported(button.dataset.export), button.dataset.export, "text/plain;charset=utf-8");
 
-byId("pick").onclick = byId("pick2").onclick = chooseFolder;
+byId("pick").onclick = () => {
+  F2Ui.closeMenu();
+  byId("empty").hidden = false;
+  byId("progress").hidden = true;
+  byId("card-close").hidden = !data;
+};
+byId("pick2").onclick = chooseFolder;
+byId("pick-files2").onclick = () => {
+  /* the browser lists the whole folder before the page hears of it, so say so beforehand */
+  progress("Waiting for the folder… the browser lists its files first, this can take a moment.");
+  byId("folder").click();
+};
+byId("folder").oncancel = () => {
+  byId("progress").hidden = true;
+  byId("card-close").hidden = !data;
+};
 byId("rescan").onclick = rescan;
+/* a reload is the first visit again: the example where the page is served, an empty board otherwise */
+byId("forget").onclick = async () => {
+  await store("readwrite", (s) => s.clear()).catch((error) => console.log("not cleared:", error.message));
+  location.reload();
+};
+byId("card-close").onclick = () => (byId("empty").hidden = true);
+/* click beside the card, or Escape, closes it whenever the close button is offered */
+const dismissCard = () => { if (!byId("card-close").hidden) byId("empty").hidden = true; };
+byId("empty").onclick = (event) => { if (event.target === byId("empty")) dismissCard(); };
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") dismissCard(); });
 byId("save").onclick = save;
 byId("engine").onchange = byId("base").onchange = () => (files ? scan() : rescan());
 /* searching reads every dialog line, so wait for a pause in typing */
@@ -837,8 +910,18 @@ byId("isolated").onchange = apply;
 byId("fit").onclick = fit;
 byId("linked").onchange = byId("reach").onchange = apply;
 byId("leave-focus").onclick = () => setFocus(null);
-byId("location").onchange = (event) => { location_ = event.target.value; chain = focus = selected = null; showDetails(); apply(); };
-for (const button of document.querySelectorAll(".views button")) button.onclick = () => setView(button.dataset.view);
+byId("location").onchange = (event) => { location_ = event.target.value; chain = focus = selected = null; F2Ui.closeMenu(); showDetails(); apply(); };
+for (const button of document.querySelectorAll(".views [data-view]")) button.onclick = () => setView(button.dataset.view);
+/* back to the plain view: whatever was selected, focused or searched is dropped */
+byId("reset").onclick = () => {
+  if (!data) return;
+  pathStart = null;
+  location_ = byId("location").value = byId("search").value = "";
+  history = [];
+  byId("results").hidden = true;
+  setView(document.querySelector(".views .on")?.dataset.view || "all");
+  fit();
+};
 
 if (F2_SNAPSHOT) {
   progress("Unpacking graph").then(() => unpack(F2_SNAPSHOT)).then(load).catch((error) => stopped("Could not unpack: " + error.message));

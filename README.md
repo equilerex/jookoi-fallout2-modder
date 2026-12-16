@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1><img src="docs/banner.svg" alt="Fallout 2 modding toolkit" width="100%"></h1>
+<h1><a href="https://equilerex.github.io/jookoi-fallout2-modder/"><img src="docs/banner.svg" alt="Fallout 2 modding toolkit, opens the live dependency graph" width="100%"></a></h1>
 
 **Everything we know about modding Fallout 2, in one place.**<br>
 For **sfall** and **Fallout 2 Community Edition** (CE).
@@ -15,11 +15,11 @@ Put together as a small favour, to help review and debug the upcoming [Mutants R
 
 <br>
 
-[![The dependency graph of a large mod: scripts, quests and variables clustered by town](docs/dependency-graph.jpg)](https://equilerex.github.io/jookoi-fallout2-modder/)
+[![The dependency graph of Fallout 2: one script selected, its links to quests and variables across towns](docs/dependency-graph.jpg)](https://equilerex.github.io/jookoi-fallout2-modder/)
 
 <a href="https://equilerex.github.io/jookoi-fallout2-modder/"><img src="https://img.shields.io/badge/%E2%96%B6%20OPEN%20THE%20LIVE%20DEMO-c99a24?style=for-the-badge" alt="Open the live demo" height="56"></a>
 
-<sub>A large mod in the graph. Open the live page and load your own.</sub>
+<sub>Fallout 2 in the graph. The live page opens with the original Fallout 2, then load your own.</sub>
 
 </div>
 
@@ -46,7 +46,15 @@ Put together as a small favour, to help review and debug the upcoming [Mutants R
 
 ## Dependency graph
 
-**[Open the live page](https://equilerex.github.io/jookoi-fallout2-modder/)** and pick your game folder or mod folder.
+**[Open the live page](https://equilerex.github.io/jookoi-fallout2-modder/)**. It opens with the original **Fallout 2** loaded as an example (names and connections, no game text). Then pick your own game or mod folder.
+
+It works with **compiled mods and source repositories**:
+
+| You have | What happens |
+|---|---|
+| Compiled `.int` scripts, loose or inside `.dat` files | read directly, no decompiling |
+| Source `.ssl` scripts, on the command line | compiled first when nothing is compiled yet. Needs [Python](https://www.python.org/) and the `sslc` compiler |
+| Source `.ssl` scripts only, in the browser | a browser cannot compile, so you get includes and name matches, with a notice |
 
 | | |
 |---|---|
@@ -58,7 +66,7 @@ Put together as a small favour, to help review and debug the upcoming [Mutants R
 > [!TIP]
 > Pick the folder with `fallout2.exe` and `master.dat` if you can. A mod folder alone works, with less text.
 
-**Your files stay on your computer.** The page reads the folder in the browser and uploads nothing. To work offline, download [`dependency-graph-viewer.html`](.agents/skills/jookoi-fallout2-modder/assets/dependency-graph-viewer.html) and double-click it. Chrome or Edge is tested.
+**Your files stay on your computer.** The page reads the folder in the browser and uploads nothing. To work offline, download [`dependency-graph-viewer.html`](.agents/skills/jookoi-fallout2-modder/assets/dependency-graph-viewer.html) and double-click it. The offline copy starts empty, without the example. Chrome or Edge is tested.
 
 > [!WARNING]
 > A saved copy contains your game's text. Untick "with dialog text" before you post one publicly.
@@ -147,4 +155,4 @@ The facts here were read from the work of others. Thank you.
 
 ## Licence
 
-[MIT](LICENSE) for this repository's own code and text. It does not cover Fallout 2 or anything that belongs to the projects above. The libraries in `assets/vendor/` and the definitions in `assets/macro-index.tsv` (read from sfall and Community Edition headers) keep their own licences.
+[MIT](LICENSE) for this repository's own code and text. It does not cover Fallout 2 or anything that belongs to the projects above. The libraries in `assets/vendor/` and the definitions in `assets/macro-index.tsv` (read from sfall and Community Edition headers) keep their own licences, and `assets/sfall-headers/` is sfall's own GPL-3.0 code.

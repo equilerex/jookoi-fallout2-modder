@@ -29,6 +29,7 @@ Start with the row that answers the current question. For a broad reference, lis
 | Check `.msg` syntax, IDs, and field limits (text-only) | [`scripts/msg_lint.py`](scripts/msg_lint.py) |
 | Compare message files or ID coverage across languages | [`scripts/msg_compare.py`](scripts/msg_compare.py) |
 | Decompile a compiled script for inspection | [`scripts/decompile.py`](scripts/decompile.py); treat output as reconstructed source |
+| The project is a source repository, has its own folder layout, or needs the base game next to it | [Projects and layouts](#projects-and-layouts) |
 | Review source, decompiled scripts, or existing check findings | [`references/review-checklist.md`](references/review-checklist.md), plus the relevant domain references for the files involved |
 | Work on Mutants Rising names, script roles or engine requirements | Read the matching file: [`references/project-mutants-rising.md`](references/project-mutants-rising.md) for its layout and scripts, [`references/project-compat-audit.md`](references/project-compat-audit.md) for its engine dependencies. Do not apply one mod's rules to another. |
 | Audit dialogue and text across compiled scripts and effective messages | Run [`scripts/validate_mod.py`](scripts/validate_mod.py) with the command below, then follow the [dialogue report review steps](references/review-checklist.md#dialogue-audit-report). |
@@ -59,6 +60,17 @@ Worked example (all paths, IDs, and lines below are synthetic fixture evidence):
 | Culprit and call | Message evidence | Attachment evidence | Next check |
 |---|---|---|---|
 | `scripts/guard.int` · reconstructed `talk_p_proc` @ `0x128` · script ID `42` (source unavailable, bytecode reconstruction only): `message_str(42, 105)` | List `42`, target `text/english/dialog/guard.msg`, winning layer `mod:example`. Nearby lines `104: {104}{}{Stay back.}` and `106: {106}{}{Move along.}` show ID 105 missing between them. | **attachment unresolved** (MAP/PRO and runtime script assignments not scanned by `validate_mod.py`). Reachability unchecked. | Confirm whether `guard.int` is placed in MAP/PRO or assigned at runtime, then add ID 105 or fix the call and verify in game. |
+
+## Projects and layouts
+
+Give the tools the folder the user named. They look for the parts themselves.
+
+- **No compiled scripts (source repository):** `validate_mod.py` and `build-dependency-graph.js` build the `.ssl` files into a temp folder first. Needs Python and the compiler. To build by hand: `scripts/build_sources.py <folder> --output <outside folder>`, then pass `--scripts-dir <out>/scripts` or `--compiled <out>`. Report sources that did not build: they are not checked.
+- **Compiled scripts missing or out of date:** `validate_mod.py` and the graph builder say so. Run `scripts/build_sources.py <folder> --list`, tell the user the results are better with a fresh build and ask whether you may compile. On yes, run it with `--in-place`: it writes into the project's own scripts folder, deletes nothing and builds only changed scripts and uncommitted new ones. Scripts reported as never compiled stay as they are unless the user wants them. Then rerun the check and name what failed to build. On no, say the results do not cover those scripts. `--all` rebuilds everything and can change files whose source did not change.
+- **Several resource folders (translation, DLC):** `validate_mod.py` scans one and names the rest on stderr. Tell the user which were left out. For runtime-accurate layering use `--profile`.
+- **Base game:** not needed for scripts. Add `--game-dir <install>` when the mod uses game files it does not ship (message files, prototypes, maps).
+- **Graph extras:** `--add <folder>` (translation or other part), `--exclude <text>`. The page opened in a browser cannot compile: use the command line for source repositories.
+- **Engine repositories** (sfall, Community Edition) are C++, not mods. These scripts do not scan them.
 
 ## Look up a symbol
 

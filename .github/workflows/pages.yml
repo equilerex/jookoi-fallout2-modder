@@ -9,6 +9,7 @@ on:
       - .agents/skills/jookoi-fallout2-modder/assets/vendor/**
       - .agents/skills/jookoi-fallout2-modder/assets/api-index.tsv
       - .agents/skills/jookoi-fallout2-modder/scripts/build-dependency-graph.js
+      - docs/demo-fallout2.json.gz
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -33,8 +34,8 @@ jobs:
         with:
           node-version: 24
       # built from source here, so the page cannot be older than the code
-      - run: node .agents/skills/jookoi-fallout2-modder/scripts/build-dependency-graph.js
-      - run: mkdir site && cp .agents/skills/jookoi-fallout2-modder/assets/dependency-graph-viewer.html site/index.html
+      - run: node .agents/skills/jookoi-fallout2-modder/scripts/build-dependency-graph.js --demo-url demo-fallout2.json.gz --out site.html
+      - run: mkdir site && cp site.html site/index.html && cp docs/demo-fallout2.json.gz site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

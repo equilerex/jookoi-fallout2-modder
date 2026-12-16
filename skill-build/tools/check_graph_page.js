@@ -61,7 +61,7 @@ async function main() {
     for (const domain of ["Runtime", "Page", "Network", "DOM"]) await send(domain + ".enable");
     await send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     const started = Date.now();
-    await send("Page.navigate", { url: pathToFileURL(path.resolve(page)).href });
+    await send("Page.navigate", { url: /^https?:/.test(page) ? page : pathToFileURL(path.resolve(page)).href });
     await sleep(500);
     while ((await run("document.readyState")) !== "complete") await sleep(100);
     if (folder) {
@@ -76,6 +76,7 @@ async function main() {
     const report = { loadMs: Date.now() - started };
     report.title = await run("document.getElementById('title').textContent");
     await shot("1-overview");
+    await run("document.getElementById('empty').hidden = true; document.querySelector('[data-view=all]').click()");
 
     report.frameMs = await run(`(async () => { const c = f2graph.renderer.getCamera(); const t = performance.now(); let n = 0;
       while (performance.now() - t < 2000) { c.setState({ x: 0.5 + Math.sin(n / 10) / 20 }); await new Promise(requestAnimationFrame); n++; }
@@ -146,7 +147,7 @@ async function main() {
     const summary = "document.querySelector('#findings p').textContent";
     report.unusedToggle = [await run(summary), await run("(document.getElementById('hide-unused').click(), " + summary + ")")];
     await run("document.getElementById('hide-unused').click()");
-    await run("(() => { const n = f2graph.data.nodes.find(n => n.label.toLowerCase() === 'morc26a') || f2graph.data.nodes.find(n => n.kind === 'script' && n.title); window.hovered = n.id; f2graph.select(n.id); f2graph.setFocus(n.id, 1); })()");
+    await run("(() => { const n = f2graph.data.nodes.find(n => n.label.toLowerCase() === 'morc26a') || f2graph.data.nodes.find(n => n.kind === 'script' && n.title) || f2graph.data.nodes.find(n => n.kind === 'script'); window.hovered = n.id; f2graph.select(n.id); f2graph.setFocus(n.id, 1); })()");
     await sleep(1500);
     const over = await run("(() => { const p = f2graph.renderer.graphToViewport(f2graph.graph.getNodeAttributes(window.hovered)), box = document.getElementById('graph').getBoundingClientRect(); return { x: p.x + box.x, y: p.y + box.y }; })()");
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: over.x, y: over.y });

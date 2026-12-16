@@ -4,6 +4,11 @@
  *   node build-dependency-graph.js <project> [--out f]  -> snapshot with that project's graph embedded
  *   node build-dependency-graph.js <project> --export issues.md|issues.csv|graph.json
  *   node build-dependency-graph.js <project> --export tree.md --tree <node name> [--depth 3]
+ * More input folders (each may be repeated):
+ *   --compiled <dir>    build_sources.py output, for a source repository
+ *   --add <dir>         another folder of the same project, such as a translation
+ *   --game-dir <dir>    Fallout 2 install; only its .dat archives are read, read only
+ *   --exclude <text>    skip files whose path contains this text
  * Issue lists leave out scripts nothing was found to use; --include-unused keeps them.
  * Options: --engine ce|sfall   --include-base
  *   --install-hooks   also add git hooks in <project> (a repository) that rebuild --out after
@@ -23,7 +28,8 @@ function listFiles(folder, prefix = "", out = []) {
     if (entry.isDirectory()) { if (entry.name !== ".git") listFiles(folder, relative, out); }
     else if (/\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city|worldmap)\.txt$/i.test(entry.name)) {
       const full = path.join(folder, relative);
-      out.push({ path: relative, size: fs.statSync(full).size, read: async (start, end) => {
+      const stat = fs.statSync(full);
+      out.push({ path: relative, size: stat.size, modified: stat.mtimeMs, read: async (start, end) => {
         const buffer = new Uint8Array(end - start);
         const handle = await fs.promises.open(full, "r");
         try { await handle.read(buffer, 0, buffer.length, start); } finally { await handle.close(); }
@@ -32,6 +38,22 @@ function listFiles(folder, prefix = "", out = []) {
     }
   }
   return out;
+}
+
+/* A source repository has nothing compiled: build it. Without Python or the compiler, the source-only
+ * scan still runs and the coverage list says so. */
+function buildSources(project) {
+  const out = path.join(require("os").tmpdir(), "f2-build", require("crypto").createHash("sha256").update(path.resolve(project)).digest("hex").slice(0, 12));
+  console.error("no compiled scripts, building sources into " + out);
+  for (const python of ["python", "python3"]) {
+    const run = require("child_process").spawnSync(python, [path.join(__dirname, "build_sources.py"), project, "--output", out], { encoding: "utf8", maxBuffer: 1 << 26 });
+    if (run.error || run.status > 1) { console.error((run.stderr || run.error.message).trim()); continue; }
+    const built = JSON.parse(run.stdout);
+    console.error("built " + built.built + " of " + built.sources + " sources, " + built.failed.length + " failed");
+    return listFiles(out).filter((file) => file.path.startsWith("scripts/"));
+  }
+  console.error("sources not built, the graph has include and name matches only");
+  return [];
 }
 
 /* Rebuild the graph whenever git moves the working copy. Existing hooks are kept. */
@@ -70,6 +92,11 @@ async function main() {
   const all = args.includes("--include-unused") && args.splice(args.indexOf("--include-unused"), 1);
   const exportTo = option("--export"), treeOf = option("--tree"), depth = Number(option("--depth") || 3);
   const includeBase = args.includes("--include-base");
+  /* only for a page served over http: the file sits next to it and is fetched on a first visit */
+  const demoUrl = option("--demo-url") || null;
+  const every = (name) => { const found = []; for (let value; (value = option(name)) !== undefined; ) found.push(value); return found; };
+  const compiled = every("--compiled"), added = every("--add"), gameDirs = every("--game-dir");
+  const excluded = every("--exclude").map((text) => text.replace(/\\/g, "/").toLowerCase());
   const project = args.find((arg) => !arg.startsWith("--"));
   if (engine !== "ce" && engine !== "sfall") throw new Error("--engine is ce or sfall, not " + engine);
   if (args.includes("--install-hooks")) {
@@ -79,10 +106,18 @@ async function main() {
   const apiTsv = read(assets, "api-index.tsv");
 
   let snapshot = null;
+  if ((compiled.length || added.length || gameDirs.length || excluded.length) && args.includes("--install-hooks")) throw new Error("--install-hooks does not keep --compiled, --add, --game-dir or --exclude");
   if (project) {
     if (!out && !exportTo) throw new Error("give --out <file.html> or --export <file.md|.csv|.json> with a project folder");
-    snapshot = await F2Scan.scanProject(listFiles(project), { apiTsv, engine, includeBase, project: path.basename(path.resolve(project)) });
+    const files = [project, ...added].flatMap((folder) => listFiles(folder));
+    /* only the built scripts: a build folder also holds a staged copy of the sources */
+    for (const folder of compiled) files.push(...listFiles(folder).filter((file) => /(^|\/)scripts\/[^/]+\.int$/i.test(file.path)));
+    for (const folder of gameDirs) files.push(...listFiles(folder).filter((file) => !file.path.includes("/") && /\.dat$/i.test(file.path)));
+    if (!files.some((file) => /\.int$/i.test(file.path)) && files.some((file) => /\.ssl$/i.test(file.path))) files.push(...buildSources(project));
+    const kept = files.filter((file) => !excluded.some((text) => file.path.toLowerCase().includes(text)));
+    snapshot = await F2Scan.scanProject(kept, { apiTsv, engine, includeBase, project: path.basename(path.resolve(project)) });
   }
+  for (const note of snapshot ? snapshot.coverage.filter((c) => c.notice) : []) console.error(note.domain + ": " + note.detail);
   if (exportTo) {
     const F2Export = require(path.join(source, "export.js"));
     const type = path.extname(exportTo).toLowerCase();
@@ -105,12 +140,13 @@ async function main() {
     read(source, "scanner.js"),
     read(source, "export.js"),
     read(source, "layout.js"),
-    "const F2_API_TSV = " + embed(apiTsv) + ";\nconst F2_SNAPSHOT = " + embed(pack(snapshot)) + ";",
+    "const F2_API_TSV = " + embed(apiTsv) + ";\nconst F2_SNAPSHOT = " + embed(pack(snapshot)) + ";\nconst F2_DEMO = " + embed(demoUrl) + ";",
+    read(source, "ui.js"),
     read(source, "app.js"),
   ].map(script).join("\n");
 
   const target = !out ? path.join(assets, "dependency-graph-viewer.html") : args.includes("--install-hooks") ? path.resolve(project, out) : out;
-  fs.writeFileSync(target, read(source, "app.html").replace("<!--SCRIPTS-->", () => scripts));
+  fs.writeFileSync(target, read(source, "app.html").replace("/*STYLE*/", () => read(source, "app.css")).replace("<!--SCRIPTS-->", () => scripts));
   console.log(target + " " + (fs.statSync(target).size / 1e6).toFixed(1) + " MB");
   if (snapshot) {
     const tally = (list, key) => list.reduce((m, x) => ((m[x[key]] = (m[x[key]] || 0) + 1), m), {});
