@@ -146,6 +146,13 @@ async function main() {
     const summary = "document.querySelector('#findings p').textContent";
     report.unusedToggle = [await run(summary), await run("(document.getElementById('hide-unused').click(), " + summary + ")")];
     await run("document.getElementById('hide-unused').click()");
+    await run("(() => { const n = f2graph.data.nodes.find(n => n.label.toLowerCase() === 'morc26a') || f2graph.data.nodes.find(n => n.kind === 'script' && n.title); window.hovered = n.id; f2graph.select(n.id); f2graph.setFocus(n.id, 1); })()");
+    await sleep(1500);
+    const over = await run("(() => { const p = f2graph.renderer.graphToViewport(f2graph.graph.getNodeAttributes(window.hovered)), box = document.getElementById('graph').getBoundingClientRect(); return { x: p.x + box.x, y: p.y + box.y }; })()");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: over.x, y: over.y });
+    await sleep(600);
+    report.hoverTip = await run("document.getElementById('tip').hidden ? null : document.getElementById('tip').innerText");
+    await shot("16-hover");
     const saved = path.join(shots, "saved.html");
     fs.writeFileSync(saved, await run("f2graph.standalone(true)"));
     report.savedMB = +(fs.statSync(saved).size / 1e6).toFixed(1);

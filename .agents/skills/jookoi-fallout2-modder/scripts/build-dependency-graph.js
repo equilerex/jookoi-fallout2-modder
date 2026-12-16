@@ -4,7 +4,7 @@
  *   node build-dependency-graph.js <project> [--out f]  -> snapshot with that project's graph embedded
  *   node build-dependency-graph.js <project> --export issues.md|issues.csv|graph.json
  *   node build-dependency-graph.js <project> --export tree.md --tree <node name> [--depth 3]
- * Issue lists leave out scripts no map uses; --include-unused keeps them.
+ * Issue lists leave out scripts nothing was found to use; --include-unused keeps them.
  * Options: --engine ce|sfall   --include-base
  *   --install-hooks   also add git hooks in <project> (a repository) that rebuild --out after
  *                     commit, merge, checkout and rebase; with --pre-commit, rebuild and stage it
@@ -21,7 +21,7 @@ function listFiles(folder, prefix = "", out = []) {
   for (const entry of fs.readdirSync(path.join(folder, prefix), { withFileTypes: true })) {
     const relative = prefix ? prefix + "/" + entry.name : entry.name;
     if (entry.isDirectory()) { if (entry.name !== ".git") listFiles(folder, relative, out); }
-    else if (/\.(int|ssl|h|msg|lst|dat|map|gam)$|(mods_order|quests|maps|city)\.txt$/i.test(entry.name)) {
+    else if (/\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city)\.txt$/i.test(entry.name)) {
       const full = path.join(folder, relative);
       out.push({ path: relative, size: fs.statSync(full).size, read: async (start, end) => {
         const buffer = new Uint8Array(end - start);
@@ -81,8 +81,7 @@ async function main() {
     const F2Export = require(path.join(source, "export.js"));
     const type = path.extname(exportTo).toLowerCase();
     if (treeOf && type !== ".md") throw new Error("--tree writes Markdown, name the file .md");
-    const listed = all || !snapshot ? snapshot : F2Export.withoutUnused(snapshot);
-    const write = { ".md": () => (treeOf ? F2Export.tree(snapshot, treeOf, depth) : F2Export.issuesMarkdown(listed)), ".csv": () => F2Export.issuesCsv(listed), ".json": () => JSON.stringify(snapshot) }[type];
+    const write = { ".md": () => (treeOf ? F2Export.tree(snapshot, treeOf, depth) : F2Export.issuesMarkdown(snapshot, Boolean(all))), ".csv": () => F2Export.issuesCsv(snapshot, Boolean(all)), ".json": () => JSON.stringify(snapshot) }[type];
     if (!snapshot || !write) throw new Error("--export needs a project folder and a .md, .csv or .json file name");
     fs.writeFileSync(exportTo, write());
     console.log(exportTo);

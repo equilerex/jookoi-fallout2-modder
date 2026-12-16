@@ -15,7 +15,7 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 - **`floor -1.5` is -1, not -2.** It cuts toward zero. `source`
 - **The script editor's function list has errors.** Eight functions with a wrong number of arguments, 15 with a wrong return type, for example `obj_name` as returning nothing. `tested`
 - **The compiler removes procedures that no code names.** A procedure whose name appears only in a string is removed too. `-O0` keeps them. `tested`
-- **int2ssl can swap `and` and `or`.** `a and (b or 5) and d`, compiled with `-s`, comes back with the two swapped. Only seen with a plain number as the second value. `tested`, example in `int2ssl/`
+- **int2ssl can swap `and` and `or`.** `a and (b or 5) and d`, compiled with `-s`, comes back with the two swapped. Only seen with a plain number as the second value. `tested`
 - **A decompiled script can lose its short-circuit evaluation.** The text looks the same, the recompiled script behaves differently unless `-s` is set again. `tested`
 
 ## When scripts run
@@ -49,7 +49,7 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 - **A listed `gl*.int` is not a global script.** CE skips every such file named in `scripts.lst`. The original sfall skips only names of up to 8 characters, so a longer name works there and fails on CE. `source`
 - **CE reports itself as sfall 4.3.4.** A version check cannot tell the engines apart. `metarule_exist("set_rest_option")` is true on CE only. `source`
 - **`HOOK_COMBATDAMAGE` cannot leave a dead-flagged target at zero damage.** Both sfall and CE reset target damage to 1 when the hook returns zero or less while `DAM_DEAD` is set. The hook references omit this post-hook rule. `source`, `sfall/Modules/HookScripts/CombatHs.cpp` and `fallout2-ce/src/sfall_script_hooks.cc:1101-1104`
-- **The `RMOBJ_*` numbers of `HOOK_REMOVEINVENOBJ` are code addresses.** They look random, but each one is the place in `fallout2.exe` that called the item remove function. Of the 35 such calls, 25 give the same number on both engines. The other 10 differ, and sfall sends four numbers that have no constant. sfall's docs mention neither fact. See finding 7 in `fallout2-ce.md`. `tested` on the executable with `skill-build/tools/check_call_sites.py`, the CE part `source`
+- **The `RMOBJ_*` numbers of `HOOK_REMOVEINVENOBJ` are code addresses.** They look random, but each one is the place in `fallout2.exe` that called the item remove function. Of the 35 such calls, 25 give the same number on both engines. The other 10 differ, and sfall sends four numbers that have no constant. sfall's docs mention neither fact. `tested` on the executable with `skill-build/tools/check_call_sites.py`, the CE part `source`
 - **Returning 0 from `HOOK_KEYPRESS` blocks the key on CE only.** sfall ignores everything outside 1 to 263. `source`, CE `input.cc:1047-1060`, sfall `HookScripts/Common.cpp`, `KeyPressHook`
 - **Party-member `HOOK_BARTERPRICE` differs in arg7.** sfall passes 0; CE passes the offer value. Both engines ignore hook returns for party-member trades. `source`, `sfall/Modules/HookScripts/MiscHs.cpp` and `fallout2-ce/src/inventory.cc:5497-5510`
 - **`HOOK_ADJUSTRADS` only runs for the player.** The sfall call site checks `PID_Player`; CE returns early unless the object is `gDude`. `source`, `sfall/Modules/HookScripts/ObjectHs.cpp` and `fallout2-ce/src/critter.cc:397-406`

@@ -51,6 +51,10 @@ p{margin:4px 0;overflow-wrap:anywhere}
 .more{width:100%;margin-top:4px;color:var(--dim)}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dim{color:var(--dim);font-size:11px}
+#tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;max-width:360px;padding:5px 9px;background:#0b1319;border:1px solid var(--accent);border-radius:6px;color:var(--text)}
+#tip b{color:var(--accent)}
+.credit{white-space:nowrap}
+.credit a{color:var(--accent)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .bar{display:flex;gap:6px;margin:8px 0}
 .evidence{margin:0 0 3px 18px;overflow-wrap:anywhere}
@@ -77,19 +81,20 @@ p{margin:4px 0;overflow-wrap:anywhere}
   <button id="save" title="One self-contained HTML with this graph, to send or upload" hidden>Save as HTML</button>
   <select id="export" hidden title="Download the scan results"><option value="">Export…</option><option value="issues.md">Issues (Markdown)</option><option value="issues.csv">Issues (CSV)</option><option value="tree.md">Tree of the selected node</option><option value="graph.json">Whole dependency graph (JSON)</option></select>
   <label id="save-text-label" hidden><input id="save-text" type="checkbox" checked> with dialog text</label>
+  <span class="dim credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></span>
 </header>
 <aside id="left">
   <h3>Location</h3><select id="location"><option value="">All locations</option></select>
   <h3>Filter</h3>
   <label class="row"><input id="problems" type="checkbox"> Only problems and unchecked</label>
-  <label class="row" title="Scripts that no map uses are usually leftovers. A prototype or another script can still attach one."><input id="hide-unused" type="checkbox" checked> Hide faults in unused scripts</label>
+  <label class="row" title="Scripts with no map, prototype or script call attaching them are usually leftovers. A computed id at run time could still use one."><input id="hide-unused" type="checkbox" checked> Hide faults in unused scripts</label>
   <label class="row"><input id="isolated" type="checkbox"> Only isolated</label>
   <h3>Nodes</h3><div id="kinds"></div>
   <h3 title="calls lines are drawn for the selected node; tick calls to draw all">Links</h3><div id="relations"></div>
   <h3>Flagged</h3><div id="findings"></div>
   <h3>Scan coverage</h3><div id="coverage"></div>
 </aside>
-<main><div id="graph"></div><div id="empty"><div class="card">
+<main><div id="graph"></div><div id="tip" hidden></div><div id="empty"><div class="card">
   <h2>Pick your game folder</h2>
   <p>Best: the folder that contains <b>fallout2.exe</b> and <b>master.dat</b>, with your mod installed in it (<b>mods/</b>). That gives quests, locations and all dialog text.</p>
   <ul>
@@ -98,6 +103,7 @@ p{margin:4px 0;overflow-wrap:anywhere}
   </ul>
   <button class="pick" id="pick2">Open project folder</button>
   <div id="progress" hidden><div id="status"></div><div id="bar"><i></i></div></div>
+  <p class="dim">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
 </div></div></main>
 <aside id="right"><div id="details"></div></aside>
 <script>
@@ -4449,8 +4455,17 @@ else globalThis.F2Theme = theme;
     return found.filter((script) => !script.sid || carried.has(script.sid));
   }
 
+  /* The script a prototype gives its objects, as a 0-based line of scripts.lst (the file counts from 1). Layout: CE proto.cc. */
+  function parseProtoScript(bytes) {
+    const type = bytes[0];
+    const at = type <= 3 ? 28 : type === 4 ? 20 : -1;
+    if (at < 0 || bytes.length < at + 4) return -1;
+    const sid = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getInt32(at);
+    return sid === -1 ? -1 : (sid & 0xffffff) - 1;
+  }
+
   async function addStory(context) {
-    const { graph, winners, scripts, scriptLines, varRefs, progress, problems, language } = context;
+    const { graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language } = context;
     const text = async (key) => { const found = winners.get(key); return found ? decoder.decode(await found.read()) : ""; };
     const msg = async (name) => {
       const found = winners.get("text/" + language + "/game/" + name) || winners.get("text/english/game/" + name);
@@ -4521,10 +4536,43 @@ else globalThis.F2Theme = theme;
       }
     }
 
-    /* a fault in a script no map places may never run (prototypes can also attach one) */
+    const protoFiles = [...winners.values()].filter((r) => r.key.startsWith("proto/") && r.key.endsWith(".pro"));
+    const inProto = new Set();
+    let read = 0;
+    for (const resource of protoFiles) {
+      if (read++ % 500 === 0) await progress("Reading prototypes " + read + " / " + protoFiles.length);
+      try {
+        const index = parseProtoScript(await resource.read());
+        if (index >= 0) inProto.add(listName(index));
+      } catch (error) {
+        problems.push(resource.path + ": " + error.message);
+      }
+    }
+
+    /* How each script can get to run. Only judged when maps were read. */
     if (mapFiles.length) {
       const onMap = new Set([...graph.edges.values()].filter((l) => l.relation === "has script").map((l) => l.to));
-      for (const node of scripts.values()) if ((node.status === "error" || node.status === "warning") && !/^(gl|hs_|obj_dude$)/i.test(node.label)) node.props.on_a_map = onMap.has(node.id) ? "yes" : "no, may be unused";
+      /* a script assigned at run time is in use only if the one assigning it is, so a script that
+       * only creates more of itself does not count */
+      const direct = (name) => /^(gl|hs_|obj_dude$)/.test(name) || onMap.has("script:" + name) || inProto.has(name);
+      const assigned = new Set();
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const [line, callers] of runtime.ids) {
+          const name = listName(line);
+          if (assigned.has(name) || ![...callers].some((caller) => caller !== name && (direct(caller) || assigned.has(caller)))) continue;
+          assigned.add(name);
+          grew = true;
+        }
+      }
+      for (const [name, node] of scripts) {
+        node.props.attachment = /^(gl|hs_|obj_dude$)/.test(name) ? "global, hook or player script"
+          : onMap.has(node.id) ? "on a map"
+          : inProto.has(name) ? "in a prototype"
+          : assigned.has(name) ? "assigned by a script"
+          : node.props.listed === false ? "not in scripts.lst"
+          : "no use found";
+      }
     }
 
     /* city.txt: entrance_N=state,x,y,map lookup name,... */
@@ -4556,10 +4604,12 @@ else globalThis.F2Theme = theme;
       node.town = node.town || graph.nodes.get(link.from).town;
     }
 
-    return { quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
+    const used = new Set([...varRefs.map((r) => r.number), ...quests.map((q) => q.variable)]);
+    const unused = variables.map((v, number) => ({ number, name: v.name })).filter((v) => !used.has(v.number));
+    return { protos: protoFiles.length, unused, quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
   }
 
-  const api = { addStory, parseMsg, parseGam, parseQuests, parseMapScripts };
+  const api = { addStory, parseMsg, parseGam, parseQuests, parseMapScripts, parseProtoScript };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Story = api;
 })(typeof globalThis === "object" ? globalThis : this);
@@ -4749,7 +4799,7 @@ else globalThis.F2Theme = theme;
 
   const resourceKey = (path) => {
     const lower = path.toLowerCase();
-    const found = /^(?:.*\/)?((?:scripts|text|maps|data)\/.*)$/.exec(lower);
+    const found = /^(?:.*\/)?((?:scripts|text|maps|data|proto)\/.*)$/.exec(lower);
     return found ? found[1] : lower;
   };
   const extension = (path) => (/\.([a-z0-9]+)$/i.exec(path) || [, ""])[1].toLowerCase();
@@ -4791,7 +4841,7 @@ else globalThis.F2Theme = theme;
   }
 
   function scanCompiled(script, context) {
-    const { graph, index, engine, target, messageRefs, varRefs } = context;
+    const { graph, index, engine, target, messageRefs, varRefs, runtime } = context;
     const procs = script.procs;
     const procAt = (offset) => {
       let low = 0, high = procs.length;
@@ -4837,6 +4887,15 @@ else globalThis.F2Theme = theme;
       }
       useApi(rows[0], where);
 
+      if (name === "create_object_sid" || name === "set_script") {
+        const groups = argumentGroups(script, index, k, name === "set_script" ? 2 : 4);
+        const id = groups && literal(script, groups[name === "set_script" ? 1 : 3]);
+        if (!id || id.int === undefined) runtime.computed++;
+        else if (id.int > 0) {
+          const line = (id.int & 0x0fffffff) - 1;
+          (runtime.ids.get(line) || runtime.ids.set(line, new Set()).get(line)).add(target.id.slice(7));
+        }
+      }
       if (name === "global_var" || name === "set_global_var") {
         const groups = argumentGroups(script, index, k, name === "global_var" ? 1 : 2);
         const number = groups && literal(script, groups[0]);
@@ -4940,7 +4999,7 @@ else globalThis.F2Theme = theme;
       else if (kind === "h") headers.push(resource);
     }
 
-    const messageRefs = [], varRefs = [], scripts = new Map();
+    const messageRefs = [], varRefs = [], scripts = new Map(), runtime = { ids: new Map(), computed: 0 };
     let done = 0, failed = 0;
     for (const [name, resource] of compiled) {
       if (done++ % 100 === 0) await progress("Scanning compiled scripts " + done + " / " + compiled.size);
@@ -4948,7 +5007,7 @@ else globalThis.F2Theme = theme;
       scripts.set(name, target);
       if (sources.has(name)) target.props.source_file = sources.get(name).path;
       try {
-        scanCompiled(parseInt2(await resource.read()), { graph, index, engine, target, messageRefs, varRefs });
+        scanCompiled(parseInt2(await resource.read()), { graph, index, engine, target, messageRefs, varRefs, runtime });
       } catch (error) {
         failed++;
         graph.finding(target, "error", "int-unparsable", error.message);
@@ -4999,7 +5058,9 @@ else globalThis.F2Theme = theme;
       }
     }
 
-    const story = await Story.addStory({ graph, winners, scripts, scriptLines, varRefs, progress, problems, language: options.language || "english" });
+    /* listed scripts this run did not read: their variables and calls are unknown */
+    const unscanned = scriptList ? scriptList.filter((n) => n && !compiled.has(n.toLowerCase()) && !sources.has(n.toLowerCase())).length : 0;
+    const story = await Story.addStory({ graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
 
     coverage.push(
       { domain: "quests and variables", status: story.quests ? "checked" : "none found", detail: story.quests + " quests, " + story.variables + " named variables" },
@@ -5007,10 +5068,12 @@ else globalThis.F2Theme = theme;
       { domain: "compiled scripts", status: compiled.size ? "checked" : "none found", detail: compiled.size + " .int, " + failed + " unparsable" },
       { domain: "source-only scripts", status: "approximate", detail: sourceOnly + " .ssl without .int: includes and name matches only" },
       { domain: "messages", status: hasBase ? "checked" : "partial", detail: hasBase ? "base archives present" : "master.dat not in folder, missing files are unchecked" },
-      { domain: "prototypes, world map encounters, map and local variables", status: "not checked", detail: "not scanned" }
+      { domain: "prototypes", status: story.protos ? "checked" : "none found", detail: story.protos + " read" },
+      { domain: "scripts assigned at run time", status: runtime.computed ? "partial" : "checked", detail: runtime.ids.size + " scripts assigned by literal id, " + runtime.computed + " calls with a computed id" },
+      { domain: "world map encounters, map and local variables", status: "not checked", detail: "not scanned" }
     );
     for (const problem of problems) coverage.push({ domain: "archive", status: "unreadable", detail: problem });
-    return { project: options.project || "project", engine, coverage, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
+    return { project: options.project || "project", engine, coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
   }
 
   const api = { scanProject, parseApiIndex, parseInt2 };
@@ -5026,13 +5089,16 @@ else globalThis.F2Theme = theme;
   const HUB = 20;
   const FOLLOW = new Set(["uses message file", "references", "missing ID", "reads", "sets", "tracked by", "registers hook", "includes", "has script", "in town"]);
 
-  const issues = (data) => data.nodes.filter((n) => n.kind === "script").flatMap((node) => node.findings
+  const isUnused = (node) => node.props.attachment === "no use found" || node.props.attachment === "not in scripts.lst";
+
+  /* faults of scripts nothing was found to use are left out unless asked for */
+  const issues = (data, all) => data.nodes.filter((n) => n.kind === "script" && (all || !isUnused(n))).flatMap((node) => node.findings
     .filter((f) => f.severity !== "not-checked")
-    .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", on_a_map: node.props.on_a_map || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
+    .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", attachment: node.props.attachment || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
     .sort((a, b) => a.severity.localeCompare(b.severity) || a.check.localeCompare(b.check) || a.script.localeCompare(b.script));
 
-  function issuesMarkdown(data) {
-    const all = issues(data);
+  function issuesMarkdown(data, everything) {
+    const all = issues(data, everything);
     const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
     const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + new Set(all.map((i) => i.script)).size + " scripts with issues, " + all.length + " findings.", "",
       "Static findings from reading the files. Whether the game reaches the code is not checked.", ""];
@@ -5043,21 +5109,32 @@ else globalThis.F2Theme = theme;
       for (const i of rows) {
         if (i.script !== script) {
           script = i.script;
-          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.on_a_map.startsWith("no") ? " (on no map, may be unused)" : ""));
+          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.attachment === "no use found" || i.attachment === "not in scripts.lst" ? " (" + i.attachment + ")" : ""));
         }
         out.push("  - " + i.severity + ": " + i.message + (i.procedure ? " (`" + i.procedure + "` " + i.offset + ")" : ""));
       }
       out.push("");
     }
+    const left = everything ? [] : data.nodes.filter((n) => n.kind === "script" && isUnused(n) && n.findings.some((f) => f.severity !== "not-checked"));
+    if (left.length) {
+      out.push("## Faults left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
+      for (const n of left) out.push("- " + n.label + " (" + n.props.attachment + "): " + n.findings.filter((f) => f.severity !== "not-checked").length);
+      out.push("");
+    }
+    if (data.unused_variables && data.unused_variables.length) {
+      out.push("## Global variables nothing scanned uses (" + data.unused_variables.length + ")", "", variableCaveat(data), "", data.unused_variables.map((v) => v.name).join(", "), "");
+    }
     out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial, "");
     return out.join("\n");
   }
 
-  function issuesCsv(data) {
-    const columns = ["severity", "check", "script", "description", "on_a_map", "procedure", "offset", "message", "file"];
+  const variableCaveat = (data) => "No literal read, write or quest refers to these. The engine or a computed number still can." + (data.unscanned_scripts ? " " + data.unscanned_scripts + " listed scripts were not scanned (base game scripts off or missing), so treat this list as incomplete evidence." : "");
+
+  function issuesCsv(data, everything) {
+    const columns = ["severity", "check", "script", "description", "attachment", "procedure", "offset", "message", "file"];
     /* a leading = + - @ would run as a formula in a spreadsheet */
     const cell = (value) => '"' + String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
-    return [columns.join(","), ...issues(data).map((i) => columns.map((c) => cell(i[c])).join(","))].join("\r\n") + "\r\n";
+    return [columns.join(","), ...issues(data, everything).map((i) => columns.map((c) => cell(i[c])).join(","))].join("\r\n") + "\r\n";
   }
 
   /* Indented list of everything the start node is tied to. Each node is expanded once, and things
@@ -5115,10 +5192,7 @@ else globalThis.F2Theme = theme;
     return copy;
   }
 
-  /* The same scan without the faults of scripts that no map uses. */
-  const withoutUnused = (data) => ({ ...data, nodes: data.nodes.map((n) => (String(n.props.on_a_map).startsWith("no") ? { ...n, findings: n.findings.filter((f) => f.severity === "not-checked") } : n)) });
-
-  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, withoutUnused };
+  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Export = api;
 })(typeof globalThis === "object" ? globalThis : this);
@@ -5132,6 +5206,25 @@ else globalThis.F2Theme = theme;
   const SPACING = 40, GOLDEN = 2.39996, SIMILARITY_LIMIT = 700, NEIGHBOURS = 4;
 
   const caches = new WeakMap();
+  /* GVAR_WEND_TUSK_WARNING -> WEND */
+  const family = (label) => (/^[GM]VAR_([A-Z0-9]+)_/i.exec(label) || [])[1]?.toUpperCase() || "";
+
+  /* Ties between variables with the same name start, so they end up as one clump. The list is sorted
+   * by name, so neighbours in it share the longest start. */
+  function namesakes(list) {
+    const pairs = [], last = new Map();
+    list.forEach((node, i) => {
+      if (node.kind !== "variable") return;
+      const token = family(node.label);
+      if (!token) return;
+      if (last.has(token)) {
+        const j = last.get(token), third = (label) => label.split("_")[2];
+        pairs.push([j, i, third(list[j].label) === third(node.label) ? 3 : 1.2]);
+      }
+      last.set(token, i);
+    });
+    return pairs;
+  }
   const prefix = (label) => (/^[A-Za-z]{2}/.exec(label) || ["other"])[0].toUpperCase();
 
   /* nodes: visible nodes. all: Map id -> node. links: Map id -> edges (the whole graph, so
@@ -5150,8 +5243,24 @@ else globalThis.F2Theme = theme;
       if (own) anchor.set(node.id, own);
     }
 
+    /* GVAR_WEND_x belongs where the other GVAR_WEND_ variables are */
+    const votes = new Map(), counts = new Map();
+    for (const node of all.values()) {
+      if (node.kind !== "variable") continue;
+      const token = family(node.label);
+      counts.set(token, (counts.get(token) || 0) + 1);
+      if (!node.town) continue;
+      const towns = votes.get(token) || votes.set(token, new Map()).get(token);
+      towns.set(node.town, (towns.get(node.town) || 0) + 1);
+    }
+    const variableGroup = (node) => {
+      const token = family(node.label), towns = votes.get(token);
+      if (token && towns) return [...towns].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+      return token && counts.get(token) >= 5 ? token + " variables" : "shared variables";
+    };
+
     const sizes = new Map();
-    const groupName = (node) => (node.town ? node.town : node.kind === "variable" ? "shared variables" : node.kind === "quest" ? "quests" : node.kind === "script" ? prefix(node.label) : node.kind === "api" ? (node.props && node.props.theme) || "engine functions" : node.kind === "message-file" ? prefix(node.label.split("/").pop()) : node.kind);
+    const groupName = (node) => (node.town ? node.town : node.kind === "variable" ? variableGroup(node) : node.kind === "quest" ? "quests" : node.kind === "script" ? prefix(node.label) : node.kind === "api" ? (node.props && node.props.theme) || "engine functions" : node.kind === "message-file" ? prefix(node.label.split("/").pop()) : node.kind);
     const members = nodes.filter((n) => !anchor.has(n.id));
     for (const node of members) sizes.set(groupName(node), (sizes.get(groupName(node)) || 0) + 1);
     const groups = new Map();
@@ -5237,7 +5346,7 @@ else globalThis.F2Theme = theme;
     const n = list.length;
     const points = list.map((_, i) => ({ x: SPACING * Math.sqrt(i) * Math.cos(i * GOLDEN), y: SPACING * Math.sqrt(i) * Math.sin(i * GOLDEN) }));
     if (n < 3 || n > SIMILARITY_LIMIT) return points;
-    const pairs = similar(list, all, links);
+    const pairs = [...similar(list, all, links), ...namesakes(list)];
     const iterations = 250;
     for (let round = 0; round < iterations; round++) {
       const move = points.map((p) => ({ x: -p.x * 0.04, y: -p.y * 0.04 }));
@@ -5279,8 +5388,8 @@ else globalThis.F2Theme = theme;
   /* Neighbourhood: centre node in the middle, one labelled block per kind around it. Blocks are
    * grids wide enough for their labels, so nothing overlaps. */
   function focus(nodes, centre) {
-    const SIDE = { script: -1, header: -1, api: 1, hook: 1, "message-list": 1, "message-file": -1, "message-id": 1 };
-    const ORDER = ["message-file", "message-id", "script", "header", "api", "hook", "message-list"];
+    const SIDE = { script: -1, header: -1, api: 1, hook: 1, "message-list": 1, "message-file": -1, "message-id": 1, variable: -1, quest: -1, town: -1, map: -1 };
+    const ORDER = ["quest", "town", "map", "variable", "message-file", "message-id", "script", "header", "api", "hook", "message-list"];
     const ROW = 34, COLUMN = 230, ROWS = 24;
     const positions = new Map([[centre, [0, 0]]]), groups = [];
     const bySide = new Map();
@@ -5373,10 +5482,23 @@ const HUB = 30;
 
 /* ---------- graph ---------- */
 
-/* a fault in a script no map uses is shown only on request */
-const shelved = (node) => byId("hide-unused").checked && String(node.props.on_a_map).startsWith("no");
+/* a fault in a script nothing was found to use is shown only on request */
+const shelved = (node) => byId("hide-unused").checked && F2Export.isUnused(node);
 const statusColor = (node) => (shelved(node) ? undefined : STATUS_COLOR[node.status]);
 const nodeSize = (node) => Math.min(node.kind in BASE_SIZE ? 10 : 7, (BASE_SIZE[node.kind] || 3.5) + Math.sqrt(links.get(node.id).length) / 10) + (node.status === "error" && !shelved(node) ? 1.5 : 0);
+
+const clip = (text) => (text.length > 34 ? text.slice(0, 32) + "…" : text);
+const graphLabel = (node) => clip(node.title && node.kind === "script" ? node.label + " · " + node.title : node.label);
+
+/* two rows: the id, then what it is called */
+function showTip(id) {
+  const node = nodes.get(id), at = renderer.graphToViewport(graph.getNodeAttributes(id)), box = byId("graph").getBoundingClientRect(), tip = byId("tip");
+  tip.replaceChildren(make("b", "", node.label), make("span", "", [node.title || node.kind, node.town].filter((part, i, all) => part && all.indexOf(part) === i).join(" · ")));
+  tip.hidden = false;
+  tip.style.left = Math.max(4, Math.min(at.x + 14, box.width - tip.offsetWidth - 4)) + "px";
+  tip.style.top = Math.max(4, Math.min(at.y + 14, box.height - tip.offsetHeight - 4)) + "px";
+}
+const hideTip = () => (byId("tip").hidden = true);
 
 function load(result) {
   data = result;
@@ -5389,7 +5511,7 @@ function load(result) {
   if (renderer) renderer.kill();
   graph = new graphology.MultiDirectedGraph();
   for (const node of data.nodes) {
-    graph.addNode(node.id, { x: 0, y: 0, label: node.label.length > 34 ? node.label.slice(0, 32) + "…" : node.label, size: nodeSize(node), color: statusColor(node) || KINDS[node.kind], baseColor: statusColor(node) || KINDS[node.kind], hidden: false, dim: false });
+    graph.addNode(node.id, { x: 0, y: 0, label: graphLabel(node), size: nodeSize(node), color: statusColor(node) || KINDS[node.kind], baseColor: statusColor(node) || KINDS[node.kind], hidden: false, dim: false });
   }
   hiddenKinds.clear();
   hiddenRelations.clear();
@@ -5409,6 +5531,8 @@ function load(result) {
       nodes: [
         Sigma.DEFAULT_STYLES.nodes,
         { x: { attribute: "x" }, y: { attribute: "y" }, size: { attribute: "size" }, color: { attribute: "color" }, label: { attribute: "label" }, labelColor: "#e7edf2" },
+        /* the built-in hover box is white; #tip replaces it */
+        { backdropVisibility: "hidden" },
         { when: (a) => a.dim, then: { color: "#26333d", label: "" } },
         { when: (a) => a.forceLabel, then: { labelVisibility: "visible", depth: "topNodes" } },
         { when: (a) => a.hidden, then: { visibility: "hidden" } },
@@ -5425,6 +5549,11 @@ function load(result) {
   renderer.on("clickNode", ({ node }) => (pathStart ? tracePath(node) : select(node)));
   renderer.on("doubleClickNode", ({ node, event }) => { event.preventSigmaDefault(); select(node); setFocus(node, 1); });
   renderer.on("clickStage", () => select(null));
+  renderer.on("enterNode", ({ node }) => showTip(node));
+  renderer.on("leaveNode", hideTip);
+  renderer.on("downNode", hideTip);
+  renderer.getCamera().on("updated", hideTip);
+  hideTip();
 
   labels?.remove();
   labels = make("canvas");
@@ -5773,16 +5902,21 @@ function showFindings() {
     byCheck.get(finding.check).set(node.id, (byCheck.get(finding.check).get(node.id) || 0) + 1);
   }
   const count = (status) => scripts.filter((n) => n.status === status && !shelved(n)).length;
-  const broken = count("error"), warned = count("warning"), hidden = scripts.filter(shelved).length;
+  const broken = count("error"), warned = count("warning"), hidden = scripts.filter((n) => shelved(n) && (n.status === "error" || n.status === "warning")).length;
   const partial = scripts.filter((n) => n.findings.some((f) => f.severity === "not-checked"));
   box.replaceChildren(make("p", "dim", broken + " scripts with errors, " + warned + " with warnings. Found by reading the files; whether the game ever reaches that code is not checked." + (hidden ? " " + hidden + " unused scripts with faults are hidden." : "")));
-  const unused = (id) => String(nodes.get(id).props.on_a_map).startsWith("no");
+  const unused = (id) => F2Export.isUnused(nodes.get(id));
   for (const [check, found] of byCheck) {
     /* scripts on a map first: those are the ones a player can meet */
     const rows = [...found].sort((x, y) => unused(x[0]) - unused(y[0]) || y[1] - x[1]);
-    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · on no map" : "")), false);
+    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
   }
   section(box, "Partly checked, not faults", partial, (n) => nodeButton(n.id), false);
+  const spare = data.unused_variables || [];
+  if (spare.length) {
+    section(box, "Variables nothing scanned uses", spare, (v) => make("p", "dim", v.name), false);
+    box.append(make("p", "dim", F2Export.variableCaveat(data)));
+  }
 }
 
 const where = (e) => [e.procedure, e.offset !== undefined ? "@0x" + e.offset.toString(16) : "", e.value !== undefined ? "= " + e.value : "", e.placed_as].filter(Boolean).join(" ");
@@ -5965,7 +6099,7 @@ async function scan() {
   }
 }
 
-const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam)$|(mods_order|quests|maps|city)\.txt$/i;
+const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city)\.txt$/i;
 const entry = (path, file) => ({ path, size: file.size, read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
 
 /* Folder access API (Chrome, Edge): no "upload" prompt, and the folder can be reopened later. */
@@ -6065,10 +6199,10 @@ async function standalone(withText) {
 }
 
 function exported(kind) {
-  let source = byId("save-text").checked ? data : F2Export.withoutText(data);
-  if (byId("hide-unused").checked && kind.startsWith("issues")) source = F2Export.withoutUnused(source);
-  if (kind === "issues.md") return F2Export.issuesMarkdown(source);
-  if (kind === "issues.csv") return F2Export.issuesCsv(source);
+  const source = byId("save-text").checked ? data : F2Export.withoutText(data);
+  const everything = !byId("hide-unused").checked;
+  if (kind === "issues.md") return F2Export.issuesMarkdown(source, everything);
+  if (kind === "issues.csv") return F2Export.issuesCsv(source, everything);
   if (kind === "graph.json") return JSON.stringify(source);
   const levels = Math.min(Number(byId("reach").value), 12);
   return F2Export.tree(source, selected, levels);

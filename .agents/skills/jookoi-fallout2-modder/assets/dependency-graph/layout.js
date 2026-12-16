@@ -5,6 +5,25 @@
   const SPACING = 40, GOLDEN = 2.39996, SIMILARITY_LIMIT = 700, NEIGHBOURS = 4;
 
   const caches = new WeakMap();
+  /* GVAR_WEND_TUSK_WARNING -> WEND */
+  const family = (label) => (/^[GM]VAR_([A-Z0-9]+)_/i.exec(label) || [])[1]?.toUpperCase() || "";
+
+  /* Ties between variables with the same name start, so they end up as one clump. The list is sorted
+   * by name, so neighbours in it share the longest start. */
+  function namesakes(list) {
+    const pairs = [], last = new Map();
+    list.forEach((node, i) => {
+      if (node.kind !== "variable") return;
+      const token = family(node.label);
+      if (!token) return;
+      if (last.has(token)) {
+        const j = last.get(token), third = (label) => label.split("_")[2];
+        pairs.push([j, i, third(list[j].label) === third(node.label) ? 3 : 1.2]);
+      }
+      last.set(token, i);
+    });
+    return pairs;
+  }
   const prefix = (label) => (/^[A-Za-z]{2}/.exec(label) || ["other"])[0].toUpperCase();
 
   /* nodes: visible nodes. all: Map id -> node. links: Map id -> edges (the whole graph, so
@@ -23,8 +42,24 @@
       if (own) anchor.set(node.id, own);
     }
 
+    /* GVAR_WEND_x belongs where the other GVAR_WEND_ variables are */
+    const votes = new Map(), counts = new Map();
+    for (const node of all.values()) {
+      if (node.kind !== "variable") continue;
+      const token = family(node.label);
+      counts.set(token, (counts.get(token) || 0) + 1);
+      if (!node.town) continue;
+      const towns = votes.get(token) || votes.set(token, new Map()).get(token);
+      towns.set(node.town, (towns.get(node.town) || 0) + 1);
+    }
+    const variableGroup = (node) => {
+      const token = family(node.label), towns = votes.get(token);
+      if (token && towns) return [...towns].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+      return token && counts.get(token) >= 5 ? token + " variables" : "shared variables";
+    };
+
     const sizes = new Map();
-    const groupName = (node) => (node.town ? node.town : node.kind === "variable" ? "shared variables" : node.kind === "quest" ? "quests" : node.kind === "script" ? prefix(node.label) : node.kind === "api" ? (node.props && node.props.theme) || "engine functions" : node.kind === "message-file" ? prefix(node.label.split("/").pop()) : node.kind);
+    const groupName = (node) => (node.town ? node.town : node.kind === "variable" ? variableGroup(node) : node.kind === "quest" ? "quests" : node.kind === "script" ? prefix(node.label) : node.kind === "api" ? (node.props && node.props.theme) || "engine functions" : node.kind === "message-file" ? prefix(node.label.split("/").pop()) : node.kind);
     const members = nodes.filter((n) => !anchor.has(n.id));
     for (const node of members) sizes.set(groupName(node), (sizes.get(groupName(node)) || 0) + 1);
     const groups = new Map();
@@ -110,7 +145,7 @@
     const n = list.length;
     const points = list.map((_, i) => ({ x: SPACING * Math.sqrt(i) * Math.cos(i * GOLDEN), y: SPACING * Math.sqrt(i) * Math.sin(i * GOLDEN) }));
     if (n < 3 || n > SIMILARITY_LIMIT) return points;
-    const pairs = similar(list, all, links);
+    const pairs = [...similar(list, all, links), ...namesakes(list)];
     const iterations = 250;
     for (let round = 0; round < iterations; round++) {
       const move = points.map((p) => ({ x: -p.x * 0.04, y: -p.y * 0.04 }));
@@ -152,8 +187,8 @@
   /* Neighbourhood: centre node in the middle, one labelled block per kind around it. Blocks are
    * grids wide enough for their labels, so nothing overlaps. */
   function focus(nodes, centre) {
-    const SIDE = { script: -1, header: -1, api: 1, hook: 1, "message-list": 1, "message-file": -1, "message-id": 1 };
-    const ORDER = ["message-file", "message-id", "script", "header", "api", "hook", "message-list"];
+    const SIDE = { script: -1, header: -1, api: 1, hook: 1, "message-list": 1, "message-file": -1, "message-id": 1, variable: -1, quest: -1, town: -1, map: -1 };
+    const ORDER = ["quest", "town", "map", "variable", "message-file", "message-id", "script", "header", "api", "hook", "message-list"];
     const ROW = 34, COLUMN = 230, ROWS = 24;
     const positions = new Map([[centre, [0, 0]]]), groups = [];
     const bySide = new Map();

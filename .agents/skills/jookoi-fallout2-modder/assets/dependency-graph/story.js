@@ -80,8 +80,17 @@
     return found.filter((script) => !script.sid || carried.has(script.sid));
   }
 
+  /* The script a prototype gives its objects, as a 0-based line of scripts.lst (the file counts from 1). Layout: CE proto.cc. */
+  function parseProtoScript(bytes) {
+    const type = bytes[0];
+    const at = type <= 3 ? 28 : type === 4 ? 20 : -1;
+    if (at < 0 || bytes.length < at + 4) return -1;
+    const sid = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getInt32(at);
+    return sid === -1 ? -1 : (sid & 0xffffff) - 1;
+  }
+
   async function addStory(context) {
-    const { graph, winners, scripts, scriptLines, varRefs, progress, problems, language } = context;
+    const { graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language } = context;
     const text = async (key) => { const found = winners.get(key); return found ? decoder.decode(await found.read()) : ""; };
     const msg = async (name) => {
       const found = winners.get("text/" + language + "/game/" + name) || winners.get("text/english/game/" + name);
@@ -152,10 +161,43 @@
       }
     }
 
-    /* a fault in a script no map places may never run (prototypes can also attach one) */
+    const protoFiles = [...winners.values()].filter((r) => r.key.startsWith("proto/") && r.key.endsWith(".pro"));
+    const inProto = new Set();
+    let read = 0;
+    for (const resource of protoFiles) {
+      if (read++ % 500 === 0) await progress("Reading prototypes " + read + " / " + protoFiles.length);
+      try {
+        const index = parseProtoScript(await resource.read());
+        if (index >= 0) inProto.add(listName(index));
+      } catch (error) {
+        problems.push(resource.path + ": " + error.message);
+      }
+    }
+
+    /* How each script can get to run. Only judged when maps were read. */
     if (mapFiles.length) {
       const onMap = new Set([...graph.edges.values()].filter((l) => l.relation === "has script").map((l) => l.to));
-      for (const node of scripts.values()) if ((node.status === "error" || node.status === "warning") && !/^(gl|hs_|obj_dude$)/i.test(node.label)) node.props.on_a_map = onMap.has(node.id) ? "yes" : "no, may be unused";
+      /* a script assigned at run time is in use only if the one assigning it is, so a script that
+       * only creates more of itself does not count */
+      const direct = (name) => /^(gl|hs_|obj_dude$)/.test(name) || onMap.has("script:" + name) || inProto.has(name);
+      const assigned = new Set();
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const [line, callers] of runtime.ids) {
+          const name = listName(line);
+          if (assigned.has(name) || ![...callers].some((caller) => caller !== name && (direct(caller) || assigned.has(caller)))) continue;
+          assigned.add(name);
+          grew = true;
+        }
+      }
+      for (const [name, node] of scripts) {
+        node.props.attachment = /^(gl|hs_|obj_dude$)/.test(name) ? "global, hook or player script"
+          : onMap.has(node.id) ? "on a map"
+          : inProto.has(name) ? "in a prototype"
+          : assigned.has(name) ? "assigned by a script"
+          : node.props.listed === false ? "not in scripts.lst"
+          : "no use found";
+      }
     }
 
     /* city.txt: entrance_N=state,x,y,map lookup name,... */
@@ -187,10 +229,12 @@
       node.town = node.town || graph.nodes.get(link.from).town;
     }
 
-    return { quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
+    const used = new Set([...varRefs.map((r) => r.number), ...quests.map((q) => q.variable)]);
+    const unused = variables.map((v, number) => ({ number, name: v.name })).filter((v) => !used.has(v.number));
+    return { protos: protoFiles.length, unused, quests: quests.length, variables: variables.length, maps: mapFiles.length, brokenMaps: broken };
   }
 
-  const api = { addStory, parseMsg, parseGam, parseQuests, parseMapScripts };
+  const api = { addStory, parseMsg, parseGam, parseQuests, parseMapScripts, parseProtoScript };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Story = api;
 })(typeof globalThis === "object" ? globalThis : this);

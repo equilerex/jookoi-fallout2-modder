@@ -13,6 +13,8 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
 | `check_hooks.py [repo_root] [--expected-count N]` | checks hook table columns, unique ids/names, sources, API detail names/numbers, and known special cases |
 | `check_graph_page.js <page.html> --shots <dir> [--folder <project>]` | loads the dependency graph page in headless Chrome or Edge with the network off; checks drag, search, filters, quest chains, save and reload, and writes screenshots |
+| `build_brand_art.js` | writes the README art in `docs/`: banner, logo, divider, icons. Edit the script, not the SVG |
+| `build_engine_differences.js` | writes `docs/sfall-vs-ce.md` from the indexes and the facts file. Run after either changes |
 | `check_doc_samples.py [file.md ...]` | compiles the SSL samples as printed in the references. Run after every edit of a sample |
 | `check_call_sites.py <fallout2.exe> <define_extra.h> <sfall_script_hooks.h>` | proves that the `RMOBJ_*` constants are call return addresses, shows which ones CE knows, and lists every call without a constant |
 | `dat2.py` | lists and extracts files from Fallout 2 `.dat` archives, read only. Never extract game files into this repo |

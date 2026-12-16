@@ -51,6 +51,10 @@ p{margin:4px 0;overflow-wrap:anywhere}
 .more{width:100%;margin-top:4px;color:var(--dim)}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dim{color:var(--dim);font-size:11px}
+#tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;max-width:360px;padding:5px 9px;background:#0b1319;border:1px solid var(--accent);border-radius:6px;color:var(--text)}
+#tip b{color:var(--accent)}
+.credit{white-space:nowrap}
+.credit a{color:var(--accent)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .bar{display:flex;gap:6px;margin:8px 0}
 .evidence{margin:0 0 3px 18px;overflow-wrap:anywhere}
@@ -77,19 +81,20 @@ p{margin:4px 0;overflow-wrap:anywhere}
   <button id="save" title="One self-contained HTML with this graph, to send or upload" hidden>Save as HTML</button>
   <select id="export" hidden title="Download the scan results"><option value="">Export…</option><option value="issues.md">Issues (Markdown)</option><option value="issues.csv">Issues (CSV)</option><option value="tree.md">Tree of the selected node</option><option value="graph.json">Whole dependency graph (JSON)</option></select>
   <label id="save-text-label" hidden><input id="save-text" type="checkbox" checked> with dialog text</label>
+  <span class="dim credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></span>
 </header>
 <aside id="left">
   <h3>Location</h3><select id="location"><option value="">All locations</option></select>
   <h3>Filter</h3>
   <label class="row"><input id="problems" type="checkbox"> Only problems and unchecked</label>
-  <label class="row" title="Scripts that no map uses are usually leftovers. A prototype or another script can still attach one."><input id="hide-unused" type="checkbox" checked> Hide faults in unused scripts</label>
+  <label class="row" title="Scripts with no map, prototype or script call attaching them are usually leftovers. A computed id at run time could still use one."><input id="hide-unused" type="checkbox" checked> Hide faults in unused scripts</label>
   <label class="row"><input id="isolated" type="checkbox"> Only isolated</label>
   <h3>Nodes</h3><div id="kinds"></div>
   <h3 title="calls lines are drawn for the selected node; tick calls to draw all">Links</h3><div id="relations"></div>
   <h3>Flagged</h3><div id="findings"></div>
   <h3>Scan coverage</h3><div id="coverage"></div>
 </aside>
-<main><div id="graph"></div><div id="empty"><div class="card">
+<main><div id="graph"></div><div id="tip" hidden></div><div id="empty"><div class="card">
   <h2>Pick your game folder</h2>
   <p>Best: the folder that contains <b>fallout2.exe</b> and <b>master.dat</b>, with your mod installed in it (<b>mods/</b>). That gives quests, locations and all dialog text.</p>
   <ul>
@@ -98,6 +103,7 @@ p{margin:4px 0;overflow-wrap:anywhere}
   </ul>
   <button class="pick" id="pick2">Open project folder</button>
   <div id="progress" hidden><div id="status"></div><div id="bar"><i></i></div></div>
+  <p class="dim">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
 </div></div></main>
 <aside id="right"><div id="details"></div></aside>
 <!--SCRIPTS-->

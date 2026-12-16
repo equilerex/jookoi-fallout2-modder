@@ -181,7 +181,7 @@
 
   const resourceKey = (path) => {
     const lower = path.toLowerCase();
-    const found = /^(?:.*\/)?((?:scripts|text|maps|data)\/.*)$/.exec(lower);
+    const found = /^(?:.*\/)?((?:scripts|text|maps|data|proto)\/.*)$/.exec(lower);
     return found ? found[1] : lower;
   };
   const extension = (path) => (/\.([a-z0-9]+)$/i.exec(path) || [, ""])[1].toLowerCase();
@@ -223,7 +223,7 @@
   }
 
   function scanCompiled(script, context) {
-    const { graph, index, engine, target, messageRefs, varRefs } = context;
+    const { graph, index, engine, target, messageRefs, varRefs, runtime } = context;
     const procs = script.procs;
     const procAt = (offset) => {
       let low = 0, high = procs.length;
@@ -269,6 +269,15 @@
       }
       useApi(rows[0], where);
 
+      if (name === "create_object_sid" || name === "set_script") {
+        const groups = argumentGroups(script, index, k, name === "set_script" ? 2 : 4);
+        const id = groups && literal(script, groups[name === "set_script" ? 1 : 3]);
+        if (!id || id.int === undefined) runtime.computed++;
+        else if (id.int > 0) {
+          const line = (id.int & 0x0fffffff) - 1;
+          (runtime.ids.get(line) || runtime.ids.set(line, new Set()).get(line)).add(target.id.slice(7));
+        }
+      }
       if (name === "global_var" || name === "set_global_var") {
         const groups = argumentGroups(script, index, k, name === "global_var" ? 1 : 2);
         const number = groups && literal(script, groups[0]);
@@ -372,7 +381,7 @@
       else if (kind === "h") headers.push(resource);
     }
 
-    const messageRefs = [], varRefs = [], scripts = new Map();
+    const messageRefs = [], varRefs = [], scripts = new Map(), runtime = { ids: new Map(), computed: 0 };
     let done = 0, failed = 0;
     for (const [name, resource] of compiled) {
       if (done++ % 100 === 0) await progress("Scanning compiled scripts " + done + " / " + compiled.size);
@@ -380,7 +389,7 @@
       scripts.set(name, target);
       if (sources.has(name)) target.props.source_file = sources.get(name).path;
       try {
-        scanCompiled(parseInt2(await resource.read()), { graph, index, engine, target, messageRefs, varRefs });
+        scanCompiled(parseInt2(await resource.read()), { graph, index, engine, target, messageRefs, varRefs, runtime });
       } catch (error) {
         failed++;
         graph.finding(target, "error", "int-unparsable", error.message);
@@ -431,7 +440,9 @@
       }
     }
 
-    const story = await Story.addStory({ graph, winners, scripts, scriptLines, varRefs, progress, problems, language: options.language || "english" });
+    /* listed scripts this run did not read: their variables and calls are unknown */
+    const unscanned = scriptList ? scriptList.filter((n) => n && !compiled.has(n.toLowerCase()) && !sources.has(n.toLowerCase())).length : 0;
+    const story = await Story.addStory({ graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
 
     coverage.push(
       { domain: "quests and variables", status: story.quests ? "checked" : "none found", detail: story.quests + " quests, " + story.variables + " named variables" },
@@ -439,10 +450,12 @@
       { domain: "compiled scripts", status: compiled.size ? "checked" : "none found", detail: compiled.size + " .int, " + failed + " unparsable" },
       { domain: "source-only scripts", status: "approximate", detail: sourceOnly + " .ssl without .int: includes and name matches only" },
       { domain: "messages", status: hasBase ? "checked" : "partial", detail: hasBase ? "base archives present" : "master.dat not in folder, missing files are unchecked" },
-      { domain: "prototypes, world map encounters, map and local variables", status: "not checked", detail: "not scanned" }
+      { domain: "prototypes", status: story.protos ? "checked" : "none found", detail: story.protos + " read" },
+      { domain: "scripts assigned at run time", status: runtime.computed ? "partial" : "checked", detail: runtime.ids.size + " scripts assigned by literal id, " + runtime.computed + " calls with a computed id" },
+      { domain: "world map encounters, map and local variables", status: "not checked", detail: "not scanned" }
     );
     for (const problem of problems) coverage.push({ domain: "archive", status: "unreadable", detail: problem });
-    return { project: options.project || "project", engine, coverage, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
+    return { project: options.project || "project", engine, coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
   }
 
   const api = { scanProject, parseApiIndex, parseInt2 };

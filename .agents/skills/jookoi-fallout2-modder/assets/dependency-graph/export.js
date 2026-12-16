@@ -4,13 +4,16 @@
   const HUB = 20;
   const FOLLOW = new Set(["uses message file", "references", "missing ID", "reads", "sets", "tracked by", "registers hook", "includes", "has script", "in town"]);
 
-  const issues = (data) => data.nodes.filter((n) => n.kind === "script").flatMap((node) => node.findings
+  const isUnused = (node) => node.props.attachment === "no use found" || node.props.attachment === "not in scripts.lst";
+
+  /* faults of scripts nothing was found to use are left out unless asked for */
+  const issues = (data, all) => data.nodes.filter((n) => n.kind === "script" && (all || !isUnused(n))).flatMap((node) => node.findings
     .filter((f) => f.severity !== "not-checked")
-    .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", on_a_map: node.props.on_a_map || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
+    .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", attachment: node.props.attachment || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
     .sort((a, b) => a.severity.localeCompare(b.severity) || a.check.localeCompare(b.check) || a.script.localeCompare(b.script));
 
-  function issuesMarkdown(data) {
-    const all = issues(data);
+  function issuesMarkdown(data, everything) {
+    const all = issues(data, everything);
     const partial = data.nodes.filter((n) => n.findings.some((f) => f.severity === "not-checked")).length;
     const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + new Set(all.map((i) => i.script)).size + " scripts with issues, " + all.length + " findings.", "",
       "Static findings from reading the files. Whether the game reaches the code is not checked.", ""];
@@ -21,21 +24,32 @@
       for (const i of rows) {
         if (i.script !== script) {
           script = i.script;
-          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.on_a_map.startsWith("no") ? " (on no map, may be unused)" : ""));
+          out.push("- **" + script + "**" + (i.description ? ": " + i.description : "") + (i.attachment === "no use found" || i.attachment === "not in scripts.lst" ? " (" + i.attachment + ")" : ""));
         }
         out.push("  - " + i.severity + ": " + i.message + (i.procedure ? " (`" + i.procedure + "` " + i.offset + ")" : ""));
       }
       out.push("");
     }
+    const left = everything ? [] : data.nodes.filter((n) => n.kind === "script" && isUnused(n) && n.findings.some((f) => f.severity !== "not-checked"));
+    if (left.length) {
+      out.push("## Faults left out: nothing found that uses the script (" + left.length + ")", "", "No map, prototype or literal script call attaches these. A computed id at run time could.", "");
+      for (const n of left) out.push("- " + n.label + " (" + n.props.attachment + "): " + n.findings.filter((f) => f.severity !== "not-checked").length);
+      out.push("");
+    }
+    if (data.unused_variables && data.unused_variables.length) {
+      out.push("## Global variables nothing scanned uses (" + data.unused_variables.length + ")", "", variableCaveat(data), "", data.unused_variables.map((v) => v.name).join(", "), "");
+    }
     out.push("## Coverage", "", ...data.coverage.map((c) => "- " + c.domain + ": " + c.status + ". " + c.detail), "- partly checked nodes (values built at run time): " + partial, "");
     return out.join("\n");
   }
 
-  function issuesCsv(data) {
-    const columns = ["severity", "check", "script", "description", "on_a_map", "procedure", "offset", "message", "file"];
+  const variableCaveat = (data) => "No literal read, write or quest refers to these. The engine or a computed number still can." + (data.unscanned_scripts ? " " + data.unscanned_scripts + " listed scripts were not scanned (base game scripts off or missing), so treat this list as incomplete evidence." : "");
+
+  function issuesCsv(data, everything) {
+    const columns = ["severity", "check", "script", "description", "attachment", "procedure", "offset", "message", "file"];
     /* a leading = + - @ would run as a formula in a spreadsheet */
     const cell = (value) => '"' + String(value).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
-    return [columns.join(","), ...issues(data).map((i) => columns.map((c) => cell(i[c])).join(","))].join("\r\n") + "\r\n";
+    return [columns.join(","), ...issues(data, everything).map((i) => columns.map((c) => cell(i[c])).join(","))].join("\r\n") + "\r\n";
   }
 
   /* Indented list of everything the start node is tied to. Each node is expanded once, and things
@@ -93,10 +107,7 @@
     return copy;
   }
 
-  /* The same scan without the faults of scripts that no map uses. */
-  const withoutUnused = (data) => ({ ...data, nodes: data.nodes.map((n) => (String(n.props.on_a_map).startsWith("no") ? { ...n, findings: n.findings.filter((f) => f.severity === "not-checked") } : n)) });
-
-  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, withoutUnused };
+  const api = { issues, issuesMarkdown, issuesCsv, tree, withoutText, isUnused, variableCaveat };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Export = api;
 })(typeof globalThis === "object" ? globalThis : this);

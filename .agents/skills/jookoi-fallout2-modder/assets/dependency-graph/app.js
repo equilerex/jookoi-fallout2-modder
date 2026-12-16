@@ -42,10 +42,23 @@ const HUB = 30;
 
 /* ---------- graph ---------- */
 
-/* a fault in a script no map uses is shown only on request */
-const shelved = (node) => byId("hide-unused").checked && String(node.props.on_a_map).startsWith("no");
+/* a fault in a script nothing was found to use is shown only on request */
+const shelved = (node) => byId("hide-unused").checked && F2Export.isUnused(node);
 const statusColor = (node) => (shelved(node) ? undefined : STATUS_COLOR[node.status]);
 const nodeSize = (node) => Math.min(node.kind in BASE_SIZE ? 10 : 7, (BASE_SIZE[node.kind] || 3.5) + Math.sqrt(links.get(node.id).length) / 10) + (node.status === "error" && !shelved(node) ? 1.5 : 0);
+
+const clip = (text) => (text.length > 34 ? text.slice(0, 32) + "…" : text);
+const graphLabel = (node) => clip(node.title && node.kind === "script" ? node.label + " · " + node.title : node.label);
+
+/* two rows: the id, then what it is called */
+function showTip(id) {
+  const node = nodes.get(id), at = renderer.graphToViewport(graph.getNodeAttributes(id)), box = byId("graph").getBoundingClientRect(), tip = byId("tip");
+  tip.replaceChildren(make("b", "", node.label), make("span", "", [node.title || node.kind, node.town].filter((part, i, all) => part && all.indexOf(part) === i).join(" · ")));
+  tip.hidden = false;
+  tip.style.left = Math.max(4, Math.min(at.x + 14, box.width - tip.offsetWidth - 4)) + "px";
+  tip.style.top = Math.max(4, Math.min(at.y + 14, box.height - tip.offsetHeight - 4)) + "px";
+}
+const hideTip = () => (byId("tip").hidden = true);
 
 function load(result) {
   data = result;
@@ -58,7 +71,7 @@ function load(result) {
   if (renderer) renderer.kill();
   graph = new graphology.MultiDirectedGraph();
   for (const node of data.nodes) {
-    graph.addNode(node.id, { x: 0, y: 0, label: node.label.length > 34 ? node.label.slice(0, 32) + "…" : node.label, size: nodeSize(node), color: statusColor(node) || KINDS[node.kind], baseColor: statusColor(node) || KINDS[node.kind], hidden: false, dim: false });
+    graph.addNode(node.id, { x: 0, y: 0, label: graphLabel(node), size: nodeSize(node), color: statusColor(node) || KINDS[node.kind], baseColor: statusColor(node) || KINDS[node.kind], hidden: false, dim: false });
   }
   hiddenKinds.clear();
   hiddenRelations.clear();
@@ -78,6 +91,8 @@ function load(result) {
       nodes: [
         Sigma.DEFAULT_STYLES.nodes,
         { x: { attribute: "x" }, y: { attribute: "y" }, size: { attribute: "size" }, color: { attribute: "color" }, label: { attribute: "label" }, labelColor: "#e7edf2" },
+        /* the built-in hover box is white; #tip replaces it */
+        { backdropVisibility: "hidden" },
         { when: (a) => a.dim, then: { color: "#26333d", label: "" } },
         { when: (a) => a.forceLabel, then: { labelVisibility: "visible", depth: "topNodes" } },
         { when: (a) => a.hidden, then: { visibility: "hidden" } },
@@ -94,6 +109,11 @@ function load(result) {
   renderer.on("clickNode", ({ node }) => (pathStart ? tracePath(node) : select(node)));
   renderer.on("doubleClickNode", ({ node, event }) => { event.preventSigmaDefault(); select(node); setFocus(node, 1); });
   renderer.on("clickStage", () => select(null));
+  renderer.on("enterNode", ({ node }) => showTip(node));
+  renderer.on("leaveNode", hideTip);
+  renderer.on("downNode", hideTip);
+  renderer.getCamera().on("updated", hideTip);
+  hideTip();
 
   labels?.remove();
   labels = make("canvas");
@@ -442,16 +462,21 @@ function showFindings() {
     byCheck.get(finding.check).set(node.id, (byCheck.get(finding.check).get(node.id) || 0) + 1);
   }
   const count = (status) => scripts.filter((n) => n.status === status && !shelved(n)).length;
-  const broken = count("error"), warned = count("warning"), hidden = scripts.filter(shelved).length;
+  const broken = count("error"), warned = count("warning"), hidden = scripts.filter((n) => shelved(n) && (n.status === "error" || n.status === "warning")).length;
   const partial = scripts.filter((n) => n.findings.some((f) => f.severity === "not-checked"));
   box.replaceChildren(make("p", "dim", broken + " scripts with errors, " + warned + " with warnings. Found by reading the files; whether the game ever reaches that code is not checked." + (hidden ? " " + hidden + " unused scripts with faults are hidden." : "")));
-  const unused = (id) => String(nodes.get(id).props.on_a_map).startsWith("no");
+  const unused = (id) => F2Export.isUnused(nodes.get(id));
   for (const [check, found] of byCheck) {
     /* scripts on a map first: those are the ones a player can meet */
     const rows = [...found].sort((x, y) => unused(x[0]) - unused(y[0]) || y[1] - x[1]);
-    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · on no map" : "")), false);
+    section(box, CHECKS[check] || check, rows, ([id, count]) => nodeButton(id, "×" + count + (unused(id) ? " · " + nodes.get(id).props.attachment : "")), false);
   }
   section(box, "Partly checked, not faults", partial, (n) => nodeButton(n.id), false);
+  const spare = data.unused_variables || [];
+  if (spare.length) {
+    section(box, "Variables nothing scanned uses", spare, (v) => make("p", "dim", v.name), false);
+    box.append(make("p", "dim", F2Export.variableCaveat(data)));
+  }
 }
 
 const where = (e) => [e.procedure, e.offset !== undefined ? "@0x" + e.offset.toString(16) : "", e.value !== undefined ? "= " + e.value : "", e.placed_as].filter(Boolean).join(" ");
@@ -634,7 +659,7 @@ async function scan() {
   }
 }
 
-const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam)$|(mods_order|quests|maps|city)\.txt$/i;
+const WANTED = /\.(int|ssl|h|msg|lst|dat|map|gam|pro)$|(mods_order|quests|maps|city)\.txt$/i;
 const entry = (path, file) => ({ path, size: file.size, read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
 
 /* Folder access API (Chrome, Edge): no "upload" prompt, and the folder can be reopened later. */
@@ -734,10 +759,10 @@ async function standalone(withText) {
 }
 
 function exported(kind) {
-  let source = byId("save-text").checked ? data : F2Export.withoutText(data);
-  if (byId("hide-unused").checked && kind.startsWith("issues")) source = F2Export.withoutUnused(source);
-  if (kind === "issues.md") return F2Export.issuesMarkdown(source);
-  if (kind === "issues.csv") return F2Export.issuesCsv(source);
+  const source = byId("save-text").checked ? data : F2Export.withoutText(data);
+  const everything = !byId("hide-unused").checked;
+  if (kind === "issues.md") return F2Export.issuesMarkdown(source, everything);
+  if (kind === "issues.csv") return F2Export.issuesCsv(source, everything);
   if (kind === "graph.json") return JSON.stringify(source);
   const levels = Math.min(Number(byId("reach").value), 12);
   return F2Export.tree(source, selected, levels);
