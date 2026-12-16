@@ -279,7 +279,7 @@
         {
           "name": "arg3",
           "type": "int",
-          "values": "why the item is removed: an RMOBJ_* constant from define_extra.h, same numbers on both engines"
+          "values": "why the item is removed, usually an RMOBJ_* constant from define_extra.h. Ten events give a different number per engine"
         },
         {
           "name": "arg4",
@@ -289,7 +289,7 @@
       ],
       "returns": "none",
       "source": "fallout2-ce/src/sfall_script_hooks.cc:1025-1027; sfall/sfall/Modules/HookScripts/InventoryHs.cpp:34-58, 71-110; sfall/artifacts/scripting/hooks.yml:205-216; sfall/artifacts/scripting/headers/sfall.h:39",
-      "ce_difference": "CE never sends RMOBJ_ITEM_DESTROY_HIDDEN, RMOBJ_USE_OBJ_INTERFACE, RMOBJ_INVEN_DROP_ALL_CAPS or RMOBJ_INVEN_DROP_ALL_ITEM. Dropping everything gives RMOBJ_ITEM_REMOVED_INVEN there. CE calls the hook with -2 when one item of a stack is wielded, sfall skips that call. sfall calls the hook before the engine looks for the item, CE only once the item is found."
+      "ce_difference": "Ten arg3 values differ (sfall / CE). Weapon put in a hand slot that already holds an item: RMOBJ_REPLACE_WEAPON / RMOBJ_EQUIP_WEAPON. Steal screen opens, target's left hand item: 4668174 (no constant) / RMOBJ_LEFT_HAND_EQUIPED. Steal screen opens, target's right hand item: RMOBJ_STEAL_VIEW / RMOBJ_RIGHT_HAND_EQUIPED. Steal screen opens, target's armor: 4668238 (no constant) / RMOBJ_ARMOR_EQUIPED. Ammo dropped on a weapon in inventory: 4679069 (no constant) / hook not run. Party member changes level stage, armor taken off: 4808500 (no constant) / hook not run. Hidden items destroyed when critter dies: RMOBJ_ITEM_DESTROY_HIDDEN / RMOBJ_ITEM_DESTROYED. Everything dropped, caps: RMOBJ_INVEN_DROP_ALL_CAPS / RMOBJ_ITEM_REMOVED_INVEN. Everything dropped, other items: RMOBJ_INVEN_DROP_ALL_ITEM / RMOBJ_ITEM_REMOVED_INVEN. Item used up from interface bar: RMOBJ_USE_OBJ_INTERFACE / RMOBJ_USE_OBJ. CE calls the hook with -2 when one item of a stack is wielded, sfall skips that call. sfall calls the hook before the engine looks for the item, CE only once the item is found."
     },
     "HOOK_BARTERPRICE": {
       "number": 10,
@@ -468,7 +468,7 @@
         {
           "name": "arg1",
           "type": "int",
-          "values": "key code"
+          "values": "DIK key code"
         },
         {
           "name": "arg2",

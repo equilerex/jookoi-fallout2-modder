@@ -2,21 +2,9 @@
 
 Use the shared `dialog/<script-base>.msg` binding for dialogue IDs. CE and the original engine share the core flow, with several message lookup differences that matter for portability.
 
-## Contents
-
-- [Dialogue flow](#dialogue-flow)
-- [Message IDs and files](#message-ids-and-files)
-- [IQ and skill checks](#iq-and-skill-checks)
-- [Barter modifiers](#barter-modifiers)
-- [Portable `.msg` rules](#portable-msg-rules)
-- [Write and check a dialogue pair](#write-and-check-a-dialogue-pair)
-- [Parser behavior](#parser-behavior)
-- [Common failures](#common-failures)
-- [Validator implications](#validator-implications)
-
 ## Dialogue flow
 
-These are native opcodes in CE and the original engine. See [`../assets/api-index.tsv`](../assets/api-index.tsv) for the maintained signatures and engine status.
+These are native opcodes in CE and the original engine. Match the opcode name in the first column of `assets/api-index.tsv` for its signature and support.
 
 | Opcode | Role |
 | --- | --- |
@@ -38,7 +26,7 @@ The order in `talk_p_proc` is fixed: `start_gdialog`, `gsay_start`, call the fir
 
 A node sets one reply and adds its options. Choosing an option runs its target procedure, which sets the next reply and options. The conversation ends when the target procedure adds no option, so an empty `NodeEnd` is the normal way out.
 
-Declare target procedures before they are called. SSLC otherwise reports an undefined procedure when the compiler sees a forward call. Use identifiers for option targets. A procedure name stored only as a string can be removed by the compiler; see the [SSL language reference](ssl-language.md#procedure-removal).
+Declare target procedures before they are called. SSLC otherwise reports an undefined procedure when the compiler sees a forward call. Use identifiers for option targets. A procedure name stored only as a string can be removed by the compiler.
 
 ```ssl
 #define DIALOGUE_LIST 1
@@ -118,8 +106,8 @@ The original parser allocates 1024-byte field buffers but checks the length afte
 Run the linter on the mod's `text/` root. It recursively discovers every `.msg` under that tree, including each language and its `dialog/` and `game/` subfolders; pass the root once instead of maintaining a list of dialogue paths. To find untranslated file/ID gaps across languages, run the comparison utility on the same root:
 
 ```bash
-python scripts/msg_lint.py path/to/mod/text --report-md reports/message-lint.md
-python scripts/msg_compare.py path/to/mod/text --report-md reports/translations.md
+python "<skill dir>/scripts/msg_lint.py" path/to/mod/text --summary-only --report-md reports/message-lint.md
+python "<skill dir>/scripts/msg_compare.py" path/to/mod/text --report-md reports/translations.md > reports/translations.json
 ```
 
 ## Write and check a dialogue pair
@@ -133,13 +121,9 @@ python scripts/msg_compare.py path/to/mod/text --report-md reports/translations.
 A build-time sample follows this shape and compiles for `dual`; `msg_lint.py` reports no findings. It uses a minimal one-line `scripts.lst`; replace its list number and message text for the target mod. Compilation verifies the API and literal ID binding. It does not prove that the game enters the talk procedure or displays the selected option.
 
 ```bash
-python scripts/check_ssl.py \
-  path/to/dialogue.ssl --engine dual \
-  --msg-dir path/to/text/english/dialog \
-  --scripts-lst path/to/scripts/scripts.lst
+python "<skill dir>/scripts/check_ssl.py" path/to/dialogue.ssl --engine dual --msg-dir path/to/text/english/dialog --scripts-lst path/to/scripts/scripts.lst
 
-python scripts/msg_lint.py \
-  path/to/text/english/dialog
+python "<skill dir>/scripts/msg_lint.py" path/to/text/english/dialog
 ```
 
 If the mod supports multiple languages, run the message linter on each language directory. A successful English scan says nothing about missing translated lines. The validator can check literal IDs against one supplied message directory; it cannot prove that every installed language has the same IDs unless you scan each one. The skill workflow should then have the AI inspect report findings with their source lines, explain likely false positives, and group related issues. The AI should pass the mod's text root as the checker target; recursive discovery handles nested message files without hardcoded dialogue paths. If a malformed delimiter forced best-effort recovery, treat later findings as provisional, fix the syntax issue, and rerun the checker; the clean rerun is the final result.
@@ -174,7 +158,6 @@ These behaviors are implemented in CE `message.cc:281-317, 384-480, 484-570` and
 | Duplicate line behaves like one line | Both engines replace the earlier entry with the same ID. | Give each distinct line its own ID. |
 | Message file fails near a long line | A field reaches the 1024-byte boundary or has malformed braces. | Keep fields under the shared limit and run `msg_lint.py`. |
 
-Dialogue loading and procedure timing belong to the [script model reference](script-model.md). Script-list creation and other data-file rules belong to the [data and config reference](data-and-config.md).
 
 ## Validator implications
 

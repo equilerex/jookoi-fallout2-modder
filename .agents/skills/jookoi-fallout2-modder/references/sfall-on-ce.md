@@ -1,20 +1,10 @@
 # Using sfall extensions on CE
 
-CE implements many sfall scripting extensions, but not all of them. Check each extension your script depends on. This reference covers the differences that can change script behavior; use the [engine-choice reference](engine-choice.md) to choose targets.
-
-## Contents
-
-- [Global scripts](#global-scripts)
-- [Arrays](#arrays)
-- [sfall globals](#sfall-globals)
-- [INI access](#ini-access)
-- [Initialization](#initialization)
-- [Hooks](#hooks)
-- [Check support](#check-support)
+CE implements many sfall scripting extensions, but not all of them. Check each extension your script depends on. This reference covers the differences that can change script behavior to choose targets.
 
 ## Global scripts
 
-Global scripts have no object attached. Do not read `self_obj` unless you first set it with `set_self`. Script loading and event timing are covered in the [script model](script-model.md).
+Global scripts have no object attached. Do not read `self_obj` unless you first set it with `set_self`.
 
 Use the common mode values and a nonnegative repeat count:
 
@@ -31,7 +21,7 @@ Use the common mode values and a nonnegative repeat count:
 
 `available_global_script_types()` is not implemented on CE. Use the documented mode values `0` through `3`. CE ignores invalid mode values. sfall ignores values above `3`, but does not apply CE's same negative-value check.
 
-Set a script's mode and repeat from that script. These settings apply to the calling global script. For `start` and the timing of the first call, see the [script model](script-model.md).
+Set a script's mode and repeat from that script. These settings apply to the calling global script.
 
 ## Arrays
 
@@ -63,7 +53,7 @@ procedure start begin
 end
 ```
 
-This initializes a saved map on a new game and retrieves it on a loaded save. Keep the key stable across versions of your mod. Review the [array syntax reference](ssl-language.md) for indexing and iteration.
+This initializes a saved map on a new game and retrieves it on a loaded save. Keep the key stable across versions of your mod.
 
 Do not use temporary arrays as a cross-update cache. If code needs data next time a global script runs, keep it in a permanent or saved array.
 
@@ -106,8 +96,6 @@ Both engines cache parsed INI files, including files they did not find. `set_ini
 
 Do not use `get_ini_string` when you must distinguish a missing setting from a present empty value. Use a numeric setting or a separate presence flag instead.
 
-For engine config files and relocated CE settings, see the [engine-choice reference](engine-choice.md). The planned data and config reference will cover config-file details.
-
 ## Initialization
 
 CE does not implement `init_hook`. The CE source marks the opcode obsolete and does not register it. Do not use it in a script intended for both engines.
@@ -145,7 +133,7 @@ Register hooks in a global script, once, from `start` when `game_loaded` is true
 - CE accepts only the number of return values listed in the hook table. More than that prints an error.
 - sfall ignores return values that are not whole numbers or objects. `HOOK_DESCRIPTIONOBJ` is the exception and takes text.
 
-Hook argument and return details are in the [hook table](../assets/hooks.tsv). Check its CE differences column before relying on an argument or return value.
+Match the hook number or name in assets/hooks.tsv. Read that row's arguments, return values, and CE difference.
 
 When multiple scripts register the same hook, their execution order differs:
 
@@ -157,12 +145,14 @@ If several scripts set the same return value or change arguments, the final resu
 Two hooks with differences that are easy to miss:
 
 - `HOOK_KEYPRESS`: returning 0 blocks the key on CE. On sfall it does nothing. Set no return value when the key should pass.
-- `HOOK_REMOVEINVENOBJ`: `arg3` uses the same `RMOBJ_*` numbers on both engines, but CE never sends four of them. See the table.
+- `HOOK_REMOVEINVENOBJ`: most `RMOBJ_*` values in `arg3` mean the same on both engines, but ten events give a different number, and sfall sends four numbers that have no constant. Check the hook table row before you compare `arg3`.
 
 ## Check support
 
-Check each opcode and metarule your code calls in the [API index](../assets/api-index.tsv). Its engine column distinguishes supported, missing, and partial implementations. A function marked partial needs a behavior check for the specific use.
+One helper-macro trap: `interface_redraw_all()` and `interface_redraw_win(winType)` call CE's `intface_redraw` metarule with an argument, which stops the script. Use the supported zero-argument `intface_redraw()` form on both engines when a full redraw is needed. The API index records these wrapper macros as unsupported on CE.
 
-Use `metarule_exist("set_rest_option")` as a CE probe when a code path must distinguish CE from sfall. Prefer probing the feature you need when the engines expose a direct capability check. See [choosing an engine](engine-choice.md) for the probe pattern.
+Match the opcode or metarule name in the first column of assets/api-index.tsv. Its target column distinguishes supported, missing, and partial implementations. A function marked partial needs a behavior check for the specific use.
+
+Use `metarule_exist("set_rest_option")` as a CE probe when a code path must distinguish CE from sfall. Prefer probing the feature you need when the engines expose a direct capability check.
 
 Compile dual-target scripts with `check_ssl.py --engine dual`. This checks names and engine availability. It does not prove runtime behavior. Test scripts in each engine when they depend on hooks, global-script timing, arrays across updates, or INI settings.

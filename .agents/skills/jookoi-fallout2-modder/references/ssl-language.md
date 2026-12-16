@@ -1,6 +1,6 @@
 # SSL language
 
-SSL as the sfall build of `sslc` accepts it (banner "sfall edition 4.5.1"). Rules were checked by compiling. Run-time meaning comes from the CE interpreter source and was not run in the game. Events, variable stores and `scripts.lst` are in `references/script-model.md`. Array lifetime and array functions are in `references/sfall-on-ce.md`. Install and paths are in `references/setup-and-tools.md`.
+SSL as the sfall build of `sslc` accepts it (banner "sfall edition 4.5.1"). Rules were checked by compiling. Run-time meaning comes from the CE interpreter source and was not run in the game.
 
 SSL looks like Pascal with C expressions. Where you would guess from Pascal or C, read the traps at the end first.
 
@@ -34,7 +34,7 @@ end
 | `#include`, `#define` | Top to bottom. A macro must be defined above its first use |
 | `procedure name;` | Forward declaration. Needed for every procedure called above its definition and for mutual recursion. Self recursion needs none |
 | `variable` at file level | Script variable, starts at 0 or at a constant. Lives as long as the script instance |
-| `procedure name begin ... end` | Definition. The compiler lists procedures in order of first mention, a forward declaration counts. Name `start` first (why: `references/script-model.md`) |
+| `procedure name begin ... end` | Definition. The compiler lists procedures in order of first mention, and a forward declaration counts. Name `start` first. |
 | no `main` | The engine calls procedures by fixed name. A missing `start` is only a warning |
 
 Nothing else may stand at file level. No statements, no `;` after the final `end`.
@@ -54,7 +54,7 @@ Every statement ends with `;` except blocks (`begin ... end`). A stray `;` is an
 | foreach | `foreach (v in arr) begin ... end`. See the array section |
 | switch | `switch (expr) begin case 1: stmts case 2: stmts default: stmts end` |
 | break, continue | Only inside while, for, foreach. `continue` in a `for` runs the third part first |
-| return | `return expr;` or `return;`. A procedure that ends without `return` gives 0. `return` hands a value to the calling procedure. `scr_return(expr);` is a different thing: it hands a value to the engine, see `references/script-model.md` |
+| return | `return expr;` or `return;`. A procedure that ends without `return` gives 0. `return` hands a value to the calling procedure. `scr_return(expr);` hands a value to the engine. |
 | call | `call Name;` `call Name(Args);` `call Name in N;` (timed call, no arguments allowed: `call Name(1) in 5;` fails with "arguments not currently allowed to events"). `call` is required for a user procedure used as a statement |
 | ternary | `x := a if cond else b;` also inside arguments |
 | empty block | `begin end` |
@@ -181,7 +181,6 @@ Variables:
 - A local may reuse the name of a script variable (it hides it). A script variable may not reuse a procedure name.
 - File level initializers must be constants. `variable g := 2 + 2;` fails.
 - Arrays: `variable a[3];` only inside a procedure, size a constant. See the array section.
-- Variable stores that persist (LVAR, MVAR, GVAR, sfall globals, `export variable`) are in `references/script-model.md`.
 
 Procedures:
 
@@ -231,13 +230,13 @@ Macro traps:
 
 Project macros. `define.h` and `command.h` belong to a mod or to the original mapper kit, not to sfall. The sfall headers are `sfall.h`, `define_lite.h`, `define_extra.h`, `command_lite.h`, `dik.h` and `lib.*.h`. When a guide or script uses `Reply`, `NOption`, `mstr`, `NAME`, `GVAR_`, `LVAR_`, `PID_`, `SCRIPT_`, `Node999` or similar:
 
-1. Look the name up in `assets/macro-index.tsv`. `Reply`, `NOption`, `mstr` are in `command_lite.h` and need `#define NAME <script name constant>` before use.
+1. Match the exact macro name in the first column of `assets/macro-index.tsv`. `Reply`, `NOption`, `mstr` are in `command_lite.h` and need `#define NAME <script name constant>` before use.
 2. If it is not there, it comes from that mod's own `scripts\headers`. Add that folder with `-I`, or write the plain call (`gsay_reply(NAME, id)`) instead.
 3. Never invent a macro body. `NAME` is also the message list number, so a wrong guess breaks dialogue silently.
 
 ## Array and string syntax added by the compiler
 
-Needs sfall or CE at run time. The sugar compiles to array functions. Lifetime (`fix_array`, `save_array`) and the function list are in `references/sfall-on-ce.md`.
+Needs sfall or CE at run time. The compiler translates this syntax into array function calls. Array lifetime depends on how the array is created and whether it is fixed or saved.
 
 ```ssl
 // sample: arrays
@@ -274,123 +273,3 @@ end
 | `foreach (v in arr while cond)` | Stops early when `cond` is false |
 
 `continue` inside `foreach` is safe. The loop keeps hidden variables, which is why a script with many `foreach` loops grows. A list or map from a literal is temporary. Use `fix_array` or `save_array` to keep it, see the sfall reference.
-
-## Compiler messages
-
-Real text from `compile.exe`. `file:line:col` comes first. For `expecting ';'` the position is the token after the problem.
-
-| Message | Usual cause | Fix |
-|---|---|---|
-| `expecting ';'.` | Missing `;`. Or a stray `;` before the reported token (after `end`, double `;;`, macro ending in `;`). Or a value-returning built-in used as a statement. Or `x++` inside an expression. Or `a mod b` | Add or remove the `;`. Assign the result to a variable |
-| `Mismatched parenthesis.` | `if (a = 1)`, `&&`, `\|\|`, a missing `)` | Use `==`, `and`, `or` |
-| `Expression expected.` | `!a`, `+a`, `for (;;)`, an empty call, a trailing comma in a list, built-in with too few arguments | Fix the expression |
-| `Expected 'then'.` | `if (c) stmt` | Add `then` |
-| `Expected 'do'.` | `while (c) begin` | Add `do` |
-| `Expected begin` | `switch a + 1 begin`, `switch Proc(1) begin` | `switch (expr) begin` |
-| `Expected ':'` | `case 1, 2:` or `case 1 stmt` | One value per case |
-| `Premature EOF encountered.` | A `begin` without `end` | Count the blocks |
-| `Expecting top-level statement` | `end;` after a procedure, a statement at file level, `variable g := expr;`, a reserved word as a procedure name | Remove it |
-| `Assignment operator expected.` | `Foo(1);` for a user procedure | `call Foo(1);` |
-| `Undefined symbol X.` | Variable not declared, or a macro or header missing | Declare it, include the header |
-| `Undefined symbol X in factor` | Unknown name inside an expression. Often a missing header constant or a procedure called above its definition | Same |
-| `Unknown name identifier X.` | Unknown name at the start of a statement. Often a project macro (`Reply`) with no header | Same |
-| `Undefined procedure X.` | `call X` above a definition with no forward declaration | Add `procedure X;` at the top |
-| `Redefinition of X.` / `Redefinition of procedure X.` | Same name twice. Also a parameter named like another parameter | Rename |
-| `X already defined.` | A script variable and a procedure share a name | Rename |
-| `Wrong number of arguments to procedure X, must be from 1 to 1.` | Argument count. For defaults see the procedure table | Fix the call, or the default placement |
-| `')' expected after args list` | Too many arguments to a built-in, or a missing comma | Check the argument list |
-| `'variable' expected.` | `procedure F(a, b)` | `procedure F(variable a, variable b)` |
-| `Optional arguments must not precede required arguments.` | Default value before a required parameter | Move it last |
-| `Constant expected.` | A default value or a file level initializer that is not a constant | Use a constant |
-| `Default argument values are not allowed for a forward-declared procedure: X` | Default on both declaration and definition | Keep the one on the declaration |
-| `Division by zero!` | `/` or `%` with the constant 0 | Fix the constant |
-| `Cannot use break or continue outside of loop` | `break` in a `switch` with no loop around | Use `if` and a flag |
-| `switch statement with no cases` | `default` before the first `case` | Put `default` last |
-| `Array variable declarations not allowed here.` | `variable a[3];` at file level | Declare it inside a procedure |
-| `Initialization of array bounds with non-constant.` | `variable a[n];` | Constant size, or `create_array` |
-| `Expected variable name symbol or 'begin' block.` | A reserved word as a variable name | Rename |
-| `Error during code generation: No code for procedure X` | Forward declared and never defined. The `.int` may be left on disk anyway | Define it. Delete the `.int` |
-| `Can't open include file "x.h"` | Wrong path, `-I` missing | Check the folder and `-I<dir>` |
-| `Unknown #directive "text"` | A `#` comment under `-p` | Use `//` |
-| More than necessary N argument(s) in macro call | Comma inside `[ ]` or `{ }` in a macro argument | Extra round brackets |
-| Less than necessary N argument(s) in macro call | Too few macro arguments | Fix the call |
-| `Unterminated string literal, skipped the line` | Quote not closed or a raw line break | Close it. Use `\n` |
-| `Illegally formated character constant` | `'ab'` | Use a string |
-| `The macro is redefined` (warning) | A `#define` for a name given with `-m` or defined twice | `#ifndef` guard |
-| `Procedure X not referenced` (warning) | Nothing names the procedure. Shown only with `-O0` | See stripping |
-| `Warning, no 'start' procedure` | No `start` | Add it, or ignore for a script that needs none |
-| `Unrecognised escape character 'q'` (warning) | `"\q"` | Use `\\` for a backslash |
-
-Exit code is 1 on errors. Read the exit code, not only the text, because a failed compile can leave an old or partial `.int`.
-
-## Compile commands
-
-```
-compile.exe -q -l -p -I<headers> file.ssl -o file.int
-```
-
-Run it in the folder of the `.ssl` and give the bare file name. A path with a folder (`sub/file.ssl`) fails with `Couldn't find file file.ssl`. For the tools, versions and paths see `references/setup-and-tools.md`, and prefer `scripts/check_ssl.py`.
-
-| Flag | Meaning |
-|---|---|
-| `-q` | Do not wait for a key on error |
-| `-l` | No logo |
-| `-p` | Run the preprocessor. Needed for `#define` and `#include` |
-| `-P` | Preprocess only. Writes `name.preprocessed.ssl` beside the source. Good for seeing macro results |
-| `-I<dir>` | Add an include folder. No space |
-| `-o <path>` | Output path, after the source name |
-| `-m<name>[=<v>]` | Predefine a macro |
-| `-s` | Short-circuit for plain `and` and `or`. Do not assume it |
-| `-n` | No warnings. Do not use it |
-| `-b` | Old mode. `switch`, `for`, `foreach`, `break`, `continue`, `andAlso`, `div` stop being keywords |
-| `-O0` `-O1` `-O2` `-O3` | Optimization. No flag is `-O1`. `-O` alone is `-O2`. `-O3` is experimental |
-
-What each level removes (tested on procedures, read in `sslc` source for the rest):
-
-| Level | Removes |
-|---|---|
-| `-O0` | Nothing. Warns for unreferenced procedures |
-| `-O1` (default) | Procedures nothing reaches, and unreferenced variables. It also removes what only an already removed procedure used |
-| `-O2` | Plus constant folding, constant propagation, dead code after `return` or a constant `if`, dead stores, merged variables |
-
-A procedure survives `-O1` when its name is an engine event name (`start`, `use_p_proc`, `talk_p_proc`, and the rest of the CE list), when it is declared `export procedure X;`, when it is a timed call target (`call X in 5;`), or when a surviving procedure names it as an identifier (`call X;`, `X(1)`, `@X`, `register_hook_proc(1, X)`). It is removed when it is named only by a string, or when only a removed procedure names it. `critical` does not protect a procedure, although the sfall docs say it does. Exported variables are kept.
-
-Constant folding changes nothing visible. Do not use `-O3`. `-O0` is for rebuilding a decompiled script (see `references/review-checklist.md`).
-
-## Traps for a Pascal or C mind
-
-| You write | What happens | Write instead |
-|---|---|---|
-| `a == b` for assignment, or `a = b` in a condition | `:=` or `=` assign only as a statement. `if (a = 1)` is an error | `if (a == 1)` |
-| `end;` after an `if` or `while` block | Error `expecting ';'` at the next token | `end` with no `;` |
-| `if (c) then a := 1 else a := 2;` | Error. The plain statement needs its `;` | `... a := 1; else a := 2;` |
-| `while (c) begin` | Missing `do` | `while (c) do begin` |
-| `if (c) a := 1;` | Missing `then` | `if (c) then a := 1;` |
-| `Foo(1);` for your procedure | Error | `call Foo(1);` |
-| `obj_pid(x);` alone | Error `expecting ';'` | `r := obj_pid(x);` |
-| `dude_obj()` | Error | `dude_obj` |
-| `a && b`, `a \|\| b`, `!a`, `a <> b` | Not SSL | `and`, `or`, `not`, `!=` |
-| `a or b and c` read as C | It is `(a or b) and c` | Brackets |
-| `x < y < z`, `a == b == c` | Syntax error | Two comparisons joined by `and` |
-| `a mod b` | Not an operator | `a % b` |
-| `5 / 2` expecting 2.5 | `2`. Integer division | `5 / 2.0` |
-| `floor -1.5` expecting -2 | `-1` | Round yourself |
-| `"n=" + 2.5` | `n=2.50000` | `sprintf` |
-| `case 1, 2:` | Error | Two cases. There is no fall through either |
-| `break` in `switch` | Error, or it leaves the surrounding loop | `if` and a flag |
-| `switch F(x) begin` for your procedure | `Expected begin` | `switch (F(x)) begin` |
-| `variable` inside a block, expecting block scope | Visible in the whole procedure. Constant initializer set once | Assign explicitly where needed |
-| `variable g := F();` at file level | Error | Assign in `start` |
-| Calling a procedure above its definition | `Undefined procedure` | Forward declaration |
-| Default value on declaration and definition | Error | Declaration only |
-| `call "name"` and keeping the procedure | Stripped by default | `@name`, or name it in code |
-| `if (obj and obj_pid(obj) == 5)` | `obj_pid(0)` still runs | `andAlso` |
-| `r := a and b` as a clean boolean under `-s` | Gives the value of `b` | `andAlso` in guards only, `(a != 0) and (b != 0)` if you need 0 or 1 |
-| Octal `010`, `1e3`, `0b11`, `1_000` | Ten, error, error, error | Decimal or `0x` |
-| `# comment` with `-p` | Error | `//` |
-| `-s` assumed | Plain `and` and `or` then do not short-circuit | Decide per project |
-| A guide's `Reply(...)`, `GVAR_X` | Project macro, not in sfall | See project macros above |
-| `compile.exe sub/x.ssl` | `Couldn't find file x.ssl` | Run in the folder |
-| A failed compile | May leave a `.int` on disk | Check the exit code, delete the `.int` |
-| `\v` in a string | Tab | Do not use it |
-| Reading `null` | Not a name | `0` |

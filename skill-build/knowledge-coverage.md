@@ -20,7 +20,7 @@ Do not treat “not in the skill” as “lost.” Maintainer findings are separ
 
 | Source | Current skill destination | Status |
 |---|---|---|
-| `findings/little-known-facts.md`, language/compiler | `references/ssl-language.md`; `references/review-checklist.md` for decompiler risks | Partial. Verify every bullet individually during the coverage pass. Known items include operator precedence, `not` binding, `floor` rounding, optimizer removal, and `int2ssl` operator/short-circuit hazards. |
+| `findings/little-known-facts.md`, language/compiler | `references/ssl-language.md`; `references/ssl-compiler.md`; `references/review-checklist.md` for decompiler risks | Partial. The compiler guidance was split into `ssl-compiler.md` and the router now points there. Verify every bullet individually during the coverage pass. |
 | `findings/little-known-facts.md`, event timing | `references/script-model.md`; `references/review-checklist.md` | Partial. Verify every timing and unreachable-event claim against the final references. |
 | `findings/little-known-facts.md`, script numbers and variables | `references/script-model.md`; `references/data-and-config.md` | Partial. `scripts.lst` limits and positional GAM rules are present. Check remaining cross-index and variable-range differences. |
 | `findings/little-known-facts.md`, sfall/CE | `references/sfall-on-ce.md`; `references/engine-choice.md`; generated `assets/hooks.tsv` and `assets/api-index.tsv` | Partial. Hook differences must remain in the table or be directly routed to it. |
@@ -28,7 +28,7 @@ Do not treat “not in the skill” as “lost.” Maintainer findings are separ
 | `findings/little-known-facts.md`, data and config | `references/data-and-config.md` | Integrated and source-reviewed against current original, CE, and sfall code. No runtime test. |
 | `findings/fallout2-ce.md` | Primarily the sfall/CE, engine-choice, script-model, SSL, and review references | Partial. Per-finding map still required. |
 | `findings/fallout2-re.md` | `references/dialogue-and-msg.md` | Integrated for message buffer boundary and registered stubs. |
-| `findings/int2ssl.md` | `references/ssl-language.md`; future `references/review-checklist.md` and decompiler workflow | Partial. Operator swap and lost short-circuit semantics are covered in build notes; ensure the user-facing decompile/review path exposes them. Six non-decompilable scripts are a tool limitation, not an engine rule. |
+| `findings/int2ssl.md` | `references/ssl-language.md`; `references/review-checklist.md`; decompiler workflow in `setup-and-tools.md` | Partial. The precedence swap, lost short-circuit semantics, and six non-decompilable scripts are described as decompiler limitations. Verify each finding individually during the coverage pass. |
 | `findings/mutants-rising.md` | `references/project-mutants-rising.md`; `references/project-compat-audit.md` | Project-specific. Confirm the three serious compatibility issues and known leftovers are represented without generalizing Mutants Rising settings. |
 | `findings/unofficial-patch.md` | No general skill destination unless a reusable defect emerges | Project-specific audit. Keep RPU/UP scope at the planned review step. |
 

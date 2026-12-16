@@ -107,6 +107,8 @@ Use these rules when editing:
 
 The parser scans for the requested 16-character section prefix. For each following row, it skips only a line whose first character is newline and a `//` comment at column 0. It strips text at `;`, then reads a decimal integer after the first `=`. A row without `=` still counts and initializes to zero. `:=` examples work only because the parser finds the `=` after the colon.
 
+The original `VAULT13.GAM` has a misleading comment run: two entries are both commented as 101, and comments for entries 102–129 are one lower than their actual positions. The engine uses row position, not these numeric comments. When checking a base-game GVAR number, count the rows and verify the corresponding definition rather than trusting that comment.
+
 Game globals load from `vault13.gam`. Map globals load from the map's `.gam` when the map is clean. A saved map restores its serialized state instead. If a map variable seems to reset or shift, check whether the player is loading a saved map or a clean map before changing script logic.
 
 **Section failure is easy to miss.** In both checked implementations, opening a `.gam` clears the current variable list before scanning for its requested section. If the file opens but the section is absent or misspelled, the loader reads no rows. A file-open failure returns before that clearing step. Check the exact section name and path when a clean map unexpectedly has no map variables.

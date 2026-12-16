@@ -1,10 +1,10 @@
 # Prepare a Fallout 2 modding workspace
 
-Use this guide once to prepare a legal game copy, a safe development workspace, and only the tools needed for the work. It covers Fallout 2 on Windows first, with notes for Community Edition on other platforms. It does not configure this skill's compiler and validation scripts; see [`setup-and-tools.md`](setup-and-tools.md) for those.
+Use this guide once to prepare a legal game copy, a safe development workspace, and only the tools needed for the work. It covers Fallout 2 on Windows first, with notes for Community Edition on other platforms.
 
 ## 1. Get a legal copy of Fallout 2
 
-You need to own Fallout 2. Current official options listed by Community Edition include [GOG](https://www.gog.com/en/game/fallout_2), [Steam](https://store.steampowered.com/app/38410/Fallout_2_A_Post_Nuclear_Role_Playing_Game/), and [Epic Games](https://store.epicgames.com/en-US/p/fallout-2). Availability and store packaging can change. Use the store account or installer for a copy you own.
+You need to own Fallout 2. Current official options listed by Community Edition include GOG, Steam, and Epic Games. Availability and store packaging can change. Use the store account or installer for a copy you own.
 
 Install the game and launch it once. Find the folder containing `fallout2.exe`. A typical Windows installation also contains files such as `master.dat`, `critter.dat`, `patch000.dat`, a `data/` directory, and `fallout2.cfg`. Exact contents, capitalization, and folder layout depend on the release. Preserve the layout from your installation and follow the selected engine's instructions if its configuration points to differently named files.
 
@@ -31,17 +31,17 @@ Keep licensed game data and installed runtime files out of public repositories u
 
 ## 3. Choose and install a test engine
 
-Use the engine your players target. sfall and Community Edition are both valid choices. Their scripting and configuration support overlap but are not identical; dual support needs checks and testing on both. Read [`engine-choice.md`](engine-choice.md) before choosing a target or combining them.
+Use the engine your players target. sfall and Community Edition are both valid choices. Their scripting and configuration support overlap but are not identical; dual support needs checks and testing on both.
 
 ### Classic Fallout 2 with sfall
 
-On Windows, download a release from the [official sfall file archive](https://sourceforge.net/projects/sfall/files/). The upstream installation guide says to extract `ddraw.dll`, `ddraw.ini`, `sfall.dat`, and the `mods/` folder beside `fallout2.exe`.
+On Windows, download a release from the official sfall file archive. The upstream installation guide says to extract `ddraw.dll`, `ddraw.ini`, `sfall.dat`, and the `mods/` folder beside `fallout2.exe`.
 
 Install sfall in a disposable copy, not the clean base. If the copy already contains an extender or mod-provided configuration, do not overwrite its `ddraw.ini` with the generic file. Upstream warns this can break the existing setup. Keep the supplied file or merge settings deliberately. Test that the expected runtime starts before layering your mod onto it.
 
 ### Community Edition
 
-Download a release from [Fallout 2 Community Edition](https://github.com/alexbatalov/fallout2-ce/releases). On Windows, its upstream README describes `fallout2-ce.exe` as a drop-in replacement for `fallout2.exe`. Keep it in its own test copy so you can select the intended executable and configuration explicitly.
+Download a release from Fallout 2 Community Edition. On Windows, its upstream README describes `fallout2-ce.exe` as a drop-in replacement for `fallout2.exe`. Keep it in its own test copy so you can select the intended executable and configuration explicitly.
 
 Community Edition also has native releases for other platforms. Its README says these use an owned Windows installation as the source of game assets on Linux and macOS. Follow the current platform-specific release instructions. Do not assume a Windows-only extender such as sfall can be installed the same way on those platforms.
 
@@ -55,8 +55,8 @@ Many original resources are stored in DAT archives. If a task needs to inspect o
 
 Common options include:
 
-- [DAT Explorer II](https://github.com/rotators/fallout-tools/tree/master/DatExplorer-II) for GUI browsing, searching, extraction, and packing.
-- [dat-unpacker](https://github.com/falltergeist/dat-unpacker) for command-line extraction of DAT1 and DAT2 archives.
+- DAT Explorer II for GUI browsing, searching, extraction, and packing.
+- dat-unpacker for command-line extraction of DAT1 and DAT2 archives.
 
 Use the tool's own instructions for its format options. Extraction does not grant permission to redistribute copyrighted game resources. Do not unpack the whole game preemptively if the current change needs only a script or text file.
 
@@ -64,7 +64,7 @@ Use the tool's own instructions for its format options. Extraction does not gran
 
 You do not need to assemble a full traditional modding toolkit before asking for help. The skill can inspect project files, draft and edit source, and use its bundled checks where available. Start with the requested change. Add software only when the task or the mod's own build process requires it.
 
-The current bundled checks cover SSL compilation and selected static checks, decompilation, `.msg` linting, and translation comparison. Their scope and setup are in [`setup-and-tools.md`](setup-and-tools.md). They do not yet cover every cross-file domain needed for a complete full-mod review. The skill can still review connected files and explain what its checks do not establish.
+The current bundled checks cover SSL compilation and selected static checks, decompilation, `.msg` linting, and translation comparison. They do not yet cover every cross-file domain needed for a complete full-mod review. The skill can still review connected files and explain what its checks do not establish.
 
 Some tasks need external programs or project assets:
 
@@ -72,11 +72,11 @@ Some tasks need external programs or project assets:
 |---|---|
 | SSLC compiler | You need to compile SSL source or run the skill's SSL checks. Configure the version, headers, and flags expected by the target project. |
 | `int2ssl` | You need to inspect compiled `.int` files and no source is available. Decompiled output is approximate. |
-| DAT browser/extractor such as [DAT Explorer II](https://github.com/rotators/fallout-tools/tree/master/DatExplorer-II) or [dat-unpacker](https://github.com/falltergeist/dat-unpacker) | A needed asset is inside an archive and is not already available as a loose project file. |
+| DAT browser/extractor such as DAT Explorer II or dat-unpacker | A needed asset is inside an archive and is not already available as a loose project file. |
 | Prototype editor, map editor, or graphics/audio tool | The requested change directly edits that format and the skill cannot safely handle the binary format by itself. |
-| Optional code editor integration such as [sfall Script Editor](https://github.com/phobos2077/sfall_script_editor) or [BGforge MLS](https://github.com/BGforgeNet/BGforge-MLS) | You prefer local editing assistance. These are conveniences, not prerequisites for asking the skill to write or review code. |
+| Optional code editor integration such as sfall Script Editor or BGforge MLS | You prefer local editing assistance. These are conveniences, not prerequisites for asking the skill to write or review code. |
 
-Use the tool's current upstream instructions and check its license before installing or redistributing it. The [Fallout 1 & 2 tools directory](https://github.com/fallout2-docs/fallout2-docs/blob/master/content/pages/tools.md) is a starting point for specialized formats, not a required shopping list.
+Use the tool's current upstream instructions and check its license before installing or redistributing it. The Fallout 1 & 2 tools directory is a starting point for specialized formats, not a required shopping list.
 
 ## 6. Keep the development loop safe
 
@@ -90,8 +90,8 @@ The planned full-mod workflow will combine relevant deterministic checks with AI
 
 ## Sources and limits
 
-- The [Community Edition README](https://github.com/alexbatalov/fallout2-ce) lists owned-game storefronts, installation approaches by platform, and core data file/configuration considerations. Follow its current release instructions for platform details.
-- The [sfall README](https://github.com/sfall-team/sfall/blob/master/README.md) lists its Windows installation files and warns about replacing a mod's customized `ddraw.ini`.
-- Tool descriptions and links are drawn from the [Fallout 1 & 2 tools directory](https://github.com/fallout2-docs/fallout2-docs/blob/master/content/pages/tools.md). That directory notes that its tool coverage is not exhaustive and does not hands-on test every executable.
+- The Community Edition README lists owned-game storefronts, installation approaches by platform, and core data file/configuration considerations. Follow its current release instructions for platform details.
+- The sfall README lists its Windows installation files and warns about replacing a mod's customized `ddraw.ini`.
+- Tool descriptions and links are drawn from the Fallout 1 & 2 tools directory. That directory notes that its tool coverage is not exhaustive and does not hands-on test every executable.
 
 This guide prepares a workspace. It does not claim that every mod supports every engine or that every binary asset can be safely edited by the skill. Recheck current upstream instructions when installing a release or working with a specific project.

@@ -40,9 +40,26 @@ Level: `source`. `create_p_proc`, `combat_is_starting_p_proc` and `combat_is_ove
 
 Level: `source`. `sfall_ini.cc`, `parse_ini_triplet` and its callers. The length check allows a file name of 63 characters and a section name of 32, but the buffers are exactly 63 and 32 bytes, so the closing zero lands one byte behind them. Scripts reach this through `get_ini_setting`, `get_ini_string` and `set_ini_setting`. **Fix:** make both buffers one byte larger.
 
-### 7. `HOOK_REMOVEINVENOBJ` does not send four of the sfall reasons
+### 7. `HOOK_REMOVEINVENOBJ` arg3 differs for ten events, and sfall sends four numbers with no constant
 
-Level: `source`. `sfall_script_hooks.h`, `RemoveInventoryObjectHookReason`. `RMOBJ_ITEM_DESTROY_HIDDEN`, `RMOBJ_USE_OBJ_INTERFACE`, `RMOBJ_INVEN_DROP_ALL_CAPS` and `RMOBJ_INVEN_DROP_ALL_ITEM` are missing. `itemDropAll` (`item.cc`) sends the general `ItemRemovedInventory` instead. CE also calls the hook with -2 when one item of a stack is wielded (`inventory.cc:4055`), where sfall skips the hook.
+Level: `source`. sfall passes the return address of the game's call to `item_remove_mult_` (0x477490). The 29 `RMOBJ_*` constants in sfall's `define_extra.h` are such addresses. CE's `RemoveInventoryObjectHookReason` enum (`sfall_script_hooks.h:303-331`) uses the same numbers. `fallout2.exe` has 35 such calls. For 25 of them both engines give the same number, including all three AI drug calls. For the other ten they differ:
+
+| Event | sfall arg3 | CE arg3 |
+|---|---|---|
+| weapon put in a hand slot that already holds an item | `RMOBJ_REPLACE_WEAPON` (4658526) | `RMOBJ_EQUIP_WEAPON` |
+| steal screen opens, target's left hand item | 4668174, no constant | `RMOBJ_LEFT_HAND_EQUIPED` |
+| steal screen opens, target's right hand item | `RMOBJ_STEAL_VIEW` (4668206) | `RMOBJ_RIGHT_HAND_EQUIPED` |
+| steal screen opens, target's armor | 4668238, no constant | `RMOBJ_ARMOR_EQUIPED` |
+| ammo dropped on a weapon in the inventory | 4679069, no constant | hook does not run |
+| party member changes level stage, armor taken off | 4808500, no constant | hook does not run |
+| hidden items destroyed when a critter dies | `RMOBJ_ITEM_DESTROY_HIDDEN` | `RMOBJ_ITEM_DESTROYED` |
+| everything dropped, caps | `RMOBJ_INVEN_DROP_ALL_CAPS` | `RMOBJ_ITEM_REMOVED_INVEN` |
+| everything dropped, other items | `RMOBJ_INVEN_DROP_ALL_ITEM` | `RMOBJ_ITEM_REMOVED_INVEN` |
+| item used up from the interface bar | `RMOBJ_USE_OBJ_INTERFACE` | `RMOBJ_USE_OBJ` |
+
+CE never sends six of the sfall constants: `RMOBJ_REPLACE_WEAPON`, `RMOBJ_STEAL_VIEW`, `RMOBJ_ITEM_DESTROY_HIDDEN`, `RMOBJ_INVEN_DROP_ALL_CAPS`, `RMOBJ_INVEN_DROP_ALL_ITEM` and `RMOBJ_USE_OBJ_INTERFACE`. The first two exist in CE's enum (`StealView`, `ReplaceWeapon`) but nothing uses them. The other four are not in the enum. sfall's docs say `arg3` is an `RMOBJ_*` constant. That is incomplete, because the four numbers with no constant above have none.
+
+Also, CE calls the hook with -2 when one item of a stack is wielded (`inventory.cc:4055`), where sfall skips the call. sfall calls the hook before the engine looks for the item, CE only once the item is found.
 
 ## Known and documented, listed so nobody reports it
 

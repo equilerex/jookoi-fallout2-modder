@@ -1,6 +1,6 @@
 # Authoring spec for the skill references
 
-Give this to every drafter. The reader is an LLM agent that helps a person mod Fallout 2. The person plays the game and does not know SSL. The agent loads one or two references per question and has the checking tools in `scripts/`.
+Give this to every drafter. The reader is an LLM agent that helps a person mod Fallout 2. A clear request should start with the one reference or section that answers it. Add a read when it answers a distinct question.
 
 After reading a file, the agent must be able to pick the right mechanism, write or change the script, text or data file, and know what differs between sfall and CE.
 
@@ -35,11 +35,11 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 
 ## Form
 
-- 12K to 28K characters. Start with one line of scope. Tables and short rules. No history, no tutorials, no summary at the end.
+- Start with one line of scope. Put the decision, command, or first check at the top of each section. Use compact tables, short rules, and only the detail needed to act.
 - Order: model (how it works), mechanism tables, small patterns, traps (symptom, cause, fix), not possible with the nearest workaround. Drop what is empty.
 - Use the terms in `skill-build/glossary.md`. The shipped files must not link to `skill-build/` or `_research/`.
-- Keep references flat under `references/`. `SKILL.md` will be the router and link directly to each reference with a clear "read when" condition. Do not make a reference depend on another reference being loaded. Avoid reference-to-reference chains; repeat only the minimum context needed to make a reference usable by itself, and let the root router load multiple references for cross-domain tasks.
-- Link scripts as `scripts/<name>.py` and state when to run them and what their result means. Keep mechanistic checks in tools; use the model for ambiguity, risk triage, and contextual review.
+- Keep references flat under `references/` and link to each one directly from `SKILL.md` with a clear read condition. Use heading ranges for independent questions within a topic, and split a file when its sections have distinct reasons to load. Resolve resource paths from the skill root. Use only in-package resources for runtime guidance.
+- Name scripts as `scripts/<name>.py` and invoke them by absolute installed path from the user's workspace. State when to run them and how to interpret the result. For bulk runs, start with summary counts and read relevant findings from the report. Keep mechanical checks in tools and use the model for ambiguity and contextual review.
 - Organize around user goals and affected artifacts, not a catalog of extracted source files. A task may cross script, message, prototype, map, and config domains. State dependencies and engine boundaries where the user must make a decision.
 - Plain English, short sentences. No em dashes and no semicolons in prose. Backticks for names, paths and commands.
 - Distill. No pasted paragraphs and no code from CE, sfall, RPU or UP.
@@ -48,7 +48,8 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 
 | File | Owns |
 |---|---|
-| `ssl-language` | syntax, types, operators, preprocessor, compiler flags and what the optimizer removes |
+| `ssl-language` | syntax, types, operators, preprocessor, and array and string syntax |
+| `ssl-compiler` | compiler diagnostics, flags, and optimizer behavior |
 | `script-model` | script types, event procedures and when they run, context objects, variable kinds, `scripts.lst`, linking scripts to objects, global script loading |
 | `dialogue-and-msg` | dialogue functions and flow, skill and IQ checks, barter calls, `.msg` format and lookup |
 | `sfall-on-ce` | global script settings, hooks with arguments and returns, arrays, metarules, ini access, engine differences per area |
@@ -57,14 +58,14 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 | `environment-setup` | one-time licensed game setup, required game files, engine install, modding-workspace layout, task-specific tools |
 | `setup-and-tools` | bundled validators, compiler/decompiler configuration, commands, inputs, reports, limits |
 | `review-checklist` | how to review source and decompiled code, bug patterns, what the tools cannot see |
-| `recipes` | complete small features from request to files |
+| `recipes` | short cross-file workflows, with one selectable section per supported task |
 
 ## Skill information architecture
 
 - `SKILL.md` stays a short, harness-portable entry point: trigger, task routing, required workflow, validation/approval boundary, and high-risk gotchas. It should not absorb reference catalogs.
 - Keep references one level below the skill root. Each is directly loadable from `SKILL.md`, self-contained for its assigned domain, and scoped to one or two likely user tasks. No nested reference folders or reference-to-reference dependency chains.
 - Load only the references needed for the task. For combined tasks, the router names each needed reference; shared facts have one clear owner.
-- Keep examples and stable catalogs in `assets/` or `skill-build/` data where a checker or table can consume them. Keep procedures in `scripts/`. Do not duplicate generated indexes or hardcode their contents into prose.
+- Keep reusable runtime assets in `assets/` and maintainer fixtures in `skill-build/`. Keep mechanical procedures in `scripts/`. Use exact name or ID lookups for generated tables and read only matching rows and their header.
 - Preserve enough source, limits, and engine distinctions to support decisions and future static validation. Remove repetition and generic explanation, not evidence that changes what the agent should do.
 - A domain validator should report deterministic facts with paths, line/record context, and severity. The AI review then classifies uncertainty, connects related findings, explains consequences, and requires a rerun after fixes. Never present heuristic recovery as a clean validation pass.
 - Before handoff, reconcile `findings/` and durable `_research/` conclusions against [`skill-build/knowledge-coverage.md`](knowledge-coverage.md). Promote reusable modder guidance into its owning reference or validator. Keep project-specific defects in the project reference and findings records. Leave raw extracts and bulk outputs in research storage unless a minimal fixture is needed.

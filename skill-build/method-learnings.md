@@ -48,7 +48,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 34 | When the product direction changes, reconcile the root skill, authoring contract, build plan, and backlog item together | The owner removed the standalone-checker requirement and moved comprehensive validation into the skill's AI-assisted workflow; the old backlog and several docs still described a separate executable | convert-docs: scope/change tracking | open |
 | 35 | Compile the samples as they are printed in the document, not only the sample files next to it | The sample file was right, its copy in `engine-choice.md` did not compile. `tools/check_doc_samples.py` now tests the printed text | convert-docs: verify phase | open |
 | 36 | A sample that compiles can still do nothing. Compare its shape with real, working code | The dialogue sample had no `gsay_end`, so no conversation would appear. All 368 dialogue scripts of the mod have it | convert-docs: verify phase | open |
-| 37 | When code and documentation seem to disagree, compare the actual values before writing "the docs are wrong" | An address in the code and a constant in the docs were the same number. The false claim had reached six files | convert-docs: verify rules | open |
+| 37 | Rule: check every call path before confirming or removing a finding. Do not settle a code-versus-docs conflict from one comparison | Code and docs looked contradictory. The first claim (nothing matches) and the first correction (everything matches) were both wrong. Only a list of all 35 call paths settled it: 25 match, 10 differ | convert-docs: verify rules | open |
 
 ## Tools that could move into the method
 

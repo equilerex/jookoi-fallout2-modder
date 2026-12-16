@@ -8,7 +8,7 @@ How scripts are attached to the game, which part runs when, and what each variab
 - `scripts\scripts.lst` is the numbered list of scripts. A script only exists for the game when it has a line there. The line number is the **script id**.
 - Something must point at that id: an object `.pro`, a placed object in a `.map`, the map header, a spatial script record, or a function call such as `set_script`. A script that nothing points at never runs. The exception is the global script (`gl*.int`), which the engine finds by file name.
 - The engine runs a script only by calling **event procedures** by fixed name (`use_p_proc`, `talk_p_proc` and so on). Your own helper procedures run only when an event procedure calls them.
-- `text\<language>\dialog\<script name>.msg` is the message file of a script. The `message_str(list, id)` list number is the script id, so renaming or moving a script line breaks its messages. See `references/dialogue-and-msg.md`.
+- `text\<language>\dialog\<script name>.msg` is the message file of a script. The `message_str(list, id)` list number is the script id, so renaming or moving a script line breaks its messages.
 - Four variable stores: LVAR (per script instance), MVAR (per map), GVAR (whole game), sfall global (whole game, no `.gam` edit).
 - Who calls what: the player or the engine causes an event, the engine finds the script on the object involved, sets `self_obj`, `source_obj`, `target_obj`, `fixed_param`, and calls the procedure. The script reacts, and may call `script_overrides` to say "I handled it, skip the default".
 
@@ -198,7 +198,7 @@ If a tool shows `0x...14` for a script on line 21, that is correct. Subtract 1 w
 - `rm_timer_event(obj)` removes all queued events of that object, not one by value.
 - Timers are saved with the game. Changing a timer value in an update means old saves fire the old value, so keep a branch for it.
 - Timers also fire during combat, where game time jumps 5 seconds per round. Test `combat_is_initialized` if the event must not happen in a fight.
-- Global scripts use `add_g_timer_event` and `remove_timer_event` (metarules, see `references/sfall-on-ce.md`), not `add_timer_event`, because they have no object.
+- Global scripts have no object. Use the `add_g_timer_event` and `remove_timer_event` metarules.
 
 ## Global scripts
 
@@ -214,11 +214,9 @@ Loading:
 Running:
 
 - `start` runs once at creation. After that it runs again every `repeat` frames, only if `set_global_script_repeat(frames)` was called (0 disables, 1 is every frame). Call it in the first run of `start`. A repeating `start` is the loop, so guard setup with `game_loaded()` or a flag.
-- Type (`set_global_script_type`) picks the loops it runs in. 0 local map, 1 player input, 2 world map, 3 both map loops. Mode 0 and 3 also run during combat. Default is 0. Details in `references/sfall-on-ce.md`.
+- Type (`set_global_script_type`) picks the loops it runs in. 0 local map, 1 player input, 2 world map, 3 both map loops. Mode 0 and 3 also run during combat. Default is 0.
 - Map events `map_enter_p_proc`, `map_exit_p_proc`, `map_update_p_proc` reach global scripts of type 0 and 3 first, before the map and object scripts.
 - A missing procedure in a global script does nothing. The fallback to `start` is for object scripts only.
-
-Hook procedures registered from a global script are in `references/sfall-on-ce.md`.
 
 ## Traps
 
@@ -236,7 +234,7 @@ Check in this order. The list is ordered by how often it is the cause.
 | the event procedure runs but not the one you wrote | the event name is `create_p_proc`, `combat_is_starting_p_proc` or `combat_is_over_p_proc`, which are never called | use a map event or a hook |
 | it runs, the default action still happens | `script_overrides` is missing, or it is called in a path that did not run | call it first in the procedure |
 | it runs on every event, unexpected code runs | the event procedure is missing and `start` ran in its place | define the event procedure, keep `start` empty |
-| a talking critter does not answer | `talk_p_proc` missing or `start_gdialog` call wrong. `source_obj` is none there | see `references/dialogue-and-msg.md`, use `dude_obj` |
+| a talking critter does not answer | `talk_p_proc` missing or `start_gdialog` call wrong. `source_obj` is none there | Verify the procedure and the dialogue call. Use `dude_obj` |
 | map event never fires | the script is on an object that is not on the map yet, or the map script is not set in the header | set the header script, `map_enter_p_proc` is called on the map script once at load |
 | spatial script never fires | the tile is under 10, the object that walks is hidden or flat, or movement was a straight-line move | test with a normal walk. Check radius and elevation |
 | spatial script fires for the wrong critter | any walker fires it | test `source_obj` |

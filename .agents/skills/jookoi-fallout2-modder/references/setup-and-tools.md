@@ -42,27 +42,37 @@ All keys are optional. Keep this file local and untracked. Do not copy someone e
 Run the discovery check first:
 
 ```text
-python scripts/f2_info.py
+python "<skill dir>/scripts/f2_info.py"
 ```
 
 It prints JSON to stdout and diagnostics to stderr. It reports discovered tool versions, engine files in configured game/mod folders, header files, API and macro index status, and whether `gcc` is available. `gcc` is only relevant when reproducing a project's own build that preprocesses through it. Exit status 0 means the compiler, headers, and API index are usable; 1 means a required item is missing; 2 means the command is invalid. The output may mention optional inputs that a particular task does not need.
 
 If discovery fails, read the `findings` and `paths` fields. Supply the missing path with an option, environment variable, or local config. Do not treat an optional game or mod directory as required for message-only checks.
 
+## Scan for missing CE APIs
+
+If the user has a Community Edition test installation configured for the mod, CE has a built-in `--scan-unimplemented` diagnostic. Run it from a disposable CE test copy:
+
+```text
+fallout2-ce.exe --scan-unimplemented > scan.txt
+```
+
+Let the game reach its main menu, then close it so the scan output is complete. Review every reported script and API against the mod's active files. The scan can include files in archives that CE does not load, such as `sfall.dat`, so a match is not automatically an active incompatibility. It also does not identify APIs that are only partly implemented. Treat it as one signal, not a complete compatibility audit.
+
 ## Compile and check a script
 
 Select the intended engine before checking code whose APIs differ. `check_ssl.py` supports `ce`, `sfall`, and `dual`:
 
 ```text
-python scripts/check_ssl.py path/to/script.ssl --engine ce
-python scripts/check_ssl.py path/to/script.ssl --engine sfall
-python scripts/check_ssl.py path/to/script.ssl --engine dual
+python "<skill dir>/scripts/check_ssl.py" path/to/script.ssl --engine ce
+python "<skill dir>/scripts/check_ssl.py" path/to/script.ssl --engine sfall
+python "<skill dir>/scripts/check_ssl.py" path/to/script.ssl --engine dual
 ```
 
 For realistic results, also provide the mod's `scripts.lst` and dialogue directory when the script uses them:
 
 ```text
-python scripts/check_ssl.py path/to/script.ssl --engine dual --scripts-lst path/to/scripts/scripts.lst --msg-dir path/to/text/english/dialog
+python "<skill dir>/scripts/check_ssl.py" path/to/script.ssl --engine dual --scripts-lst path/to/scripts/scripts.lst --msg-dir path/to/text/english/dialog
 ```
 
 The checker invokes the compiler, scans resulting bytecode against the checked-in API index, checks entry-procedure spelling and procedure stripping, and looks for selected boolean-operator hazards. When given `--scripts-lst`, it checks script-name length and whether the script is listed. When given `--msg-dir`, it checks literal message references. Those checks cannot validate computed names or IDs.
@@ -72,7 +82,7 @@ A successful compile is not a full static proof. API names and opcodes are check
 To compare decompiled source with its original bytecode:
 
 ```text
-python scripts/check_ssl.py recovered.ssl --original original.int --engine ce
+python "<skill dir>/scripts/check_ssl.py" recovered.ssl --original original.int --engine ce
 ```
 
 Use `--fix-out FILE` only when the checker can verify its proposed restoration of `andAlso` and `orElse`. Review the output and rerun after editing. A different or equivalent verdict is not a claim that the source is the original source; INT does not retain comments, macros, or include structure.
@@ -84,8 +94,8 @@ The checker prints JSON on stdout and diagnostics on stderr. Exit 0 means no err
 Use `decompile.py` on one `.int` file or a directory. Directory input is searched recursively:
 
 ```text
-python scripts/decompile.py path/to/script.int -o review/script
-python scripts/decompile.py path/to/scripts -o review/scripts --jobs 4
+python "<skill dir>/scripts/decompile.py" path/to/script.int -o review/script
+python "<skill dir>/scripts/decompile.py" path/to/scripts -o review/scripts --jobs 4
 ```
 
 By default, the tool runs `int2ssl`, recompiles each result to classify boolean short-circuit flags, scans the original bytecode against the API index, and writes a `.names.json` sidecar with possible identifiers drawn from the mod's own files. Pass `--mod-dir` or configure it when you want these local name hints. Treat candidates as hints, not confirmed symbols.
@@ -99,8 +109,8 @@ The decompiler can fail on valid scripts. In the Mutants Rising test set, six sc
 Lint one `.msg` file or a whole directory tree:
 
 ```text
-python scripts/msg_lint.py path/to/text/english
-python scripts/msg_lint.py path/to/text/english --report-md reports/messages.md
+python "<skill dir>/scripts/msg_lint.py" path/to/text/english
+python "<skill dir>/scripts/msg_lint.py" path/to/text/english --summary-only --report-md reports/messages.md
 ```
 
 The scanner reads source bytes and does not modify message files. It checks duplicate IDs, malformed fields/braces, stray closing braces, non-decimal IDs, and fields at or above the engine's 1024-byte boundary. Non-ASCII bytes are informational. Directory input searches recursively for `.msg` files, case-insensitively. A Markdown report includes findings with nearby source lines.
@@ -110,8 +120,8 @@ The scanner attempts recovery after delimiter damage so later records can still 
 Compare translations by pointing at the `text/` root:
 
 ```text
-python scripts/msg_compare.py path/to/text --reference english
-python scripts/msg_compare.py path/to/text --reference english --locale german --report-md reports/translations.md
+python "<skill dir>/scripts/msg_compare.py" path/to/text --reference english
+python "<skill dir>/scripts/msg_compare.py" path/to/text --reference english --locale german --report-md reports/translations.md > reports/translations.json
 ```
 
 Every selected locale must have the reference language's `.msg` files and IDs. Extra locale files and IDs are allowed. Missing translations are warnings because CE may fall back to English, while the original engine does not. This checks IDs and files, not translation quality or whether dialogue logic selects the right line.
@@ -122,8 +132,8 @@ Both message tools print JSON on stdout and diagnostics on stderr. Exit 0 means 
 
 The compiler and decompiler binaries are configured separately; a source checkout alone does not mean a runnable binary is available. The runtime skill scripts accept paths to built executables and can also auto-detect common locations.
 
-- SSLC source and release page: [sfall-team/sslc](https://github.com/sfall-team/sslc) and [its releases](https://github.com/sfall-team/sslc/releases). Its command is `compile.exe`. The README lists `-I` for include folders, `-s` for short-circuit `and`/`or`, and optimization levels. The skill checker chooses flags for its checks; do not copy a project build command without preserving the project's defines, headers, preprocessing and compiler flags.
-- INT decompiler source: [JanSimek/int2ssl](https://github.com/JanSimek/int2ssl). The checked-out README documents a CMake build. Check whether the source repository provides a compatible binary before building. Verify the source/build version used before comparing results; the decompiler does not reconstruct the original source exactly.
+- SSLC source and release page: sfall-team/sslc and its releases. Its command is `compile.exe`. The README lists `-I` for include folders, `-s` for short-circuit `and`/`or`, and optimization levels. The skill checker chooses flags for its checks; do not copy a project build command without preserving the project's defines, headers, preprocessing and compiler flags.
+- INT decompiler source: JanSimek/int2ssl. The upstream tool uses CMake. Check whether the source repository provides a compatible binary before building. Verify the source/build version used before comparing results; the decompiler does not reconstruct the original source exactly.
 
 The current SSLC CMake configuration is platform-specific: its non-Emscripten build requests 32-bit compilation. Do not assume a generic 64-bit CMake build works on every platform. On Windows, use the project's supported build files or a suitable 32-bit compiler setup. If you only need to run the skill validators, an existing compatible `compile.exe` is sufficient; building from source is optional.
 
@@ -139,7 +149,7 @@ The checker's compiler invocation includes quiet/logo/preprocess flags and the c
 | `msg_lint.py` | Find structural `.msg` risks across one file or a directory | Correct dialogue flow or runtime message lookup |
 | `msg_compare.py` | Compare message IDs/files across language folders | Translation quality or missing runtime-generated text |
 
-The current scripts do not cover cross-file prototype, map, GAM, AI, party, quest, or world-map consistency. Comprehensive full-mod validation is future work for the skill and may combine these domain checks with AI review. It is not available as a complete workflow yet. Build tools in `skill-build/tools/` are maintainer utilities, not runtime skill commands. Do not tell a user to run them as installed validators unless they are added to the runtime scripts, documented, and verified.
+The current scripts do not cover cross-file prototype, map, GAM, AI, party, quest, or world-map consistency. Comprehensive full-mod validation is future work for the skill and may combine these domain checks with AI review. It is not available as a complete workflow yet.
 
 ## After any fix
 

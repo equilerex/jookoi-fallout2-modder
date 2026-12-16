@@ -13,7 +13,7 @@ Write for the engine your players use, or support both when the benefits justify
 
 CE is the newer native reimplementation of the old engine, not a newer sfall release. Their version numbers describe different projects and cannot be compared directly. CE reports an sfall compatibility version for scripts. That value does not identify CE reliably.
 
-CE's README describes compatibility as broad, but not total. Check each extension your mod needs in the [API index](../assets/api-index.tsv) and the [hook table](../assets/hooks.tsv). The [sfall-on-CE reference](sfall-on-ce.md) explains behavioral differences that the support status alone cannot show, including global-script timing, arrays, INI reads, initialization, and hook order. The CE project's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) is useful for orientation. Verify important claims against the API index, which records source-checked support and partial implementations.
+Match the extension by name in assets/api-index.tsv or the hook by name or number in assets/hooks.tsv. Read the matched support or difference field. Behavior can differ even when both engines implement the feature.
 
 ## Pick a target
 
@@ -34,10 +34,10 @@ An extension marked partial needs its own review. A successful compile only chec
 | Perks and skills | `hide_real_perks`, `set_perkbox_title`, `has_fake_trait`, `set_base_skill_mod`, `set_xp_mod` | `set_skill_max` for `set_base_skill_mod` |
 | Interface | `intface_hide`, `intface_show`, `interface_print`, the `overlay_*` metarules | none |
 | Locks and map entry | `lock_is_jammed`, `unjam_lock`, `set_map_enter_position` | none |
-| Startup | `init_hook` | `game_loaded`, see [sfall on CE](sfall-on-ce.md#initialization) |
+| Startup | `init_hook` | `game_loaded` |
 | Hooks | `HOOK_DEATHANIM1`, `HOOK_FINDTARGET`, `HOOK_CARTRAVEL`, `HOOK_SETGLOBALVAR`, `HOOK_ONEXPLOSION`, `HOOK_SUBCOMBATDAMAGE`, `HOOK_SETLIGHTING`, `HOOK_SNEAK`, `HOOK_TARGETOBJECT`, `HOOK_ADJUSTPOISON`, `HOOK_ROLLCHECK`, `HOOK_BESTWEAPON`, `HOOK_BUILDSFXWEAPON` | none |
 
-This is a selection. Filter the `ce` column of `assets/api-index.tsv` for `no`, `partial` and `stub` to get the full list. On CE a missing function stops the script. A missing metarule prints an error and returns 0. Guard both.
+This table is a selection. Match the needed API by name and read its CE status. On CE a missing function stops the script. A missing metarule prints an error and returns 0. Guard both.
 
 `set_rest_option`, `rest_option_msgs` and `set_party_member_cc_msg_ids` are metarules that exist on CE only.
 
@@ -67,12 +67,10 @@ Most ordinary SSL scripts can be shared. Differences appear at the extension bou
 
 - A function or metarule can be absent, partial, or differently implemented on CE. Check support before calling it.
 - Hook callbacks run in a different order when multiple scripts register the same hook. CE runs the first registered script first. sfall runs the last registered script first. Test the combined result on both.
-- Configuration keys can live in different files. Keep separate configuration for each engine. CE's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) names settings it moved from `ddraw.ini`.
+- Configuration keys can live in different files. Keep separate configuration for each engine. CE's compatibility list names settings it moved from `ddraw.ini`.
 - An engine-specific feature may need a fallback, or may force you to choose one target. Do not silently skip required gameplay when a feature probe fails.
 
 Test each supported engine with its own executable and configuration. Keep a separate game-folder copy while developing. CE and sfall use different runtime files and configuration conventions, so one folder can make it unclear which engine or settings produced a result.
-
-For source-checked per-feature differences and the hook argument/return table, see [using sfall extensions on CE](sfall-on-ce.md).
 
 Keep separate save backups while testing. This guide does not establish save portability between engines. Do not promise that players can move a save between them unless the mod has tested that path.
 
@@ -80,4 +78,4 @@ If you distribute or bundle engine files, check the license for each project. A 
 
 ## Check sources when versions change
 
-The engine projects change independently. Before relying on a feature, check the current [sfall project](https://github.com/sfall-team/sfall) and [CE compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md), then confirm the claim in the relevant source or API index. Do not treat compatibility as all-or-nothing.
+The engines change independently. Match the feature in the bundled data and verify uncertain behavior on the installed engine version.

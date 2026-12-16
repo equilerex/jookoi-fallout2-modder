@@ -28,12 +28,14 @@ The API index has an `args` column, but that is not a guarantee of complete argu
 - Do not use the `-n` option to hide warnings. New code should not rely on an assumed project-wide short-circuit flag.
 - Check procedure calls for spelling, expected parameters, return use, side effects, and whether a conditional guard actually protects the operation. Dynamic calls and computed values may be outside the tools' checks.
 - For `.int` without source, treat decompiled SSL as an approximation. It does not restore original comments, macros, or include structure. The decompiler can fail on valid scripts and can misrepresent boolean operators in some cases.
+- One reproduced int2ssl bug changes `a and (b or 5) and d` to `a or (b and 5) and d` for code compiled with SSLC's `-s` option. If that pattern appears in recovered code, check it against original source or bytecode before editing.
 - Before changing reconstructed code, compare it against the original `.int` with the available comparison workflow. Record any mismatch and do not claim source fidelity from a successful decompile or compile.
 
 ## Engine-specific APIs, hooks, and configuration
 
-- Verify each used API against `assets/api-index.tsv`. Check the status for the actual target engine. Distinguish unsupported, partial, stubbed, and supported behavior.
-- Verify literal hook numbers against `assets/hooks.tsv`. For each registered hook, check when it runs, argument meanings, return handling, and behavior on every target engine. Same-number hooks can still differ by engine.
+- Match each relevant API name in `assets/api-index.tsv`. Check the status for the actual target engine. Distinguish unsupported, partial, stubbed, and supported behavior.
+- If a CE test installation is available, `fallout2-ce.exe --scan-unimplemented > scan.txt` can flag missing APIs. It can include archive contents that CE does not load and misses partial implementations. Verify each result against active mod files and source.
+- Match a literal hook number in `assets/hooks.tsv`. For each registered hook, check when it runs, argument meanings, return handling, and behavior on every target engine. Same-number hooks can still differ by engine.
 - Consider the order of multiple scripts on one hook. sfall and Community Edition may invoke those scripts in different orders, which can change which return value wins.
 - `init_hook` is unavailable on Community Edition. Calling it there can stop the script. Do not blanket-replace it with another event. Determine what that particular hook script initializes and whether a supported lifecycle event preserves the intended behavior on each target engine.
 - Do not infer the engine from an sfall version number alone. Engine-specific behavior needs an explicit compatibility check.
