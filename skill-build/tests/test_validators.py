@@ -289,6 +289,44 @@ class MsgLint(unittest.TestCase):
             self.assertTrue(rep["sha256_before_equals_after"])
             self.assertEqual(rep["files"][0]["line_endings"], "crlf")
 
+    def test_parse_recovers_after_bad_id_and_keeps_scanning(self):
+        data = b"""{bad}{}{broken}
+{1}{}{valid}
+{also bad}{}{later}
+"""
+        entries, findings = C.parse_msg(data)
+        self.assertEqual([entry.id for entry in entries], [1])
+        self.assertEqual([finding["type"] for finding in findings], ["bad_id", "bad_id"])
+
+    def test_parse_recovers_after_stray_brace_and_keeps_scanning(self):
+        data = b"""noise }
+{1}{}{valid}
+{bad}{}{later}
+"""
+        entries, findings = C.parse_msg(data)
+        self.assertEqual([entry.id for entry in entries], [1])
+        self.assertEqual([finding["type"] for finding in findings], ["stray_brace", "recovery", "bad_id"])
+
+    def test_parse_recovers_from_missing_brace_before_next_entry(self):
+        data = b"""{1}{}{unfinished text
+{2}{}{later valid}
+{bad}{}{later bad}
+"""
+        entries, findings = C.parse_msg(data)
+        self.assertEqual([entry.id for entry in entries], [2])
+        self.assertIn("possible_missing_brace", [finding["type"] for finding in findings])
+        self.assertIn("recovery", [finding["type"] for finding in findings])
+        self.assertIn("bad_id", [finding["type"] for finding in findings])
+
+    def test_parse_recovers_from_missing_brace_in_audio_field(self):
+        data = b"""{1}{audio starts but never closes
+{2}{}{later valid}
+"""
+        entries, findings = C.parse_msg(data)
+        self.assertEqual([entry.id for entry in entries], [2])
+        self.assertIn("possible_missing_brace", [finding["type"] for finding in findings])
+        self.assertIn("recovery", [finding["type"] for finding in findings])
+
     def test_field_limit_is_1024(self):
         ok = b"{1}{}{" + b"x" * 1023 + b"}"
         bad = b"{1}{}{" + b"x" * 1024 + b"}"
@@ -298,6 +336,31 @@ class MsgLint(unittest.TestCase):
     def test_newline_bytes_do_not_count_but_cr_does(self):
         data = b"{1}{}{" + (b"x" * 1000 + b"\n") * 2 + b"}"  # 2000 bytes without newline
         self.assertTrue([f for f in C.lint_msg(data)[0] if f["check"] == "msg-field-too-long"])
+
+    def test_markdown_report_has_source_context_and_rerun_guidance(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "bad.msg"
+            report = Path(td) / "report.md"
+            source.write_bytes(b"""{bad}{}{broken}
+{1}{}{valid}
+""")
+            rc, rep, _ = run("msg_lint.py", source, "--report-md", report)
+            self.assertEqual(rc, 1)
+            markdown = report.read_text(encoding="utf-8")
+            self.assertIn("{bad}{}{broken}", markdown)
+            self.assertIn("message id", markdown)
+            self.assertIn("Run the checker again after fixing", markdown)
+
+    def test_folder_target_finds_nested_message_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "mod" / "text"
+            (root / "english" / "dialog").mkdir(parents=True)
+            (root / "english" / "game").mkdir(parents=True)
+            (root / "english" / "dialog" / "a.msg").write_bytes(b"{1}{}{One}")
+            (root / "english" / "game" / "b.msg").write_bytes(b"{2}{}{Two}")
+            rc, rep, _ = run("msg_lint.py", root)
+            self.assertEqual(rc, 0, rep)
+            self.assertEqual(rep["files_checked"], 2)
 
     def test_bad_call(self):
         rc, rep, err = run("msg_lint.py", FIX / "does_not_exist.msg")
@@ -340,6 +403,24 @@ class MsgCompare(unittest.TestCase):
             report_text = md.read_text(encoding="utf-8")
             self.assertIn("{1}{}{", report_text)
             self.assertIn("Source context", report_text)
+
+    def test_translation_comparison_keeps_entries_after_parse_recovery(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "text"
+            (root / "english").mkdir(parents=True)
+            (root / "french").mkdir()
+            (root / "english" / "npc.msg").write_bytes(b"""{bad}{}{broken}
+{1}{}{One}
+{2}{}{Two}
+""")
+            (root / "french" / "npc.msg").write_bytes(b"{1}{}{Un}")
+            md = Path(td) / "report.md"
+            rc, rep, _ = run("msg_compare.py", root, "--report-md", md)
+            self.assertEqual(rc, 1)
+            missing = [item for item in rep["findings"] if item.get("message_id") == 2]
+            self.assertEqual(len(missing), 1)
+            self.assertTrue(missing[0].get("provisional"))
+            self.assertIn("Provisional", md.read_text(encoding="utf-8"))
 
     def test_missing_reference_is_a_bad_call(self):
         with tempfile.TemporaryDirectory() as td:

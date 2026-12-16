@@ -23,8 +23,9 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `run_ce_false_positives.py` | runs `check_ssl.py` on CE's own test scripts. An error there is a real problem or a bug in the check |
 | `run_mod_scan.py` | `.int`-only checks over a whole mod |
 | `run_msg_hash_check.py` | proves that `msg_lint.py` changes no file |
+| Shipped `scripts/msg_lint.py` | checks `.msg` syntax, IDs and field limits; `--report-md` adds numbered source context and rerun guidance. Continues after bad IDs and uses marked best-effort recovery after delimiter damage. |
 | `../tests/test_validators.py` | unit tests. Set `F2_WORKSPACE` to include the ones that need the clones |
-| Shipped `scripts/msg_compare.py` | compares `.msg` file and ID coverage across language folders, using English by default. Runs without the AI skill or game executable. |
+| Shipped `scripts/msg_compare.py` | compares `.msg` file and ID coverage across language folders, using English by default. Its Markdown report includes English text/audio or nearby source lines for review. It compares recoverable entries after malformed data and labels those results provisional. |
 | `spikes/` | first experiments with the `.int` format and compile flags. Kept as a record, `check_ssl.py` and `decompile.py` in the skill replace them. `flags.py` and `audit.py` expect decompiled scripts in `mr/ssl` under the current folder |
 
 ## Refresh for a new engine version

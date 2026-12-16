@@ -74,6 +74,7 @@ CHECKS = {
     "msg-field-too-long": "field is 1024 bytes or longer",
     "msg-bad-id": "message id is not a plain decimal number",
     "msg-possible-missing-brace": "text field looks like it swallowed the next entry",
+    "msg-recovery": "scanner resumed at a likely entry after malformed data; later findings are best-effort",
     "msg-non-ascii": "file has non-ASCII bytes (information only)",
     "msg-translation-file-missing": "reference message file is missing from a locale",
     "msg-translation-id-missing": "reference message id is missing from a locale",
@@ -419,15 +420,46 @@ class MsgEntry:
 
 
 def parse_msg(data: bytes):
-    """Parse like the engine. Returns (entries, findings). Findings: dicts with type, severity, line, message."""
+    """Parse engine-shaped .msg entries and best-effort resync after malformed data.
+
+    Recovery recognizes a likely entry only at the start of a physical line, with
+    a decimal ID and all three brace-delimited fields. Once recovered, later
+    findings are useful leads but may be affected by the malformed delimiter.
+    """
     findings = []
     entries = []
     n = len(data)
     pos = 0
     line = 1
+    candidate_re = re.compile(rb"(?m)^[ \t]*\{[+-]?\d+\}[ \t]*\{[^}]*\}[ \t]*\{[^}]*\}")
+    candidate_start_re = re.compile(rb"(?m)^[ \t]*\{[+-]?\d+\}")
 
-    def read_field(pos, line, first):
-        """Return (status, bytes, pos, line, start_line, length_bytes). status: ok|eof|stray|unterminated."""
+    def line_at(offset):
+        return data.count(b"\n", 0, offset) + 1
+
+    def recovery_candidate(offset):
+        match = candidate_re.search(data, offset)
+        if match is None:
+            return None
+        # Start parsing at the opening brace, not at optional indentation.
+        brace = data.find(b"{", match.start(), match.end())
+        return brace, line_at(brace)
+
+    def recover(offset, reason):
+        found = recovery_candidate(offset)
+        if found is None:
+            return None
+        new_pos, new_line = found
+        findings.append({
+            "type": "recovery",
+            "severity": "warning",
+            "line": new_line,
+            "message": "resumed best-effort scan at a likely entry on line %d after %s; later results may be affected by the malformed delimiter" % (new_line, reason),
+        })
+        return new_pos, new_line
+
+    def read_field(pos, line):
+        """Return (status, bytes, pos, line, start_line, length_bytes)."""
         while pos < n:
             c = data[pos]
             if c == 0x7D:  # }
@@ -448,6 +480,7 @@ def parse_msg(data: bytes):
             pos += 1
             if c == 0x7D:
                 read_field.last_raw = data[field_start : pos - 1]
+                read_field.last_start = field_start
                 return "ok", bytes(buf), pos, line, start_line, count
             if c == 0x0A:
                 line += 1
@@ -455,87 +488,97 @@ def parse_msg(data: bytes):
             buf.append(c)
             count += 1
         read_field.last_raw = data[field_start:pos]
+        read_field.last_start = field_start
         return "unterminated", bytes(buf), pos, line, start_line, count
 
     while True:
         fields = []
         entry_line = None
-        stopped = False
+        resync = None
+        stop = False
         for idx in range(3):
-            st, buf, pos, line, start_line, count = read_field(pos, line, idx == 0)
+            st, buf, pos, line, start_line, count = read_field(pos, line)
             if st == "eof":
-                if idx == 0:
-                    stopped = True
-                else:
-                    findings.append(
-                        {
-                            "type": "missing_field",
-                            "severity": "error",
-                            "line": entry_line,
-                            "message": "entry starting at line %s has %d of 3 fields before the end of the file (the engine refuses to load the file)"
-                            % (entry_line, idx),
-                        }
-                    )
-                    stopped = True
+                if idx != 0:
+                    findings.append({
+                        "type": "missing_field",
+                        "severity": "error",
+                        "line": entry_line,
+                        "message": "entry starting at line %s has %d of 3 fields before the end of the file (the engine refuses to load the file)" % (entry_line, idx),
+                    })
+                stop = True
                 break
             if st == "stray":
-                findings.append(
-                    {
-                        "type": "stray_brace",
-                        "severity": "error",
-                        "line": line,
-                        "message": "stray '}' at line %d outside a field (the engine fails with 'mismatched delimiters'). The format has no escape: remove it or move it into a comment-free place" % line,
-                    }
-                )
-                stopped = True
+                findings.append({
+                    "type": "stray_brace",
+                    "severity": "error",
+                    "line": line,
+                    "message": "stray '}' at line %d outside a field (the engine fails with 'mismatched delimiters'). The format has no escape: remove it or move it into a comment-free place" % line,
+                })
+                resync = recover(pos, "a stray closing brace")
+                stop = resync is None
                 break
             if st == "unterminated":
-                findings.append(
-                    {
-                        "type": "unterminated_field",
-                        "severity": "error",
-                        "line": start_line,
-                        "message": "field opened at line %d has no closing '}' before the end of the file" % start_line,
-                    }
-                )
-                stopped = True
+                findings.append({
+                    "type": "unterminated_field",
+                    "severity": "error",
+                    "line": start_line,
+                    "message": "field opened at line %d has no closing '}' before the end of the file" % start_line,
+                })
+                resync = recover(read_field.last_start, "an unterminated field")
+                stop = resync is None
                 break
             if entry_line is None:
                 entry_line = start_line
             if count >= MSG_FIELD_LIMIT:
-                findings.append(
-                    {
-                        "type": "field_too_long",
-                        "severity": "error",
-                        "line": start_line,
-                        "message": "field %d of the entry at line %d is %d bytes; the engine fails at %d or more" % (idx + 1, start_line, count, MSG_FIELD_LIMIT),
-                        "bytes": count,
-                    }
-                )
-            # a new "{number}{" start inside a field text is the typical sign of a missing '}'
-            if idx == 2 and re.search(rb"\n\s*\{\s*-?\d+\s*(\}\s*\{.*)?$", read_field.last_raw, re.S):
-                findings.append(
-                    {
+                findings.append({
+                    "type": "field_too_long",
+                    "severity": "error",
+                    "line": start_line,
+                    "message": "field %d of the entry at line %d is %d bytes; the engine fails at %d or more" % (idx + 1, start_line, count, MSG_FIELD_LIMIT),
+                    "bytes": count,
+                })
+            if idx > 0 and re.fullmatch(rb"[+-]?\d+", fields[0][0]):
+                field_slice = data[read_field.last_start:pos]
+                embedded_start = candidate_start_re.search(field_slice)
+                embedded_entry = None
+                if embedded_start:
+                    embedded_offset = read_field.last_start + embedded_start.start()
+                    embedded_entry = candidate_re.match(data, embedded_offset)
+                if embedded_entry:
+                    embedded_line = line_at(embedded_offset)
+                    findings.append({
+                        "type": "possible_missing_brace",
+                        "severity": "warning",
+                        "line": embedded_line,
+                        "message": "field %d opened at line %d contains a complete entry-shaped sequence at line %d; a closing '}' may be missing before it" % (idx + 1, start_line, embedded_line),
+                    })
+                    resync = recover(embedded_offset, "an entry-shaped sequence inside field %d" % (idx + 1))
+                    break
+                if re.search(rb"\n\s*\{\s*-?\d+\s*(\}\s*\{.*)?$", read_field.last_raw, re.S):
+                    findings.append({
                         "type": "possible_missing_brace",
                         "severity": "warning",
                         "line": start_line,
                         "message": "the text field at line %d contains something that looks like the start of another entry; a '}' may be missing" % start_line,
-                    }
-                )
+                    })
             fields.append((buf, start_line))
-        if stopped:
+        if resync is not None:
+            pos, line = resync
+            continue
+        if stop:
             break
         raw_id = fields[0][0]
         if not re.fullmatch(rb"[+-]?\d+", raw_id):
-            findings.append(
-                {
-                    "type": "bad_id",
-                    "severity": "error",
-                    "line": fields[0][1],
-                    "message": "message id %r at line %d is not a plain decimal number (spaces, hex and names make the engine refuse the file). Reading stops here; later problems are not listed" % (raw_id.decode("latin-1")[:30], fields[0][1]),
-                }
-            )
-            break
+            findings.append({
+                "type": "bad_id",
+                "severity": "error",
+                "line": fields[0][1],
+                "message": "message id %r at line %d is not a plain decimal number (spaces, hex and names make the engine refuse the file)" % (raw_id.decode("latin-1")[:30], fields[0][1]),
+            })
+            # All three fields were consumed, so the stream is still aligned.
+            # Keep scanning directly; recovery heuristics are only for lost delimiters.
+            continue
         entries.append(MsgEntry(int(raw_id), fields[1][0], fields[2][0], fields[0][1], raw_id))
     return entries, findings
 
@@ -613,6 +656,7 @@ _MSG_TYPE_TO_CHECK = {
     "field_too_long": "msg-field-too-long",
     "bad_id": "msg-bad-id",
     "possible_missing_brace": "msg-possible-missing-brace",
+    "recovery": "msg-recovery",
 }
 
 

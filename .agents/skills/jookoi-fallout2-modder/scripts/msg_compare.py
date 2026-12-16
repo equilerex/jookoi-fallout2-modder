@@ -96,6 +96,8 @@ def render_markdown(report: dict) -> str:
             lines += ["", "Source context (`>` marks the reported line):", "", "```text", finding["source_context"], "```"]
         if finding.get("reference_audio"):
             lines.append("- **Audio field:** `%s`" % finding["reference_audio"])
+        if finding.get("provisional"):
+            lines.append("- **Confidence:** Provisional; malformed data affected one side of this comparison. Rerun after fixing it.")
         samples = finding.get("sample_entries", [])
         if samples:
             lines += ["", "Reference entries in this missing file:", ""]
@@ -146,11 +148,17 @@ def main(argv=None) -> int:
     checked_ids = 0
     parse_errors = []
     entries_by_path = {}
+    reference_provisional = {}
     for rel, path in reference_files.items():
         entries, parse_findings = read_entries(path)
         parse_errors.extend((path, problem) for problem in parse_findings)
-        if not any(problem.get("severity") == "error" for problem in parse_findings):
-            entries_by_path[rel] = entries
+        # Preserve whatever the recovery pass could parse. Comparisons involving
+        # malformed input are marked provisional instead of silently discarded.
+        entries_by_path[rel] = entries
+        reference_provisional[rel] = any(
+            problem.get("severity") == "error" or problem.get("type") == "recovery"
+            for problem in parse_findings
+        )
 
     for path, problem in parse_errors:
         findings.append(C.finding(
@@ -178,6 +186,7 @@ def main(argv=None) -> int:
                     "reference file %s is missing from locale %s" % (rel, locale_label),
                     file=str(base_path), locale=locale_label,
                     reference_file=str(base_path), sample_entries=samples,
+                    provisional=reference_provisional.get(rel, False),
                 ))
                 continue
             checked_files += 1
@@ -189,8 +198,10 @@ def main(argv=None) -> int:
                     file=str(localized_path), line=problem.get("line"), locale=locale_label,
                     source_context=source_context(localized_path, problem.get("line")),
                 ))
-            if any(problem.get("severity") == "error" for problem in parse_findings):
-                continue
+            localized_provisional = any(
+                problem.get("severity") == "error" or problem.get("type") == "recovery"
+                for problem in parse_findings
+            )
             missing = sorted(entries_by_path[rel].keys() - entries.keys())
             checked_ids += len(entries_by_path[rel])
             for message_id in missing:
@@ -202,6 +213,7 @@ def main(argv=None) -> int:
                     reference_line=reference_entry.line,
                     reference_text=reference_entry.text.decode("latin-1"),
                     reference_audio=reference_entry.audio.decode("latin-1"),
+                    provisional=reference_provisional.get(rel, False) or localized_provisional,
                 ))
 
     report = C.make_report(

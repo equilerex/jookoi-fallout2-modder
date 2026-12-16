@@ -107,11 +107,11 @@ Each entry has three brace-delimited fields: numeric ID, audio name, and text. B
 
 The original parser allocates 1024-byte field buffers but checks the length after writing the byte or NUL terminator. At a 1024-byte payload, it writes past the buffer (`fallout2-re/src/game/message.c:169-171, 433-470`). CE rejects a field once it reaches 1024 bytes (`fallout2-ce/src/message.h:12`, `message.cc:511-562`). This is recorded as a source-only finding in [`../../../../findings/fallout2-re.md`](../../../../findings/fallout2-re.md).
 
-Run the linter on authored message files. To find untranslated file/ID gaps across languages, run the standalone comparison utility from the directory above the language folders:
+Run the linter on the mod's `text/` root. It recursively discovers every `.msg` under that tree, including each language and its `dialog/` and `game/` subfolders; pass the root once instead of maintaining a list of dialogue paths. To find untranslated file/ID gaps across languages, run the comparison utility on the same root:
 
 ```bash
-python .agents/skills/jookoi-fallout2-modder/scripts/msg_lint.py path/to/dialog
-python .agents/skills/jookoi-fallout2-modder/scripts/msg_compare.py path/to/text --report-md reports/translations.md
+python .agents/skills/jookoi-fallout2-modder/scripts/msg_lint.py path/to/mod/text --report-md reports/message-lint.md
+python .agents/skills/jookoi-fallout2-modder/scripts/msg_compare.py path/to/mod/text --report-md reports/translations.md
 ```
 
 ## Write and check a dialogue pair
@@ -120,7 +120,7 @@ python .agents/skills/jookoi-fallout2-modder/scripts/msg_compare.py path/to/text
 2. Name the dialogue file after the script basename, without `.int`, under `text/<language>/dialog/`.
 3. Keep IDs unique and stable. Existing SSL calls point to the number, not to the line's position in the file.
 4. Add one `.msg` entry for every literal dialogue ID used by `gsay_reply`, `gsay_option`, `giq_option`, or `message_str`.
-5. Lint the message folder. Compare translations with `msg_compare.py` when the mod has multiple language folders. Then compile the script and pass both the message folder and the mod's `scripts.lst` to `check_ssl.py`.
+5. Lint the mod's `text/` root and save a Markdown report. Compare translations with `msg_compare.py` when the mod has multiple language folders. Then compile the script and pass both the message folder and the mod's `scripts.lst` to `check_ssl.py`.
 
 A build-time sample follows this shape and compiles for `dual`; `msg_lint.py` reports no findings. It uses a minimal one-line `scripts.lst`; replace its list number and message text for the target mod. Compilation verifies the API and literal ID binding. It does not prove that the game enters the talk procedure or displays the selected option.
 
@@ -134,7 +134,7 @@ python .agents/skills/jookoi-fallout2-modder/scripts/msg_lint.py \
   path/to/text/english/dialog
 ```
 
-If the mod supports multiple languages, run the message linter on each language directory. A successful English scan says nothing about missing translated lines. The validator can check literal IDs against one supplied message directory; it cannot prove that every installed language has the same IDs unless you scan each one.
+If the mod supports multiple languages, run the message linter on each language directory. A successful English scan says nothing about missing translated lines. The validator can check literal IDs against one supplied message directory; it cannot prove that every installed language has the same IDs unless you scan each one. The skill workflow should then have the AI inspect report findings with their source lines, explain likely false positives, and group related issues. The AI should pass the mod's text root as the checker target; recursive discovery handles nested message files without hardcoded dialogue paths. If a malformed delimiter forced best-effort recovery, treat later findings as provisional, fix the syntax issue, and rerun the checker; the clean rerun is the final result.
 
 ## Parser behavior
 
@@ -172,7 +172,7 @@ Dialogue loading and procedure timing belong to the [script model reference](scr
 - Resolve literal message-list IDs through `scripts.lst`, then map each list entry to `dialog/<script-base>.msg`.
 - Track `(message-list ID, message ID)` pairs. Report computed or dynamic IDs as unchecked, not missing.
 - Check localized files and English fallback separately. A translation gap and a missing ID are different findings.
-- Run `scripts/msg_compare.py <mod>/text` to compare each language folder against English. Missing files and IDs are warnings. Extra localized files and IDs are allowed. A warning matters for the original engine, which does not supply English fallback text. Use `--report-md` to save a review report: missing IDs include the reference text and audio field; parse issues include the reported line plus adjacent source lines, so findings can be checked without resolving raw IDs alone.
-- Flag duplicate IDs and fields at or above 1024 bytes.
+- Run `scripts/msg_compare.py <mod>/text` to compare each language folder against English. Missing files and IDs are warnings. Extra localized files and IDs are allowed. A warning matters for the original engine, which does not supply English fallback text. If a file has malformed data, the comparer still uses entries it could parse after recovery and marks related translation gaps provisional. Use `--report-md` to save a review report: missing IDs include the reference text and audio field; parse issues include the reported line plus adjacent source lines, so findings can be checked without resolving raw IDs alone.
+- Flag duplicate IDs and fields at or above 1024 bytes. `msg_lint.py` keeps scanning after bad IDs, and makes a best-effort resync after delimiter damage at a likely complete entry. Findings after a `msg-recovery` notice are provisional. Save `--report-md` output for AI review; after fixing parse errors, rerun the checker and use that clean pass as the final result.
 - Treat `skill_contest` and `roll_dice` as unsupported on both targets, even though their names compile.
 - Distinguish source-confirmed facts from runtime-tested behavior. No dialogue or barter flow in this reference has been tested in-game.
