@@ -21,6 +21,7 @@ Load only the reference files needed for the request. For work that crosses doma
 | Edit `.pro`, `.lst`, `.map`, `.gam`, config, load order, or other game data | [`references/data-and-config.md`](references/data-and-config.md) |
 | Set up a legal game copy, separate test folders, or a basic modding workspace | [`references/environment-setup.md`](references/environment-setup.md) |
 | Configure or run the bundled compiler, decompiler, or validators | [`references/setup-and-tools.md`](references/setup-and-tools.md) |
+| Review source, decompiled scripts, or existing check findings | [`references/review-checklist.md`](references/review-checklist.md), plus the relevant domain references for the files involved |
 | Work on Mutants Rising-specific names, script roles, or known engine requirements | Read the matching file: [`references/project-mutants-rising.md`](references/project-mutants-rising.md) for its layout and scripts; [`references/project-compat-audit.md`](references/project-compat-audit.md) for its engine dependencies. Do not generalize project-specific rules to other mods. |
 | Audit a mod for engine compatibility or issues across files | Read the relevant domain references and run the checks available for those files. Current coverage is partial. Trace related findings across files, report paths and source context, and list the areas you could not check. Do not imply that a complete full-mod workflow is available yet. |
 | User asks what this skill can do | Use [`assets/capability-overview.md`](assets/capability-overview.md), adapted briefly to the current installed tools. |
@@ -45,6 +46,7 @@ One-time game installation and modding-workspace setup is not documented yet. If
 - Keep sfall and Community Edition as valid choices. Explain meaningful differences and side-by-side consequences without forcing a choice when both can meet the goal.
 - Do not infer CE support from an sfall document alone. Use the checked-in source-backed references and index, and qualify partial or unverified behavior.
 - Treat decompiled SSL as a reconstruction, not original source. Do not replace or recompile a mod from it without comparing against the original bytecode and testing the result.
+- Use the user's project paths and local tool configuration. Do not hardcode machine-specific paths into shared files or reports.
 - Keep project-specific guidance within its project references. Do not expose private repository locations in user-facing files or reports.
 
 ## Communication

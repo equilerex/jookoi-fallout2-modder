@@ -1,0 +1,66 @@
+# Review Fallout 2 mod changes
+
+Use this checklist when reviewing a proposed or existing mod change. Follow the user's symptom through the relevant source, data, text, and configuration files. Report evidence and uncertainty separately. This page guides review; it does not prove runtime behavior or replace the detailed domain guidance and available checks.
+
+## Establish what is being reviewed
+
+- Record the requested behavior, the mod folder, the changed files, and the intended engine or engines.
+- Inspect nearby source and project conventions before judging a pattern. Check build scripts and headers for defines, include paths, preprocessing, and compiler flags that affect the result.
+- Keep original files unchanged. Compare the proposed diff with the source, then review generated output in a separate build or test copy.
+- When the engine target is unclear and changes the answer, ask. Otherwise state a safe assumption and assess portability.
+
+## Review evidence in this order
+
+1. Run the relevant installed check on the correct input and engine. Read findings and `not-checked` items, not just the exit code.
+2. Compare the finding with the actual source and project data. Confirm the exact file, line, identifier, and nearby context.
+3. For an engine or compiler claim, prefer current implementation source. Use the checked-in API and hook tables for supported names and documented behavior, then use reference documents as navigation. Treat tutorials and old guides as leads to verify.
+4. If a function, signature, return type, hook meaning, or engine behavior cannot be confirmed, say “not in the index” or “unknown from checked sources.” Do not infer a fact from a similar name.
+5. Separate source-confirmed facts from behavior that still needs a game run.
+
+The API index has an `args` column, but that is not a guarantee of complete argument types or value constraints. Verify argument and return types from checked source or a reliable current signature when available. Mark missing type information as unknown. Do not invent type rules to make a review sound complete.
+
+## SSL source and compiled scripts
+
+- Check whether the project expects a C preprocessor, custom headers, defines, or specific compiler flags. A successful compile with different inputs does not reproduce the project's build.
+- `and` and `or` have the same precedence in SSL and are evaluated left to right. Require explicit parentheses where a mixed expression could be misread.
+- Use `andAlso` or `orElse` when the right side depends on the left side being true or false. Plain `and` or `or` may evaluate both sides.
+- SSLC optimization removes procedures and globals that are not referenced in a way the compiler recognizes. A procedure called only through a string such as `call "name"` can be removed. Do not assume a string mention keeps it. Preserve the target project's actual compile settings and compare output where needed.
+- Do not use the `-n` option to hide warnings. New code should not rely on an assumed project-wide short-circuit flag.
+- Check procedure calls for spelling, expected parameters, return use, side effects, and whether a conditional guard actually protects the operation. Dynamic calls and computed values may be outside the tools' checks.
+- For `.int` without source, treat decompiled SSL as an approximation. It does not restore original comments, macros, or include structure. The decompiler can fail on valid scripts and can misrepresent boolean operators in some cases.
+- Before changing reconstructed code, compare it against the original `.int` with the available comparison workflow. Record any mismatch and do not claim source fidelity from a successful decompile or compile.
+
+## Engine-specific APIs, hooks, and configuration
+
+- Verify each used API against `assets/api-index.tsv`. Check the status for the actual target engine. Distinguish unsupported, partial, stubbed, and supported behavior.
+- Verify literal hook numbers against `assets/hooks.tsv`. For each registered hook, check when it runs, argument meanings, return handling, and behavior on every target engine. Same-number hooks can still differ by engine.
+- Consider the order of multiple scripts on one hook. sfall and Community Edition may invoke those scripts in different orders, which can change which return value wins.
+- `init_hook` is unavailable on Community Edition. Calling it there can stop the script. Do not blanket-replace it with another event. Determine what that particular hook script initializes and whether a supported lifecycle event preserves the intended behavior on each target engine.
+- Do not infer the engine from an sfall version number alone. Engine-specific behavior needs an explicit compatibility check.
+- Check which file owns each setting. A key may belong to a different configuration file on CE and sfall. Do not copy settings between engines without checking current support.
+
+## Connected files and user-visible behavior
+
+Follow identifiers across the files they connect. Check only the relevant chain, but do not stop at the first file named in the request.
+
+- For dialogue, trace the script's message references to the correct `.msg` file and IDs, then consider each target language and the selected engine's lookup behavior.
+- For scripts attached to objects, follow script names through `scripts.lst` and the relevant `.pro`, `.map`, or `.gam` records. Check script type, index, and local-variable declarations against the project's own data.
+- For quest state, follow script variable writes through the matching game-data mapping and displayed quest text.
+- For configuration, confirm the setting is read by the target engine and lives in the right file. Check load order and duplicate resource names when an edit appears to have no effect.
+- Do not claim that a referential check proves that the game loads the file or reaches the intended code path.
+
+The current scripts do not check every relationship across prototypes, maps, GAM, AI, party, quest, or world-map data. For those areas, inspect the connected project files and sources manually, then state any part not reviewed. Full cross-domain validation is planned for the skill and is not yet a complete available workflow.
+
+## Report each finding clearly
+
+For each finding, include:
+
+- **Severity:** error, risk, or information.
+- **Evidence class:** source-confirmed defect, compatibility risk, heuristic or uncertain finding, not checked, or needs an in-game test.
+- **Location:** file path and line, record, script, or ID. Include the relevant source line or a short excerpt when it helps the reader verify the claim.
+- **Reason and impact:** what is wrong or uncertain, and what the player or modder may observe.
+- **Next step:** a fix, a source to inspect, an input needed, or the specific runtime check that would settle it.
+
+Keep independent findings separate. Do not promote a heuristic to a definite bug without confirming it. If damage in one malformed file may affect later parser results, mark later findings provisional and explain why.
+
+After a fix, rerun the affected check over the full relevant scope and refresh the Markdown report. A report from before the fix does not validate the updated files. Test the behavior in every target engine when load order, timing, data loading, or engine-specific support could change the result.

@@ -55,3 +55,5 @@ Generalise each first: no Fallout names, paths from arguments.
 | `tools/fetch_issues.sh` | polite, resumable GitHub issue fetch |
 | `ce_matrix.py` | too specific to move. Its pattern (join sources, overrides file, `--check`) becomes a documented recipe |
 | `tools/find_thin_handlers.py` | the idea only: look for registered functions with empty bodies |
+| 33 | Separate one-time user setup from validator configuration, and recommend extra tools only when a specific task needs them | Phase 6.3 owner clarification: the skill is the main coding partner; editor and asset utilities are optional. The first setup draft's broad tool list was revised | convert-docs: setup/intake routing | open |
+| 34 | When the product direction changes, reconcile the root skill, authoring contract, build plan, and backlog item together | The owner removed the standalone-checker requirement and moved comprehensive validation into the skill's AI-assisted workflow; the old backlog and several docs still described a separate executable | convert-docs: scope/change tracking | open |
