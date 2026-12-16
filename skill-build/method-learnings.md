@@ -49,6 +49,13 @@ The method expects one official manual, one forum and one app to apply changes t
 | 35 | Compile the samples as they are printed in the document, not only the sample files next to it | The sample file was right, its copy in `engine-choice.md` did not compile. `tools/check_doc_samples.py` now tests the printed text | convert-docs: verify phase | open |
 | 36 | A sample that compiles can still do nothing. Compare its shape with real, working code | The dialogue sample had no `gsay_end`, so no conversation would appear. All 368 dialogue scripts of the mod have it | convert-docs: verify phase | open |
 | 37 | Rule: check every call path before confirming or removing a finding. Do not settle a code-versus-docs conflict from one comparison | Code and docs looked contradictory. The first claim (nothing matches) and the first correction (everything matches) were both wrong. Only a list of all 35 call paths settled it: 25 match, 10 differ | convert-docs: verify rules | open |
+| 38 | Treat the skill as the primary implementation and context-review partner; recommend external tools only for concrete task needs, and keep comprehensive validation as a skill workflow instead of a required standalone checker | Owner direction during phase 7: coding can be done through the skill, and its future full-mod validation should add AI triage and cross-file context beyond the current focused utilities | convert-docs: tool recommendations and validation architecture | open |
+
+### Route by question and verify the installed package
+
+The character target encouraged long references even for narrow tasks. The 396-line SSL guide became a 275-line language reference and a 123-line compiler reference. A compiler lookup can now read one section from the smaller file. Discover heading line numbers at read time so ordinary edits cannot stale a maintained range list.
+
+The skill creator's validator went from 15 link-depth warnings to zero. A standalone copy with no repo checkout or local tool configuration resolved all 14 reference routes. An exact API lookup returned two lines, including the header, and the bundled linter wrote a report when called from a separate workspace.
 
 ## Tools that could move into the method
 

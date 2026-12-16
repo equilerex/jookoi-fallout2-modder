@@ -16,21 +16,67 @@ For every checked finding or durable research conclusion, record one disposition
 
 Do not treat “not in the skill” as “lost.” Maintainer findings are separate from user-facing help. If a finding describes a repeatable user risk, also add the actionable rule to the skill and keep the original finding as evidence.
 
-## Existing findings
+## `findings/little-known-facts.md` item map
 
-| Source | Current skill destination | Status |
+Each bullet is mapped individually. “Integrated” means the current skill gives a modder-facing rule or lookup. It does not claim that every statement was re-tested in this pass.
+
+| Finding | Destination | Disposition |
 |---|---|---|
-| `findings/little-known-facts.md`, language/compiler | `references/ssl-language.md`; `references/ssl-compiler.md`; `references/review-checklist.md` for decompiler risks | Partial. The compiler guidance was split into `ssl-compiler.md` and the router now points there. Verify every bullet individually during the coverage pass. |
-| `findings/little-known-facts.md`, event timing | `references/script-model.md`; `references/review-checklist.md` | Partial. Verify every timing and unreachable-event claim against the final references. |
-| `findings/little-known-facts.md`, script numbers and variables | `references/script-model.md`; `references/data-and-config.md` | Partial. `scripts.lst` limits and positional GAM rules are present. Check remaining cross-index and variable-range differences. |
-| `findings/little-known-facts.md`, sfall/CE | `references/sfall-on-ce.md`; `references/engine-choice.md`; generated `assets/hooks.tsv` and `assets/api-index.tsv` | Partial. Hook differences must remain in the table or be directly routed to it. |
-| `findings/little-known-facts.md`, dialogue and messages | `references/dialogue-and-msg.md`; `scripts/msg_lint.py`; `scripts/msg_compare.py` | Mostly integrated. Verify each fact and rerun after parser changes. |
-| `findings/little-known-facts.md`, data and config | `references/data-and-config.md` | Integrated and source-reviewed against current original, CE, and sfall code. No runtime test. |
-| `findings/fallout2-ce.md` | Primarily the sfall/CE, engine-choice, script-model, SSL, and review references | Partial. Per-finding map still required. |
-| `findings/fallout2-re.md` | `references/dialogue-and-msg.md` | Integrated for message buffer boundary and registered stubs. |
-| `findings/int2ssl.md` | `references/ssl-language.md`; `references/review-checklist.md`; decompiler workflow in `setup-and-tools.md` | Partial. The precedence swap, lost short-circuit semantics, and six non-decompilable scripts are described as decompiler limitations. Verify each finding individually during the coverage pass. |
-| `findings/mutants-rising.md` | `references/project-mutants-rising.md`; `references/project-compat-audit.md` | Project-specific. Confirm the three serious compatibility issues and known leftovers are represented without generalizing Mutants Rising settings. |
-| `findings/unofficial-patch.md` | No general skill destination unless a reusable defect emerges | Project-specific audit. Keep RPU/UP scope at the planned review step. |
+| SSL `and`/`or` precedence | `references/ssl-language.md` operators | Integrated |
+| `critical` does not prevent procedure stripping | `references/ssl-compiler.md` optimizer table | Integrated |
+| `return` vs `scr_return` | `references/ssl-language.md` statements | Integrated |
+| `not a == b` precedence | `references/ssl-language.md` operators | Integrated |
+| `&&`, `||`, `!` are not SSL | `references/ssl-language.md` operators; `references/ssl-compiler.md` traps | Integrated |
+| Constant local initializer is set once | `references/ssl-language.md` variables | Integrated |
+| `floor` truncates toward zero | `references/ssl-language.md` types and conversions | Integrated |
+| Legacy function-list signature errors | `references/review-checklist.md` evidence order; `assets/api-index.tsv` | Integrated |
+| Unreferenced procedures are stripped | `references/ssl-compiler.md` optimization | Integrated |
+| int2ssl can swap `and`/`or` | `references/review-checklist.md` decompiler hazards | Integrated |
+| Decompiled code may lose short-circuit behavior | `references/ssl-language.md` short-circuit operators; `references/review-checklist.md` | Integrated |
+| `create_p_proc` and two combat event names are never called | `references/script-model.md` unreachable event names | Integrated |
+| Missing event falls back to `start` | `references/script-model.md` missing procedure | Integrated |
+| Object script `start` can run twice at initial map load | `references/script-model.md` order of events and traps | Integrated |
+| `critter_p_proc` has no fixed frequency | `references/script-model.md` how often | Integrated |
+| Timers progress in combat rounds | `references/script-model.md` timers | Integrated |
+| Spatial script can fire for any walking critter | `references/script-model.md` spatial events and traps | Integrated |
+| `source_obj` is empty in `talk_p_proc` | `references/script-model.md` event context and troubleshooting | Integrated |
+| `scr_return` persists between calls | `references/script-model.md` return values and traps | Integrated |
+| First map event is missed by newly created global scripts | `references/script-model.md` global scripts | Integrated |
+| Script IDs count from 0 or 1 depending on storage | `references/script-model.md` numbering; `references/data-and-config.md` | Integrated |
+| Scenery and wall scripts use item-script behavior | `references/script-model.md` script types | Integrated |
+| `local_vars` overrun can overlap another script | `references/script-model.md` variables; `references/review-checklist.md` | Integrated |
+| `VAULT13.GAM` comments misnumber variables | `references/data-and-config.md` GAM section | Integrated |
+| Out-of-range variable reads differ by engine | `references/script-model.md` variable table | Integrated |
+| sfall global string key must be eight characters | `references/script-model.md` and `references/sfall-on-ce.md` | Integrated |
+| Overlong `scripts.lst` name stops loading | `references/script-model.md` scripts list limits | Integrated |
+| Hook order differs between engines | `references/sfall-on-ce.md`; `assets/hooks.tsv`; `references/review-checklist.md` | Integrated |
+| `HOOK_USEOBJON` arg2 is an object pointer | `assets/hooks.tsv`; `references/sfall-on-ce.md` | Integrated |
+| CE `init_hook` call can stop a script | `references/sfall-on-ce.md`; `references/review-checklist.md` | Integrated |
+| CE `--scan-unimplemented` scope and false positives; uncalled config-key scan | `references/setup-and-tools.md`; `references/review-checklist.md`; maintainers retain the uncalled config-key checker as a future validation lead | User-facing scan limits integrated; config-key detail retained for later validator design |
+| A listed `gl*.int` is not loaded as a global | `references/script-model.md` global scripts | Integrated |
+| CE version string cannot identify the engine | `references/engine-choice.md`; `references/sfall-on-ce.md` | Integrated |
+| `HOOK_COMBATDAMAGE` dead-flag damage floor | `assets/hooks.tsv`; `skill-build/hook-source-audit.md` | Integrated in machine-readable hook entry and maintainer audit |
+| `HOOK_REMOVEINVENOBJ` call-site value differences | `assets/hooks.tsv`; `references/sfall-on-ce.md`; `findings/fallout2-ce.md` | Integrated; 35 call paths reconciled in commit `5ab9a64` |
+| `HOOK_KEYPRESS` zero return differs | `assets/hooks.tsv`; `references/sfall-on-ce.md` | Integrated |
+| Party barter arg7 and ignored returns | `assets/hooks.tsv`; `references/sfall-on-ce.md` | Integrated |
+| `HOOK_ADJUSTRADS` only runs for player | `assets/hooks.tsv`; `references/sfall-on-ce.md` | Integrated |
+| `message_str` ID 0 engine difference | `references/dialogue-and-msg.md` message IDs | Integrated |
+| CE localized-message English fallback differs | `references/dialogue-and-msg.md` lookup and translation checks | Integrated |
+| Duplicate `.msg` IDs replace earlier entries | `references/dialogue-and-msg.md` parser behavior | Integrated |
+| Shared `.msg` field safe limit is 1023 bytes | `references/dialogue-and-msg.md`; `scripts/msg_lint.py` | Integrated |
+| `skill_contest` and `roll_dice` are stubs | `references/dialogue-and-msg.md`; `assets/api-index.tsv` | Integrated |
+| INI parser differences and safe shared syntax | `references/data-and-config.md` shared INI syntax | Integrated |
+| Resource override order varies | `references/data-and-config.md` load order | Integrated |
+
+## Other findings
+
+| Source | Current destination | Status |
+|---|---|---|
+| `findings/fallout2-ce.md` | API/hook assets; `references/script-model.md`, `references/sfall-on-ce.md`, `references/data-and-config.md`, `references/review-checklist.md` | Partially mapped. Reconcile each actionable finding before final handoff; version-specific engine defects stay in findings unless they change general modder decisions. |
+| `findings/fallout2-re.md` | `references/dialogue-and-msg.md`, `assets/api-index.tsv` | Message boundary and registered stubs integrated. Remaining items need per-finding review. |
+| `findings/int2ssl.md` | `references/review-checklist.md`, `references/ssl-language.md`, `references/setup-and-tools.md` | Principal hazards and failure limitations integrated. Verify any remaining finding individually. |
+| `findings/mutants-rising.md` | `references/project-mutants-rising.md`, `references/project-compat-audit.md` | Project-specific. Keep every defect scoped to this project and preserve evidence. |
+| `findings/unofficial-patch.md` | Maintainer finding unless a reusable rule emerges | Project-specific audit; no general skill claims without checking active files. |
 
 ## Research folders
 

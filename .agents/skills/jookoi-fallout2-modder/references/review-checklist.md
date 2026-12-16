@@ -13,7 +13,7 @@ Use this checklist when reviewing a proposed or existing mod change. Follow the 
 
 1. Run the relevant installed check on the correct input and engine. Read findings and `not-checked` items, not just the exit code.
 2. Compare the finding with the actual source and project data. Confirm the exact file, line, identifier, and nearby context.
-3. For an engine or compiler claim, prefer current implementation source. Use the checked-in API and hook tables for supported names and documented behavior, then use reference documents as navigation. Treat tutorials and old guides as leads to verify.
+3. For an engine or compiler claim, prefer current implementation source. Use the checked-in API and hook tables for supported names and documented behavior, then use reference documents as navigation. Treat tutorials and old guides as leads to verify. Do not rely on an old script-editor function list for argument counts or return types. Its signatures contain known errors. Use the checked-in API index and confirm missing or consequential type details against current source.
 4. If a function, signature, return type, hook meaning, or engine behavior cannot be confirmed, say “not in the index” or “unknown from checked sources.” Do not infer a fact from a similar name.
 5. Separate source-confirmed facts from behavior that still needs a game run.
 
