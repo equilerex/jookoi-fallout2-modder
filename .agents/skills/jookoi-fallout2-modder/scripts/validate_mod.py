@@ -165,6 +165,8 @@ def render_markdown(report):
         lines.append("- **%s:** %s" % (item["domain"], item["status"]))
         if item.get("detail"):
             lines.append("  %s" % item["detail"])
+        if item.get("next_step"):
+            lines.append("  **Next step:** %s" % item["next_step"])
     lines += ["", "## Resource layers", ""]
     if summary["layers"]:
         lines.append("Highest priority first:")
@@ -267,15 +269,24 @@ def run_target(profile, engine, mod, script_dir, args, build_graph=False):
     layers, layer_notes = P.discover_layers(profile, engine)
     comparison_layers, _comparison_notes = P.discover_comparison_layers(profile)
     comparison_consulted = False
-    if not profile.get("release_dir"):
+    if not layers and engine not in profile.get("layer_overrides", {}):
         layers = [{"kind": "directory", "path": str(mod), "label": "mod:subject", "source": "explicit mod scope", "declared": True}]
-        layer_notes.append("No release root could be established; only supplied mod files are in scope.")
+        if not layer_notes:
+            layer_notes.append("No runtime resource layers were resolved; only supplied mod files are in scope.")
     runtime_complete = bool(profile.get("release_dir") or engine in profile.get("layer_overrides", {})) and not layer_notes
     if not runtime_complete:
+        next_step = (
+            "To complete effective-resource checks, supply --release-dir with the actual installed build root, "
+            "including its active loose folders, archives, and mods/mods_order.txt, or declare the exact ordered "
+            "layers in a profile. If required base archives are absent from that build, copy them from a legitimate "
+            "local Fallout 2 installation before rerunning. This partial report is still valid and should be retained. "
+            "--game-dir is for comparison checks only; it does not fill runtime layers."
+        )
         for note in layer_notes:
             findings.append(C.finding("resource-layer-unresolved", "not-checked", note, engine=engine))
         coverage.append({"domain": "runtime resource resolution", "status": "not checked",
-                         "detail": "; ".join(layer_notes) or "layer list is empty"})
+                         "detail": "; ".join(layer_notes) or "layer list is empty",
+                         "next_step": next_step})
     with R.ResourceResolver(layers) as resolver, R.ResourceResolver(comparison_layers) as comparison_resolver:
         broken_layers = [x for x in resolver.layers if x.problem]
         if broken_layers:
@@ -284,7 +295,8 @@ def run_target(profile, engine, mod, script_dir, args, build_graph=False):
                 detail = "%s: %s" % (layer.label, layer.problem)
                 findings.append(C.finding("resource-layer-unresolved", "not-checked", detail, engine=engine))
             coverage.append({"domain": "runtime resource resolution", "status": "incomplete",
-                             "detail": "; ".join(x.label for x in broken_layers)})
+                             "detail": "; ".join(x.label for x in broken_layers),
+                             "next_step": "Make the listed runtime resource layers readable, or remove/fix them in the release profile. The partial report is still useful and should be retained; rerun after restoring the required files."})
 
         lst_entries = None
         lst_resolution = resolver.resolve("scripts/scripts.lst")
@@ -364,7 +376,7 @@ def run_target(profile, engine, mod, script_dir, args, build_graph=False):
                 lst_findings, _ = C.check_lst(lst_entries, path.stem, scan.local_var_max, scan.local_var_not_literal,
                                                file=script_name, engine=engine, registers_hooks=scan.registers_hooks)
                 script_findings += lst_findings
-            elif scan.local_var_max >= 0:
+            elif scan.local_var_max is not None and scan.local_var_max >= 0:
                 script_findings.append(C.finding("lst-not-checked", "not-checked",
                                                   "scripts.lst checks were skipped because no effective or subject list was available",
                                                   file=script_name))
@@ -512,9 +524,17 @@ def main(argv=None):
             out_path.write_text(md, encoding="utf-8", newline="\n")
         for result in reports:
             print(json.dumps(result["summary"], indent=2, ensure_ascii=True))
+            for item in result["summary"]["coverage"]:
+                if item.get("next_step"):
+                    print("validate_mod: partial coverage (%s). %s" %
+                          (item["domain"], item["next_step"]), file=sys.stderr)
         return 1 if any(x["summary"]["errors"] for x in reports) else 0
     except (R.ResourceError, OSError, ValueError, json.JSONDecodeError) as exc:
         print("validate_mod: %s" % exc, file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print("validate_mod: scan stopped unexpectedly (%s): %s; no complete report was produced" %
+              (type(exc).__name__, exc), file=sys.stderr)
         return 2
 
 

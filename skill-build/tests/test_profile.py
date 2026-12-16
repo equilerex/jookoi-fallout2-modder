@@ -102,6 +102,29 @@ class ProfileTests(unittest.TestCase):
         self.assertTrue(any("ExtraPatches" in note for note in notes))
         self.assertFalse(any("hotfix" in x["path"] for x in layers))
 
+    def test_missing_release_root_does_not_treat_current_directory_as_runtime_root(self):
+        profile = self._load({"release_dir": None})
+        layers, notes = P.discover_layers(profile, "sfall")
+        self.assertEqual(layers, [])
+        self.assertEqual(notes, ["release root is unresolved; archive-aware checks were not run"])
+
+    def test_explicit_layers_work_without_release_root(self):
+        profile = self._load({"release_dir": None, "layer_overrides": {"sfall": [
+            {"kind": "directory", "path": "data", "label": "owner-layer"},
+        ]}})
+        layers, notes = P.discover_layers(profile, "sfall")
+        self.assertEqual([x["label"] for x in layers], ["owner-layer"])
+        self.assertEqual(notes, [])
+
+    def test_missing_base_archives_are_reported_as_incomplete_release_inputs(self):
+        (self.root / "master.dat").unlink()
+        (self.root / "critter.dat").unlink()
+        _layers, notes = P.discover_layers(self._load(), "sfall")
+        self.assertTrue(any("required Fallout 2 archive is missing" in note and "critter.dat" in note
+                            for note in notes))
+        self.assertTrue(any("required Fallout 2 archive is missing" in note and "master.dat" in note
+                            for note in notes))
+
 
 if __name__ == "__main__":
     unittest.main()

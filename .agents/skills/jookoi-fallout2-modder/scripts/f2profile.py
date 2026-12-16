@@ -122,7 +122,10 @@ def discover_layers(profile, engine):
     """
     if engine in profile.get("layer_overrides", {}):
         return profile["layer_overrides"][engine], []
-    root = Path(profile.get("release_dir") or "")
+    release_dir = profile.get("release_dir")
+    if not release_dir:
+        return [], ["release root is unresolved; archive-aware checks were not run"]
+    root = Path(release_dir)
     if not root.is_dir():
         return [], ["release root is unresolved; archive-aware checks were not run"]
     cfg = _read_ini(root / "fallout2.cfg")
@@ -201,6 +204,16 @@ def discover_layers(profile, engine):
                 notes.append("configured f2_res_patches path is missing: %s" % name)
             if layer and not any(x["path"].lower() == layer["path"].lower() for x in layers):
                 layers.append(layer)
+
+    # These archives supply the base game resources for both supported engines.
+    # A comparison install is separate; missing files here leave runtime checks
+    # partial even if the user's original game folder is available.
+    for key, default in (("critter_dat", "critter.dat"), ("master_dat", "master.dat")):
+        archive = _value(cfg, "system", key, default)
+        if archive and not (root / archive).is_file():
+            notes.append("required Fallout 2 archive is missing from the release root: %s "
+                         "(fallout2.cfg [system] %s); copy it from a local game installation "
+                         "or provide the correct runtime layer in the profile" % (archive, key))
 
     # Extra patch/resource settings can insert layers at loader-specific points.
     # Do not silently flatten these into a guessed order.
