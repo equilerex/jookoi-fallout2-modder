@@ -102,7 +102,12 @@
   </div>
   <div id="empty"><div class="card">
     <h2>Open a game or mod</h2>
-    <p id="example-note">Behind this box: <b id="example-name">an example</b>.</p>
+    <div id="examples" hidden>
+      <label for="example">Default example</label>
+      <select id="example"></select>
+      <p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p>
+      <p><a id="own" hidden>Back to my folder</a></p>
+    </div>
     <p>To graph your own game or mod, open its folder. Best is the one with <b>master.dat</b>, your mod installed in <b>mods/</b>.</p>
     <button class="btn btn--primary btn--wide" id="pick2">Open folder</button>
     <p class="dim">For folders outside system locations. Remembered, with Rescan.</p>
@@ -111,7 +116,6 @@
     <div id="progress"><div id="status">Loading…</div><div id="bar"><i></i></div></div>
     <button class="btn btn--wide" id="forget" hidden title="Forget the folder you opened and its graph">Clear my folder</button>
     <button class="btn btn--wide" id="card-close" hidden>Close and look around</button>
-    <div id="examples" hidden><p class="dim">Examples to share:</p><div class="buttons"></div><p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p><p><a id="own" hidden>Back to my folder</a></p></div>
     <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
   </div></div>
 </main>

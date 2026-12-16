@@ -276,3 +276,6 @@ summary:hover { color: var(--blue); }
 #bar i { animation-name: sweep; will-change: transform; }
 @keyframes sweep { from { transform: translateX(0); } 50% { transform: translateX(185%); } to { transform: translateX(0); } }
 #examples a.btn { text-decoration: none; text-align: center; }
+#examples { margin: 12px 0; }
+#examples label { display: block; margin-bottom: 4px; }
+#examples p { margin: 6px 0 0; }

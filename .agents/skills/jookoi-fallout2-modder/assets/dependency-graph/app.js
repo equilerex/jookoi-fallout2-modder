@@ -97,8 +97,6 @@ function load(result, keepCard, isExample) {
   history = [];
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView("all");
-  byId("example-note").hidden = !isExample;
-  byId("example-name").textContent = data.project;
   /* a saved page holds its own graph, there is nothing to forget */
   byId("forget").hidden = !!F2_SNAPSHOT || !!isExample;
   buildLocations();
@@ -777,8 +775,10 @@ async function restore() {
   const last = await recall("graph");
   if (asked() || !last) {
     byId("own").hidden = !last;
+    if (F2_DEMO) byId("example").value = (asked() || F2_DEMO[0]).id;
     return showExample();
   }
+  byId("example").selectedIndex = -1; /* own folder shown: picking any example then counts as a change */
   remembered = Boolean(await recall("folder"));
   load(last);
   byId("rescan").hidden = !remembered;
@@ -786,18 +786,16 @@ async function restore() {
 
 function listExamples() {
   if (!F2_DEMO) return;
-  for (const example of F2_DEMO) {
-    const link = make("a", "btn", example.title);
-    link.href = "?example=" + example.id;
-    byId("examples").querySelector("div").append(link);
-  }
+  const list = byId("example");
+  for (const example of F2_DEMO) list.append(new Option(example.title, example.id));
+  list.onchange = () => (location.search = "?example=" + list.value);
   byId("own").href = location.pathname;
   byId("examples").hidden = false;
 }
 
 /* First visit: the card stays open over a finished example. A shared link goes straight to the graph. */
 async function showExample() {
-  if (!F2_DEMO) return void (byId("example-note").hidden = byId("progress").hidden = true);
+  if (!F2_DEMO) return void (byId("progress").hidden = true);
   const chosenExample = asked() || F2_DEMO[0];
   try {
     await progress("Loading the " + chosenExample.title + " example… This can take a while on a phone.");

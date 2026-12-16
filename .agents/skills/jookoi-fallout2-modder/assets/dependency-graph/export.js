@@ -34,6 +34,63 @@
   ];
   const CHECKS = Object.assign({}, ...CATEGORIES.map(([, checks]) => checks));
 
+  const SKILL = "https://github.com/equilerex/jookoi-fallout2-modder/tree/main/.agents/skills/jookoi-fallout2-modder";
+  /* goes under the report heading. Folded, so the findings stay near the top */
+  const DEEPER_SCAN = [
+    "> **This is a rough listing** from the quick checks of the dependency page. For a more accurate scan, ask an AI assistant that has the [jookoi-fallout2-modder skill](" + SKILL + "), or run the [scripts](" + SKILL + "/scripts) yourself.",
+    "",
+    "<details>",
+    "<summary>How to run the scripts in a Windows terminal (PowerShell)</summary>",
+    "",
+    "Needs [Python 3](https://www.python.org/downloads/) and [Git](https://git-scm.com/download/win). Replace the `C:\\...` paths with your own. The checks do not change your mod.",
+    "",
+    "Get the scripts once:",
+    "",
+    "```powershell",
+    "git clone https://github.com/equilerex/jookoi-fallout2-modder.git",
+    "cd jookoi-fallout2-modder\\.agents\\skills\\jookoi-fallout2-modder\\scripts",
+    "```",
+    "",
+    "**Whole mod, the main check** (compiled scripts and dialog files). `--engine` is `ce`, `sfall` or `dual`:",
+    "",
+    "```powershell",
+    "python validate_mod.py --mod-dir \"C:\\MyMod\" --game-dir \"C:\\Games\\Fallout2\" --engine ce --lang english --report-md \"C:\\reports\\audit.md\"",
+    "```",
+    "",
+    "**Single checks:**",
+    "",
+    "```powershell",
+    "# which tools and folders were found, and what is missing. Run this first if something fails",
+    "python f2_info.py",
+    "",
+    "# .msg syntax: braces, duplicate ids, too long fields. Needs Python only",
+    "python msg_lint.py \"C:\\MyMod\\text\\english\" --report-md \"C:\\reports\\msg-lint.md\"",
+    "",
+    "# lines a translation is missing compared with English",
+    "python msg_compare.py \"C:\\MyMod\\text\" --reference english --report-md \"C:\\reports\\translations.md\"",
+    "",
+    "# one script source against an engine. Needs compile.exe (sslc)",
+    "python check_ssl.py \"C:\\MyMod\\source\\myscript.ssl\" --engine ce --compiler \"C:\\tools\\compile.exe\" --headers \"C:\\tools\\headers\"",
+    "",
+    "# decompile .int files to read the code. Needs int2ssl.exe",
+    "python decompile.py \"C:\\MyMod\\scripts\" --out \"C:\\reports\\decompiled\" --decompiler \"C:\\tools\\int2ssl.exe\"",
+    "",
+    "# list sources that are not compiled or out of date. Needs compile.exe",
+    "python build_sources.py \"C:\\MyMod\" --list",
+    "```",
+    "",
+    "**This report again, without the browser** (needs [Node.js](https://nodejs.org/)):",
+    "",
+    "```powershell",
+    "node build-dependency-graph.js \"C:\\MyMod\" --engine ce --export \"C:\\reports\\issues.md\"",
+    "```",
+    "",
+    "Every script lists its options with `--help`.",
+    "",
+    "</details>",
+    "",
+  ];
+
   function issuesMarkdown(data, everything) {
     const all = issues(data, everything);
     const nodes = new Map(data.nodes.map((n) => [n.label, n]).filter(([, n]) => n.kind === "script"));
@@ -45,7 +102,7 @@
       .map(([name, checks]) => [name, Object.entries(checks).map(([check, [title, verify]]) => ({ check, title, verify, rows: all.filter((i) => i.check === check) })).filter((g) => g.rows.length)])
       .filter(([, groups]) => groups.length);
     const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + scripts(all) + " scripts, " + count("error") + " errors, " + count("warning") + " warnings.", "",
-      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", ""];
+      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", "", ...DEEPER_SCAN];
     if (categories.length) {
       out.push("| Category | Problem | Findings | Scripts |", "|---|---|---:|---:|");
       for (const [name, groups] of categories) for (const g of groups) out.push("| " + name + " | " + g.title + " | " + g.rows.length + " | " + scripts(g.rows) + " |");

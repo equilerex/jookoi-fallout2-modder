@@ -284,6 +284,9 @@ summary:hover { color: var(--blue); }
 #bar i { animation-name: sweep; will-change: transform; }
 @keyframes sweep { from { transform: translateX(0); } 50% { transform: translateX(185%); } to { transform: translateX(0); } }
 #examples a.btn { text-decoration: none; text-align: center; }
+#examples { margin: 12px 0; }
+#examples label { display: block; margin-bottom: 4px; }
+#examples p { margin: 6px 0 0; }
 
 </style>
 </head>
@@ -380,7 +383,12 @@ summary:hover { color: var(--blue); }
   </div>
   <div id="empty"><div class="card">
     <h2>Open a game or mod</h2>
-    <p id="example-note">Behind this box: <b id="example-name">an example</b>.</p>
+    <div id="examples" hidden>
+      <label for="example">Default example</label>
+      <select id="example"></select>
+      <p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p>
+      <p><a id="own" hidden>Back to my folder</a></p>
+    </div>
     <p>To graph your own game or mod, open its folder. Best is the one with <b>master.dat</b>, your mod installed in <b>mods/</b>.</p>
     <button class="btn btn--primary btn--wide" id="pick2">Open folder</button>
     <p class="dim">For folders outside system locations. Remembered, with Rescan.</p>
@@ -389,7 +397,6 @@ summary:hover { color: var(--blue); }
     <div id="progress"><div id="status">Loading…</div><div id="bar"><i></i></div></div>
     <button class="btn btn--wide" id="forget" hidden title="Forget the folder you opened and its graph">Clear my folder</button>
     <button class="btn btn--wide" id="card-close" hidden>Close and look around</button>
-    <div id="examples" hidden><p class="dim">Examples to share:</p><div class="buttons"></div><p class="dim">Dialogue is copyrighted. Open your own copy to read it.</p><p><a id="own" hidden>Back to my folder</a></p></div>
     <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a></p>
   </div></div>
 </main>
@@ -5520,6 +5527,63 @@ else globalThis.F2Theme = theme;
   ];
   const CHECKS = Object.assign({}, ...CATEGORIES.map(([, checks]) => checks));
 
+  const SKILL = "https://github.com/equilerex/jookoi-fallout2-modder/tree/main/.agents/skills/jookoi-fallout2-modder";
+  /* goes under the report heading. Folded, so the findings stay near the top */
+  const DEEPER_SCAN = [
+    "> **This is a rough listing** from the quick checks of the dependency page. For a more accurate scan, ask an AI assistant that has the [jookoi-fallout2-modder skill](" + SKILL + "), or run the [scripts](" + SKILL + "/scripts) yourself.",
+    "",
+    "<details>",
+    "<summary>How to run the scripts in a Windows terminal (PowerShell)</summary>",
+    "",
+    "Needs [Python 3](https://www.python.org/downloads/) and [Git](https://git-scm.com/download/win). Replace the `C:\\...` paths with your own. The checks do not change your mod.",
+    "",
+    "Get the scripts once:",
+    "",
+    "```powershell",
+    "git clone https://github.com/equilerex/jookoi-fallout2-modder.git",
+    "cd jookoi-fallout2-modder\\.agents\\skills\\jookoi-fallout2-modder\\scripts",
+    "```",
+    "",
+    "**Whole mod, the main check** (compiled scripts and dialog files). `--engine` is `ce`, `sfall` or `dual`:",
+    "",
+    "```powershell",
+    "python validate_mod.py --mod-dir \"C:\\MyMod\" --game-dir \"C:\\Games\\Fallout2\" --engine ce --lang english --report-md \"C:\\reports\\audit.md\"",
+    "```",
+    "",
+    "**Single checks:**",
+    "",
+    "```powershell",
+    "# which tools and folders were found, and what is missing. Run this first if something fails",
+    "python f2_info.py",
+    "",
+    "# .msg syntax: braces, duplicate ids, too long fields. Needs Python only",
+    "python msg_lint.py \"C:\\MyMod\\text\\english\" --report-md \"C:\\reports\\msg-lint.md\"",
+    "",
+    "# lines a translation is missing compared with English",
+    "python msg_compare.py \"C:\\MyMod\\text\" --reference english --report-md \"C:\\reports\\translations.md\"",
+    "",
+    "# one script source against an engine. Needs compile.exe (sslc)",
+    "python check_ssl.py \"C:\\MyMod\\source\\myscript.ssl\" --engine ce --compiler \"C:\\tools\\compile.exe\" --headers \"C:\\tools\\headers\"",
+    "",
+    "# decompile .int files to read the code. Needs int2ssl.exe",
+    "python decompile.py \"C:\\MyMod\\scripts\" --out \"C:\\reports\\decompiled\" --decompiler \"C:\\tools\\int2ssl.exe\"",
+    "",
+    "# list sources that are not compiled or out of date. Needs compile.exe",
+    "python build_sources.py \"C:\\MyMod\" --list",
+    "```",
+    "",
+    "**This report again, without the browser** (needs [Node.js](https://nodejs.org/)):",
+    "",
+    "```powershell",
+    "node build-dependency-graph.js \"C:\\MyMod\" --engine ce --export \"C:\\reports\\issues.md\"",
+    "```",
+    "",
+    "Every script lists its options with `--help`.",
+    "",
+    "</details>",
+    "",
+  ];
+
   function issuesMarkdown(data, everything) {
     const all = issues(data, everything);
     const nodes = new Map(data.nodes.map((n) => [n.label, n]).filter(([, n]) => n.kind === "script"));
@@ -5531,7 +5595,7 @@ else globalThis.F2Theme = theme;
       .map(([name, checks]) => [name, Object.entries(checks).map(([check, [title, verify]]) => ({ check, title, verify, rows: all.filter((i) => i.check === check) })).filter((g) => g.rows.length)])
       .filter(([, groups]) => groups.length);
     const out = ["# Issues: " + data.project, "", "Engine: " + data.engine + ". " + scripts(all) + " scripts, " + count("error") + " errors, " + count("warning") + " warnings.", "",
-      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", ""];
+      "Found by reading the files. Whether the game reaches the code is not checked. Tick a box once you have verified it.", "", ...DEEPER_SCAN];
     if (categories.length) {
       out.push("| Category | Problem | Findings | Scripts |", "|---|---|---:|---:|");
       for (const [name, groups] of categories) for (const g of groups) out.push("| " + name + " | " + g.title + " | " + g.rows.length + " | " + scripts(g.rows) + " |");
@@ -6040,8 +6104,6 @@ function load(result, keepCard, isExample) {
   history = [];
   byId("trace").hidden = byId("leave-focus").hidden = true;
   markView("all");
-  byId("example-note").hidden = !isExample;
-  byId("example-name").textContent = data.project;
   /* a saved page holds its own graph, there is nothing to forget */
   byId("forget").hidden = !!F2_SNAPSHOT || !!isExample;
   buildLocations();
@@ -6720,8 +6782,10 @@ async function restore() {
   const last = await recall("graph");
   if (asked() || !last) {
     byId("own").hidden = !last;
+    if (F2_DEMO) byId("example").value = (asked() || F2_DEMO[0]).id;
     return showExample();
   }
+  byId("example").selectedIndex = -1; /* own folder shown: picking any example then counts as a change */
   remembered = Boolean(await recall("folder"));
   load(last);
   byId("rescan").hidden = !remembered;
@@ -6729,18 +6793,16 @@ async function restore() {
 
 function listExamples() {
   if (!F2_DEMO) return;
-  for (const example of F2_DEMO) {
-    const link = make("a", "btn", example.title);
-    link.href = "?example=" + example.id;
-    byId("examples").querySelector("div").append(link);
-  }
+  const list = byId("example");
+  for (const example of F2_DEMO) list.append(new Option(example.title, example.id));
+  list.onchange = () => (location.search = "?example=" + list.value);
   byId("own").href = location.pathname;
   byId("examples").hidden = false;
 }
 
 /* First visit: the card stays open over a finished example. A shared link goes straight to the graph. */
 async function showExample() {
-  if (!F2_DEMO) return void (byId("example-note").hidden = byId("progress").hidden = true);
+  if (!F2_DEMO) return void (byId("progress").hidden = true);
   const chosenExample = asked() || F2_DEMO[0];
   try {
     await progress("Loading the " + chosenExample.title + " example… This can take a while on a phone.");
