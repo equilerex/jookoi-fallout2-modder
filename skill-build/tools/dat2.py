@@ -15,53 +15,12 @@ the contents of the game's archives are copyrighted. Python standard library onl
 """
 import argparse
 import fnmatch
-import struct
 import sys
-import zlib
+from contextlib import ExitStack
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".agents" / "skills" / "jookoi-fallout2-modder" / "scripts"))
 
-
-class DatArchive:
-    def __init__(self, path):
-        self.path = Path(path)
-        self.fh = open(self.path, "rb")
-        self.fh.seek(0, 2)
-        size = self.fh.tell()
-        if size < 16:
-            raise ValueError("%s: too small for a DAT2 archive" % path)
-        self.fh.seek(size - 8)
-        tree_size, data_size = struct.unpack("<II", self.fh.read(8))
-        if data_size != size:
-            raise ValueError("%s: size field %d does not match file size %d (not DAT2?)" % (path, data_size, size))
-        dir_start = size - 8 - tree_size
-        self.fh.seek(dir_start)
-        count = struct.unpack("<I", self.fh.read(4))[0]
-        blob = self.fh.read(tree_size - 4)
-        self.entries = {}
-        pos = 0
-        for _ in range(count):
-            n = struct.unpack_from("<I", blob, pos)[0]
-            pos += 4
-            name = blob[pos:pos + n].decode("latin-1")
-            pos += n
-            comp, real, packed, off = struct.unpack_from("<BIII", blob, pos)
-            pos += 13
-            self.entries[name.replace("\\", "/").lower()] = (name.replace("\\", "/"), comp, real, packed, off)
-
-    def names(self):
-        return [v[0] for v in self.entries.values()]
-
-    def has(self, name):
-        return name.replace("\\", "/").lower() in self.entries
-
-    def read(self, name):
-        _n, comp, real, packed, off = self.entries[name.replace("\\", "/").lower()]
-        self.fh.seek(off)
-        raw = self.fh.read(packed)
-        return zlib.decompress(raw) if comp else raw
-
-    def close(self):
-        self.fh.close()
+from f2resources import DatArchive
 
 
 def open_all(spec):
@@ -86,32 +45,33 @@ def main():
     s.add_argument("archive")
     s.add_argument("names", nargs="+")
     a = ap.parse_args()
-    arcs = open_all(a.archive)
-    if a.cmd in ("list", "extract"):
-        seen = set()
-        pat = a.match.lower()
-        for ar in arcs:
-            for key, (name, comp, real, packed, off) in sorted(ar.entries.items()):
-                if key in seen or not fnmatch.fnmatch(key, pat):
-                    continue
-                seen.add(key)
-                if a.cmd == "list":
-                    print("%s\t%d\t%s" % (name, real, ar.path.name) if a.long else name)
-                else:
-                    dest = Path(a.out) / name
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(ar.read(name))
-    elif a.cmd == "cat":
-        for ar in arcs:
-            if ar.has(a.name):
-                sys.stdout.buffer.write(ar.read(a.name))
-                return
-        sys.exit("not found: %s" % a.name)
-    else:
-        missing = [n for n in a.names if not any(ar.has(n) for ar in arcs)]
-        for n in missing:
-            print("missing: %s" % n)
-        sys.exit(1 if missing else 0)
+    with ExitStack() as stack:
+        arcs = [stack.enter_context(DatArchive(p)) for p in a.archive.split(",") if p]
+        if a.cmd in ("list", "extract"):
+            seen = set()
+            pat = a.match.lower()
+            for ar in arcs:
+                for key, (name, comp, real, packed, off) in sorted(ar.entries.items()):
+                    if key in seen or not fnmatch.fnmatch(key, pat):
+                        continue
+                    seen.add(key)
+                    if a.cmd == "list":
+                        print("%s\t%d\t%s" % (name, real, ar.path.name) if a.long else name)
+                    else:
+                        dest = Path(a.out) / name
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        dest.write_bytes(ar.read(name))
+        elif a.cmd == "cat":
+            for ar in arcs:
+                if ar.has(a.name):
+                    sys.stdout.buffer.write(ar.read(a.name))
+                    return
+            sys.exit("not found: %s" % a.name)
+        else:
+            missing = [n for n in a.names if not any(ar.has(n) for ar in arcs)]
+            for n in missing:
+                print("missing: %s" % n)
+            sys.exit(1 if missing else 0)
 
 
 if __name__ == "__main__":

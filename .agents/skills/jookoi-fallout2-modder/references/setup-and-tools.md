@@ -117,10 +117,32 @@ The scanner reads source bytes and does not modify message files. It checks dupl
 
 The scanner attempts recovery after delimiter damage so later records can still be checked. Findings after a recovery point are provisional. Review them, fix the source, then rerun the full scan. A clean rerun is required before treating the file as validated.
 
-Compare translations by pointing at the `text/` root:
+## Scan a compiled mod
+
+`validate_mod.py` scans every `.int` under the mod's `scripts/` folder against the selected engine, along with every effective `.msg` file in the selected language (including mod-only files). It checks indexed opcode, metarule and hook support, script naming and hook loading rules, `scripts.lst` local-variable limits, `.msg` syntax and duplicates, and literal message references (recording the message-list ID, call op, procedure, bytecode offset, and nearby numbered `.msg` lines for missing IDs). With a versioned profile or `--release-dir`, it resolves `scripts.lst` and messages across the selected release's loose folders, enabled mods, and archives. See [`examples/validation-profile.example.json`](../examples/validation-profile.example.json); paths are relative to that JSON file. It also flags hooks registered from multiple scripts because CE and sfall call those scripts in opposite registration order.
+
+```console
+python "<skill dir>/scripts/validate_mod.py" --profile path/to/validation-profile.json --engine dual --report-md reports/mod.md --out reports/mod.json
+python "<skill dir>/scripts/validate_mod.py" --profile path/to/validation-profile.json --engine ce --out reports/mod-ce.json --report-md reports/mod-ce.md
+python "<skill dir>/scripts/validate_mod.py" --profile path/to/validation-profile.json --engine sfall --out reports/mod-sfall.json --report-md reports/mod-sfall.md
+python "<skill dir>/scripts/validate_mod.py" --profile path/to/validation-profile.json --engine ce --graph-out reports/dependencies-ce.json
+```
+
+The JSON summary goes to stdout; `--out` saves the full findings as JSON and `--report-md` writes one reviewable Markdown report with errors first and a summary table by check. Exit code 1 means findings need review; the report distinguishes errors from unresolved checks. For a browsable dependency graph, see [Dependency graph](#dependency-graph). This is a compiled-script and effective-message pass: it does not compile `.ssl`, parse `.map`/`.pro` attachments, scan runtime `set_script`/`create_object_sid` assignments, validate broad cross-file game-data links, or prove that code behaves correctly in game. Any runtime layer the profile cannot establish is reported as not checked. The original Steam installation may be used for a separate vanilla comparison, but it never fills a missing resource in the selected release's runtime chain.
+
+When `game_dir` is set in the profile, missing runtime MSG files and IDs include a separate presence check against the original install's resource files. A vanilla match is shown as comparison evidence and remains a runtime error until the selected release itself supplies it.
+
+For one script, `check_ssl.py` uses the same profile resolver while keeping the existing direct `--msg-dir` workflow available:
+
+```console
+python "<skill dir>/scripts/check_ssl.py" path/to/script.ssl --engine ce --profile path/to/validation-profile.json
+```
+
+## Compare translations
+
+Point the comparer at the `text/` root. Create the report directory first. Select the affected locale for a focused check, or omit `--locale` when reviewing every translation.
 
 ```text
-python "<skill dir>/scripts/msg_compare.py" path/to/text --reference english
 python "<skill dir>/scripts/msg_compare.py" path/to/text --reference english --locale german --report-md reports/translations.md > reports/translations.json
 ```
 
@@ -148,8 +170,9 @@ The checker's compiler invocation includes quiet/logo/preprocess flags and the c
 | `decompile.py` | Recover readable SSL-like text and identify likely names/flag classes | Original source fidelity or successful recovery of every INT |
 | `msg_lint.py` | Find structural `.msg` risks across one file or a directory | Correct dialogue flow or runtime message lookup |
 | `msg_compare.py` | Compare message IDs/files across language folders | Translation quality or missing runtime-generated text |
+| `validate_mod.py` | Scan compiled scripts and effective `.msg` files across a mod, including API/engine support, literal message references (with list IDs and nearby `.msg` lines), `.msg` syntax, script list rules and multi-script hook-order risks | SSL compilation, `.map`/`.pro` attachments, runtime script assignments, broad game-data relationships or runtime behavior |
 
-The current scripts do not cover cross-file prototype, map, GAM, AI, party, quest, or world-map consistency. Comprehensive full-mod validation is future work for the skill and may combine these domain checks with AI review. It is not available as a complete workflow yet.
+The project scan is one layer of a broader review. Cross-file prototype, map, GAM, AI, party, quest, and world-map consistency still require focused inspection and AI review; those relationships are not yet deterministic validator checks.
 
 ## After any fix
 
@@ -160,3 +183,17 @@ The current scripts do not cover cross-file prototype, map, GAM, AI, party, ques
 5. Test in each target engine when behavior, load order, or engine-specific support matters.
 
 Keep the report's input paths, engine, compiler/decompiler versions, command options, and limits clear enough for someone else to sanity-check the result.
+
+## Dependency graph
+
+Plain HTML and JavaScript. No Python, server or network. Not the same scan as `validate_mod.py`.
+
+- Open [`assets/dependency-graph-viewer.html`](../assets/dependency-graph-viewer.html) and pick a folder. The game folder gives quests, towns and all text. A mod or source folder alone also works.
+- The page can be hosted as a static file. It holds no game data, each visitor picks their own folder.
+- "Save as HTML" or `node "<skill dir>/scripts/build-dependency-graph.js" <project> --out graph.html [--engine sfall]` writes one shareable file. It contains the game's text unless "with dialog text" is unticked.
+- Results as files, from the Export menu or the command line: `<project> --export issues.md|issues.csv|graph.json`, or `--export tree.md --tree <node name> [--depth 3]` for one dependency tree. For review work, read `issues.md` or a tree, not the whole JSON.
+- `--install-hooks` (with `<repository> --out graph.html`) rebuilds after commit, merge, checkout and rebase. Add `--pre-commit` to stage the file into each commit instead.
+- Faults in scripts no map uses are hidden by default, in the page and in issue exports (`--include-unused` keeps them).
+- Errors are static findings. Whether the game reaches the code is not checked. A script marked "on no map" may be unused.
+- Not scanned: prototypes, world map encounters, map and local variables. `.ssl` without `.int` is matched by name only.
+- Sources are in `assets/dependency-graph/`. After editing, rebuild the viewer (the command with no arguments) and run the repo's `skill-build/tools/check_graph_page.js`.

@@ -12,6 +12,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
 | `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
 | `check_hooks.py [repo_root] [--expected-count N]` | checks hook table columns, unique ids/names, sources, API detail names/numbers, and known special cases |
+| `check_graph_page.js <page.html> --shots <dir> [--folder <project>]` | loads the dependency graph page in headless Chrome or Edge with the network off; checks drag, search, filters, quest chains, save and reload, and writes screenshots |
 | `check_doc_samples.py [file.md ...]` | compiles the SSL samples as printed in the references. Run after every edit of a sample |
 | `check_call_sites.py <fallout2.exe> <define_extra.h> <sfall_script_hooks.h>` | proves that the `RMOBJ_*` constants are call return addresses, shows which ones CE knows, and lists every call without a constant |
 | `dat2.py` | lists and extracts files from Fallout 2 `.dat` archives, read only. Never extract game files into this repo |
@@ -24,6 +25,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `run_up_compile.py` | compiles a sample of Unofficial Patch scripts on a copy |
 | `run_ce_false_positives.py` | runs `check_ssl.py` on CE's own test scripts. An error there is a real problem or a bug in the check |
 | `run_mod_scan.py` | `.int`-only checks over a whole mod |
+| Shipped `scripts/validate_mod.py` | whole-mod `.int` scan for users; adds a cross-script warning when CE/sfall hook execution order can differ. `run_mod_scan.py` remains the compact build/research scanner. |
 | `run_msg_hash_check.py` | proves that `msg_lint.py` changes no file |
 | Shipped `scripts/msg_lint.py` | checks `.msg` syntax, IDs and field limits; `--report-md` adds numbered source context and rerun guidance. Continues after bad IDs and uses marked best-effort recovery after delimiter damage. |
 | `../tests/test_validators.py` | unit tests. Set `F2_WORKSPACE` to include the ones that need the clones |

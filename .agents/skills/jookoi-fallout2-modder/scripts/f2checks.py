@@ -53,15 +53,22 @@ CHECKS = {
     "and-or-unguarded": "plain and/or whose right side looks unsafe without the left side",
     "msg-id-missing": "message id used by the script is not in the .msg file",
     "msg-file-missing": "the script's .msg file was not found",
+    "msg-file-unresolved": "the effective .msg file could not be established across runtime layers",
+    "msg-id-unresolved": "a message id could not be checked because fallback or layer coverage is unresolved",
     "msg-id-not-literal": "message id or list is not a literal, cannot be checked",
     "msg-not-checked": "message ids were not checked because no .msg folder was given",
+    "source-not-checked": "compiled .int input does not contain source needed for source-level checks",
     "msg-list-unresolved": "message list number could not be mapped to a file",
     "msg-parse-problem": "the .msg file itself has a format problem",
     "lst-entry-missing": "scripts.lst has no entry for this script",
     "lst-name-too-long": "script base name is longer than 13 characters",
     "lst-local-vars-too-low": "local_vars in scripts.lst is lower than the highest local variable used",
     "lst-not-checked": "scripts.lst was not given",
+    "scripts-lst-unresolved": "the effective scripts.lst could not be established across runtime layers",
+    "scripts-lst-missing": "scripts.lst was absent from all selected runtime layers",
+    "resource-layer-unresolved": "a configured runtime resource layer could not be enumerated or resolved",
     "global-script-in-scripts-lst": "a gl*.int script that registers hooks is listed in scripts.lst, so CE does not load it as a global script",
+    "hook-order-engine-difference": "multiple mod scripts register the same hook, whose execution order differs between CE and sfall",
     "local-var-not-literal": "local variable index is not a literal, cannot be checked",
     "stack-walk-gave-up": "an argument could not be traced in the bytecode, the call was not checked",
     "compare-different": "recompiled code differs from the original",
@@ -598,10 +605,16 @@ _LVAR_RE = re.compile(r"local_vars\s*=\s*(\d+)", re.I)
 
 def parse_scripts_lst(path) -> list[dict]:
     """One dict per physical line: index, base, local_vars, raw. Reads bytes as latin-1 so nothing is lost."""
-    text = Path(path).read_bytes().decode("latin-1")
+    return parse_scripts_lst_bytes(Path(path).read_bytes())
+
+
+def parse_scripts_lst_bytes(data: bytes) -> list[dict]:
+    """Parse the bytes returned by a virtual resource resolver."""
+    text = data.decode("latin-1")
     out = []
-    for i, raw in enumerate(text.split("\n")):
-        if i == len(text.split("\n")) - 1 and raw == "":
+    lines = text.split("\n")
+    for i, raw in enumerate(lines):
+        if i == len(lines) - 1 and raw == "":
             break
         line = raw.rstrip("\r")
         low = line.lower()
@@ -614,6 +627,159 @@ def parse_scripts_lst(path) -> list[dict]:
                 lv = int(m.group(1))
         out.append({"index": i, "base": base, "local_vars": lv, "raw": line, "has_int": j >= 0})
     return out
+
+
+def _comparison_msg_evidence(comparison_resolver, script_base, message_id=None):
+    if comparison_resolver is None:
+        return None
+    path = "text/english/dialog/%s.msg" % script_base
+    result = comparison_resolver.resolve(path)
+    evidence = {"scope": "original-install comparison only; never satisfies runtime lookup",
+                **result.as_dict()}
+    if message_id is not None:
+        if result.status == "found":
+            ids = {entry.id for entry in parse_msg(result.content)[0]}
+            evidence["message_id_status"] = "present" if message_id in ids else "absent"
+        elif result.status == "absent":
+            evidence["message_id_status"] = "file-absent"
+        else:
+            evidence["message_id_status"] = "unresolved"
+    return evidence
+
+
+def _entry_line_number(raw_lines: list[str], start_line: int, entry_id: int) -> int:
+    """Find the actual line containing {entry_id}, skipping leading comments or blank lines."""
+    token = "{%d}" % entry_id
+    begin = max(0, start_line - 1)
+    limit = min(len(raw_lines), begin + 12)
+    for idx in range(begin, limit):
+        if token in raw_lines[idx]:
+            return idx + 1
+    for idx in range(begin, limit):
+        if "{" in raw_lines[idx]:
+            return idx + 1
+    return start_line
+
+
+def _nearby_msg_lines(sorted_ids: list[int], line_by_id: dict[int, tuple[int, str]], missing_id: int) -> list[str]:
+    """Return formatted surrounding numbered lines for a missing message ID."""
+    if not sorted_ids:
+        return []
+    prev_id = max((x for x in sorted_ids if x < missing_id), default=None)
+    next_id = min((x for x in sorted_ids if x > missing_id), default=None)
+    out = []
+    for candidate in (prev_id, next_id):
+        if candidate is not None:
+            line_no, raw = line_by_id[candidate]
+            out.append("%d: %s" % (line_no, raw))
+    return out
+
+
+def check_msg_refs_resolved(refs, script_base: str, resolver, language: str, file=None,
+                            lst_entries=None, comparison_resolver=None, emit_lint: bool = True):
+    """Resolve effective list and localized/English MSG records across runtime layers."""
+    findings, notes = [], []
+    if not refs:
+        return findings, notes
+    if lst_entries is None:
+        lst = resolver.resolve("scripts/scripts.lst")
+        if lst.status == "found":
+            lst_entries = parse_scripts_lst_bytes(lst.content)
+            notes.append({"check": "resource-winner", "resource": "scripts/scripts.lst", **lst.as_dict()})
+        elif lst.status == "unresolved":
+            findings.append(finding("scripts-lst-unresolved", "not-checked",
+                                     "effective scripts/scripts.lst could not be resolved: %s" % lst.reason,
+                                     file=file, resource="scripts/scripts.lst", resolution=lst.as_dict()))
+            return findings, notes
+        else:
+            findings.append(finding("scripts-lst-missing", "not-checked",
+                                     "no active scripts/scripts.lst was found in the selected runtime layers",
+                                     file=file, resource="scripts/scripts.lst", resolution=lst.as_dict()))
+            return findings, notes
+
+    lists = sorted({r["list"] for r in refs if r["list"] >= 1})
+    resolved = {}
+    for list_id in lists:
+        if list_id > len(lst_entries):
+            findings.append(finding("msg-list-unresolved", "error",
+                                     "message list %d is beyond the end of effective scripts.lst (%d lines)" % (list_id, len(lst_entries)),
+                                     file=file, message_list=list_id, scripts_list_lines=len(lst_entries)))
+        else:
+            resolved[list_id] = lst_entries[list_id - 1]["base"].strip()
+
+    cache = {}
+    for list_id, base in resolved.items():
+        msg_path = "text/%s/dialog/%s.msg" % (language, base)
+        localized = resolver.resolve(msg_path)
+        if localized.status == "absent" and language.lower() != "english":
+            selected = resolver.resolve("text/english/dialog/%s.msg" % base)
+            used_language = "english"
+        else:
+            selected = localized
+            used_language = language
+        if selected.status == "absent":
+            findings.append(finding("msg-file-missing", "error",
+                                     "effective message file %s was absent from all selected runtime layers" % selected.resource,
+                                     file=file, msg_file=base + ".msg", message_list=list_id,
+                                     resolution=selected.as_dict(),
+                                     comparison=_comparison_msg_evidence(comparison_resolver, base)))
+            continue
+        if selected.status == "unresolved":
+            findings.append(finding("msg-file-unresolved", "not-checked",
+                                     "message file %s could not be resolved: %s" % (selected.resource, selected.reason),
+                                     file=file, msg_file=base + ".msg", message_list=list_id,
+                                     resolution=selected.as_dict()))
+            continue
+        key = (selected.resource.lower(), selected.winner["layer"])
+        if key not in cache:
+            entries, parse_findings = parse_msg(selected.content)
+            ids = {e.id for e in entries}
+            raw_lines = selected.content.decode("latin-1", errors="replace").splitlines()
+            line_by_id = {}
+            for entry in entries:
+                actual_line = _entry_line_number(raw_lines, entry.line, entry.id)
+                raw = raw_lines[actual_line - 1] if 1 <= actual_line <= len(raw_lines) else ""
+                line_by_id[entry.id] = (actual_line, raw)
+            sorted_ids = sorted(line_by_id)
+            lint = []
+            if emit_lint:
+                lint, _summary = lint_msg(selected.content, selected.resource)
+                for item in lint:
+                    # Structural and duplicate warnings are about the winning file,
+                    # not the absent copy in the mod directory.
+                    findings.append(item)
+            cache[key] = (ids, entries, lint, sorted_ids, line_by_id)
+            notes.append({"check": "resource-winner", **selected.as_dict()})
+        ids, _entries, _lint, sorted_ids, line_by_id = cache[key]
+
+        fallback_ids = set()
+        fallback_resolution = None
+        if used_language.lower() != "english":
+            fallback_resolution = resolver.resolve("text/english/dialog/%s.msg" % base)
+            if fallback_resolution.status == "found":
+                fallback_ids = {e.id for e in parse_msg(fallback_resolution.content)[0]}
+                notes.append({"check": "resource-winner", **fallback_resolution.as_dict()})
+        seen = set()
+        for ref in refs:
+            if ref["list"] != list_id or ref["id"] in ids or ref["id"] in fallback_ids or ref["id"] in seen:
+                continue
+            seen.add(ref["id"])
+            if fallback_resolution is not None and fallback_resolution.status == "unresolved":
+                findings.append(finding("msg-id-unresolved", "not-checked",
+                                         "message id %d is missing from the localized file; English fallback could not be checked" % ref["id"],
+                                         file=file, procedure=ref.get("procedure"), offset=ref.get("offset"),
+                                         op=ref.get("op"), msg_file=base + ".msg", message_list=list_id,
+                                         message_id=ref["id"], resolution=fallback_resolution.as_dict()))
+            else:
+                nearby = _nearby_msg_lines(sorted_ids, line_by_id, ref["id"])
+                findings.append(finding("msg-id-missing", "error",
+                                         "message id %d (%s) is absent from effective %s" % (ref["id"], ref["op"], base + ".msg"),
+                                         file=file, procedure=ref.get("procedure"), offset=ref.get("offset"),
+                                         op=ref.get("op"), msg_file=base + ".msg", message_list=list_id,
+                                         message_id=ref["id"], language=used_language,
+                                         winner=selected.winner, nearby_lines=nearby,
+                                         comparison=_comparison_msg_evidence(comparison_resolver, base, ref["id"])))
+    return findings, notes
 
 
 

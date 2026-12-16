@@ -5,6 +5,8 @@ Two modes.
 
 1. New or edited script (source you wrote):
      check_ssl.py script.ssl --engine ce|sfall|dual [--msg-dir DIR] [--scripts-lst FILE] [-o out.int]
+   With a versioned runtime profile, use --profile PROFILE.json --engine ce|sfall to resolve the
+   effective scripts.lst and message files from the selected release's configured layers.
    Compiles with: compile.exe -q -l -p -I<headers> script.ssl  (no -s, default optimization),
    then scans the compiled .int: every opcode, every sfall_funcN metarule name and every literal
    hook number against assets/api-index.tsv for the chosen engine. Also checks entry procedure
@@ -34,6 +36,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import f2lib as L  # noqa: E402
 import f2checks as C  # noqa: E402
+import f2profile as P  # noqa: E402
+import f2resources as R  # noqa: E402
 
 LIMITS = [
     "Compiling proves syntax and names only. Argument types and run-time behaviour are not checked.",
@@ -60,12 +64,72 @@ def build_parser():
     p.add_argument("--fix-out", metavar="FILE", help="with --original: write the source with andAlso/orElse restored when the fix is verified")
     p.add_argument("--msg-dir", metavar="DIR", help="folder with the dialogue .msg files (text/<lang>/dialog)")
     p.add_argument("--scripts-lst", metavar="FILE", help="the mod's scripts/scripts.lst")
+    p.add_argument("--profile", metavar="JSON", help="use the selected release's archive-aware message resolver")
+    p.add_argument("--release-dir", metavar="DIR", help="runtime root override for --profile")
+    p.add_argument("--lang", default="english", help="message language for profile resolution (default english)")
     p.add_argument("-o", "--output", metavar="OUT.int", help="keep the compiled .int here when the compile succeeds")
     p.add_argument("--index", metavar="FILE", help="API index TSV (default: ../assets/api-index.tsv)")
     p.add_argument("--timeout", type=int, default=120, help="compiler timeout in seconds (default 120)")
     p.add_argument("-I", dest="includes", action="append", default=[], metavar="DIR", help="extra include folder (repeatable)")
     L.add_path_options(p)
     return p
+
+
+def message_checks(scan, script_base, args, file):
+    """Use legacy direct-folder checks or the shared runtime resource resolver."""
+    if not args.profile:
+        return C.check_msg_refs(scan.msg_refs, script_base, args.msg_dir,
+                                L.parse_scripts_lst(args.scripts_lst) if args.scripts_lst else None,
+                                file=file)
+    profile = P.load_profile(args.profile)
+    engine = args.engine or profile.get("engine")
+    if engine not in ("ce", "sfall"):
+        raise L.UsageError("--profile message checks require one target engine: ce or sfall")
+    if args.msg_dir or args.scripts_lst:
+        raise L.UsageError("--profile resolves effective message files and scripts.lst; omit --msg-dir and --scripts-lst")
+    profile["engine"] = engine
+    profile["language"] = args.lang or (profile.get("languages") or ["english"])[0]
+    if args.release_dir:
+        profile["release_dir"] = str(Path(args.release_dir).resolve())
+    layers, notes = P.discover_layers(profile, engine)
+    comparison_layers, _comparison_notes = P.discover_comparison_layers(profile)
+    if not layers:
+        notes.append("no runtime resource layers were resolved")
+    with R.ResourceResolver(layers) as resolver, R.ResourceResolver(comparison_layers) as comparison_resolver:
+        broken = [layer for layer in resolver.layers if layer.problem]
+        if broken:
+            notes.extend("%s: %s" % (layer.label, layer.problem) for layer in broken)
+        if notes:
+            findings = [C.finding("resource-layer-unresolved", "not-checked", note,
+                                  engine=engine, file=file) for note in notes]
+            if scan.msg_refs:
+                findings.append(C.finding(
+                    "msg-not-checked", "not-checked",
+                    "%d literal message reference(s) were not checked because runtime resource coverage is incomplete" % len(scan.msg_refs),
+                    engine=engine, file=file))
+            if scan.local_var_max >= 0:
+                findings.append(C.finding("lst-not-checked", "not-checked",
+                                          "effective scripts.lst checks were skipped because runtime resource coverage is incomplete",
+                                          engine=engine, file=file))
+            return findings, [{"runtime_layers": [layer.label for layer in resolver.layers], "status": "incomplete"}]
+        lst = resolver.resolve("scripts/scripts.lst")
+        if lst.status != "found":
+            check = "scripts-lst-unresolved" if lst.status == "unresolved" else "scripts-lst-missing"
+            findings = [C.finding(check, "not-checked", "effective scripts/scripts.lst could not be resolved",
+                                  engine=engine, file=file, resolution=lst.as_dict())]
+            if scan.msg_refs:
+                findings.append(C.finding("msg-not-checked", "not-checked",
+                                          "%d literal message reference(s) were not checked because scripts.lst was unavailable" % len(scan.msg_refs),
+                                          engine=engine, file=file))
+            return findings, []
+        entries = C.parse_scripts_lst_bytes(lst.content)
+        findings, _entry = C.check_lst(entries, script_base, scan.local_var_max,
+                                        scan.local_var_not_literal, file=file, engine=engine,
+                                        registers_hooks=scan.registers_hooks)
+        msg_findings, notes_out = C.check_msg_refs_resolved(scan.msg_refs, script_base, resolver,
+                                                            profile["language"], file=file, lst_entries=entries,
+                                                            comparison_resolver=comparison_resolver if comparison_layers else None)
+        return findings + msg_findings, notes_out
 
 
 def source_checks(text: str, path: str, include_dirs=()):
@@ -86,13 +150,13 @@ def mode_int_only(args, index):
     findings = list(scan.findings)
     findings += C.check_script_name_rules(src.stem, args.engine, scan.registers_hooks, file=str(src))
     lst_entries = None
-    if args.scripts_lst:
+    if args.scripts_lst and not args.profile:
         lst_entries = L.parse_scripts_lst(args.scripts_lst)
         lf, _e = C.check_lst(lst_entries, src.stem, scan.local_var_max, scan.local_var_not_literal, file=str(src), engine=args.engine, registers_hooks=scan.registers_hooks)
         findings += lf
-    mf, assumptions = C.check_msg_refs(scan.msg_refs, src.stem, args.msg_dir, lst_entries, file=str(src))
+    mf, assumptions = message_checks(scan, src.stem, args, str(src))
     findings += mf
-    findings.append(C.finding("compile-failed", "not-checked", "input is a compiled .int: source checks (entry names, stripped and computed procedures, and/or) were not done", file=str(src)))
+    findings.append(C.finding("source-not-checked", "not-checked", "input is a compiled .int: source checks (entry names, stripped and computed procedures, and/or) were not done", file=str(src)))
     return C.make_report("check_ssl", L.VERSION, str(src), findings, engine=args.engine, assumptions=assumptions, limits=LIMITS, stats=dict(scan.stats, hooks=len(scan.hooks), metarule_calls=len(scan.metarules), probes=scan.probe_count))
 
 
@@ -119,13 +183,13 @@ def mode_new(args, paths, index):
         base = src.stem
         findings += C.check_script_name_rules(base, args.engine, scan.registers_hooks, file=str(src))
         lst_entries = None
-        if args.scripts_lst:
+        if args.scripts_lst and not args.profile:
             lst_entries = L.parse_scripts_lst(args.scripts_lst)
             lf, _entry = C.check_lst(lst_entries, base, scan.local_var_max, scan.local_var_not_literal, file=str(src), engine=args.engine, registers_hooks=scan.registers_hooks)
             findings += lf
-        else:
+        elif not args.profile:
             findings.append(C.finding("lst-not-checked", "not-checked", "scripts.lst entry, name length and local_vars were not checked: no --scripts-lst given", file=str(src)))
-        mf, assumptions = C.check_msg_refs(scan.msg_refs, base, args.msg_dir, lst_entries, file=str(src))
+        mf, assumptions = message_checks(scan, base, args, str(src))
         findings += mf
         extra["stats"] = dict(scan.stats, hooks=len(scan.hooks), metarule_calls=len(scan.metarules), message_refs=len(scan.msg_refs), probes=scan.probe_count, local_var_max=scan.local_var_max)
     else:
@@ -255,8 +319,18 @@ def main(argv=None) -> int:
             raise L.UsageError("source file %s not found. Pass the path of an .ssl file." % args.source)
         if args.original and not Path(args.original).is_file():
             raise L.UsageError("--original %s not found. Pass the original compiled .int file." % args.original)
+        if args.profile:
+            prof = P.load_profile(args.profile)
+            if not args.engine:
+                args.engine = prof.get("engine")
+            if args.engine not in ("ce", "sfall"):
+                raise L.UsageError("--profile requires --engine ce or --engine sfall for message checks")
+            if args.original:
+                raise L.UsageError("--profile cannot be combined with --original decompile comparison mode")
         if not args.original and not args.engine:
             raise L.UsageError("--engine is required (ce, sfall or dual). Use dual when the script must run on both engines.")
+        if args.profile and args.msg_dir:
+            raise L.UsageError("--profile and --msg-dir are separate message lookup modes")
         if args.msg_dir and not Path(args.msg_dir).is_dir():
             raise L.UsageError("--msg-dir %s is not a folder." % args.msg_dir)
         if args.scripts_lst and not Path(args.scripts_lst).is_file():

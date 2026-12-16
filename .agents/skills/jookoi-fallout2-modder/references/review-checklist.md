@@ -5,9 +5,25 @@ Use this checklist when reviewing a proposed or existing mod change. Follow the 
 ## Establish what is being reviewed
 
 - Record the requested behavior, the mod folder, the changed files, and the intended engine or engines.
+- For a commit, inspect the commit diff and its parent. For uncommitted work, inspect staged and unstaged changes separately. Include new, renamed, and deleted files; do not infer scope from the summary alone.
 - Inspect nearby source and project conventions before judging a pattern. Check build scripts and headers for defines, include paths, preprocessing, and compiler flags that affect the result.
 - Keep original files unchanged. Compare the proposed diff with the source, then review generated output in a separate build or test copy.
 - When the engine target is unclear and changes the answer, ask. Otherwise state a safe assumption and assess portability.
+
+## Choose checks by change
+
+Run the narrow validator for changed files first. Use `scripts/validate_mod.py` for a compiled-project sweep when a build is available or the change can affect engine compatibility across scripts. These checks inspect files and write reports; they do not edit the mod.
+
+| Change under review | Run | Read alongside |
+|---|---|---|
+| New or changed `.ssl` | `scripts/check_ssl.py <file.ssl> --engine <ce\|sfall\|dual>` with the project's headers, `scripts.lst`, and dialogue folder when needed | `ssl-language.md`, `ssl-compiler.md`, `script-model.md`; `sfall-on-ce.md` for engine APIs |
+| Decompiled or recovered script | `scripts/check_ssl.py <file.ssl> --original <file.int> --engine <target>` | `ssl-compiler.md`, `review-checklist.md`; treat decompiled source as reconstructed |
+| `.msg` edit | `scripts/msg_lint.py <file-or-folder>` | `dialogue-and-msg.md` |
+| Translation or locale change | `scripts/msg_compare.py <text-root> --reference english` | `dialogue-and-msg.md`; review each target language |
+| Compiled mod or broad script/engine change | `scripts/validate_mod.py --mod-dir <mod> --engine <target> --out <report.json> --report-md <report.md>` | `setup-and-tools.md`, `sfall-on-ce.md`, and project compatibility notes |
+| Quest or connected game-data change | Run script/message checks for changed files, then trace the data chain manually | `recipes.md` (Pip-Boy quest), `data-and-config.md`, project-specific references |
+
+Use the full scan and individual checks together when both scopes matter. `validate_mod.py` currently reads compiled `.int` files and the selected language; it does not compile changed `.ssl`, consult `master.dat` or `patch000.dat`, compare all locales, or check every prototype/map/GAM/quest relationship. A finding that needs inherited archive contents must be checked against those archives before calling it a defect.
 
 ## Review evidence in this order
 
@@ -51,7 +67,23 @@ Follow identifiers across the files they connect. Check only the relevant chain,
 - For configuration, confirm the setting is read by the target engine and lives in the right file. Check load order and duplicate resource names when an edit appears to have no effect.
 - Do not claim that a referential check proves that the game loads the file or reaches the intended code path.
 
-The current scripts do not check every relationship across prototypes, maps, GAM, AI, party, quest, or world-map data. For those areas, inspect the connected project files and sources manually, then state any part not reviewed. Full cross-domain validation is planned for the skill and is not yet a complete available workflow.
+The compiled-mod scan does not check every relationship across prototypes, maps, GAM, AI, party, quest, or world-map data. For those areas, inspect the connected project files and sources manually, then state any part not reviewed. The AI review connects those references; the bundled scripts provide bounded checks, not a complete game-data validator.
+
+## Dialogue audit report
+
+For `.msg`-only syntax checks without compiled scripts, run `scripts/msg_lint.py <text-root> --report-md <report.md>` (and `scripts/msg_compare.py` when checking multiple languages).
+
+For a compiled-script and effective-message dialogue audit, run `scripts/validate_mod.py` with `--profile` or `--release-dir` when available so resource layers reflect the selected runtime. A mod-only scan does not establish effective archive contents. Inspect coverage separately for every selected engine before interpreting findings. A completed scan can exit 1 when it reports findings, so when stdout is blank check the exit code, stderr, and written report file.
+
+Deliver **one single Markdown report** covering all dialogue and text issues with actionable findings first (errors before warnings and not-checked items). For each reported call include:
+
+- The culprit script and exact source line, or a clearly labeled bytecode reconstruction with procedure and offset.
+- The message-list number, target `.msg` file, winning layer, missing ID or actual malformed text, and the next check.
+- Nearby numbered `.msg` lines so the gap or bad record can be verified (`validate_mod.py` attaches nearby lines to `msg-id-missing` and the source line to `.msg` syntax findings).
+
+Group repeated calls by script and list without dropping any affected ID. `validate_mod.py` does not parse `.map`/`.pro` records or scan runtime `set_script`/`create_object_sid` assignments yet, so label attachment evidence **attachment unresolved** unless MAP/PRO or runtime-assignment evidence was explicitly inspected. When MAP/PRO or runtime-assignment evidence is inspected, record the map header, spatial entry, object ID, or prototype PID, state the files, layers, and assignment types checked, and use these labels precisely: **attached**, **runtime assignment candidate**, **global**, **missing list entry**, **no attachment found in scanned data**, or **attachment unresolved**.
+
+Always mark reachability unchecked. Label missing files archive-unchecked when active archive coverage is absent, dynamic IDs not checked, and post-recovery findings provisional. Treat the historical Mutants Rising 57/124 split only as a cross-check, never as the current result. For bytecode-only findings, say that source is unavailable. For archive or attachment evidence that could not be inspected, say so explicitly.
 
 ## Report each finding clearly
 

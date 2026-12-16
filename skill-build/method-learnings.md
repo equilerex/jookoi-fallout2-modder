@@ -50,6 +50,7 @@ The method expects one official manual, one forum and one app to apply changes t
 | 36 | A sample that compiles can still do nothing. Compare its shape with real, working code | The dialogue sample had no `gsay_end`, so no conversation would appear. All 368 dialogue scripts of the mod have it | convert-docs: verify phase | open |
 | 37 | Rule: check every call path before confirming or removing a finding. Do not settle a code-versus-docs conflict from one comparison | Code and docs looked contradictory. The first claim (nothing matches) and the first correction (everything matches) were both wrong. Only a list of all 35 call paths settled it: 25 match, 10 differ | convert-docs: verify rules | open |
 | 38 | Treat the skill as the primary implementation and context-review partner; recommend external tools only for concrete task needs, and keep comprehensive validation as a skill workflow instead of a required standalone checker | Owner direction during phase 7: coding can be done through the skill, and its future full-mod validation should add AI triage and cross-file context beyond the current focused utilities | convert-docs: tool recommendations and validation architecture | open |
+| 39 | Route audits from the skill entrypoint to a short report checklist, with one evidence-rich worked row | The dialogue audit needs raw JSON/Markdown plus script, message, and attachment evidence; its one-shot plan specifies exact-call context and explicit unavailable-evidence labels | create-skill: task routing and review guidance | confirmed 2026-12-16 |
 
 ### Route by question and verify the installed package
 
@@ -67,3 +68,5 @@ Generalise each first: no Fallout names, paths from arguments.
 | `tools/fetch_issues.sh` | polite, resumable GitHub issue fetch |
 | `ce_matrix.py` | too specific to move. Its pattern (join sources, overrides file, `--check`) becomes a documented recipe |
 | `tools/find_thin_handlers.py` | the idea only: look for registered functions with empty bodies |
+
+- Binary format readers: compare output with an independent method before showing it. A header offset wrong by 4 bytes gave plausible script names and "0 unreadable maps"; only an older object-aware table exposed it (graph page, 2026-12-16).

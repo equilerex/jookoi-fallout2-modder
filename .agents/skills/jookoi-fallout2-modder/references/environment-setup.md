@@ -86,7 +86,7 @@ Use the tool's current upstream instructions and check its license before instal
 4. Put the result in an engine-specific test copy and test it in game when runtime behavior matters.
 5. After fixing reported problems, rerun the affected checks over the full relevant scope.
 
-The planned full-mod workflow will combine relevant deterministic checks with AI review across connected files and domains. Do not treat broader whole-build coverage as already available: use only the validators present in the installed skill version and state what remains unchecked. A compile or static report does not prove that a feature works in game or behaves the same in sfall and Community Edition.
+The current whole-mod validator scans compiled `.int` scripts, available `scripts.lst`, and one language's `.msg` files. It does not compile source or check every cross-file game-data relationship. Combine it with individual source/message checks and AI review of connected files. A compile or static report does not prove that a feature works in game or behaves the same in sfall and Community Edition.
 
 ## Sources and limits
 

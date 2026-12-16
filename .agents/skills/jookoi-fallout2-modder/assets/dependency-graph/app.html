@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fallout 2 dependency graph</title>
+<style>
+:root{color-scheme:dark;--bg:#0f171e;--panel:#17232d;--line:#2a3b48;--text:#e7edf2;--dim:#93a7b5;--accent:#69d5c2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template:auto minmax(0,1fr)/260px minmax(0,1fr) 340px;background:var(--bg);color:var(--text);font:13px/1.45 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+header{grid-column:1/4;display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+button,select,input[type=search],.pick{background:var(--bg);color:var(--text);border:1px solid #3a4d5b;border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+button:hover,.pick:hover{border-color:var(--accent)}
+.pick{background:var(--accent);color:#08201c;font-weight:600}
+.searchbox{position:relative;width:320px}
+.searchbox input{width:100%;cursor:text}
+#results{position:absolute;z-index:10;top:100%;left:0;right:0;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px}
+#title{margin-left:auto;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header{flex-wrap:wrap}
+aside{overflow:auto;padding:10px 12px;background:var(--panel);min-height:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+main{position:relative;min-width:0;min-height:0}
+#graph{position:absolute;inset:0}
+#groups{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#empty{position:absolute;inset:0;z-index:5;display:grid;place-content:center;padding:30px;background:#0f171ee6}
+.card{max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 26px}
+.card h2{margin-bottom:8px}
+.card ul{margin:8px 0;padding-left:18px}
+.card .pick{display:inline-block;margin-top:8px}
+#progress{margin-top:14px}
+#bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:6px}
+#bar i{display:block;height:100%;width:35%;background:var(--accent);animation:slide 1.1s linear infinite}
+#bar i.measured{animation:none}
+@keyframes slide{from{margin-left:-35%}to{margin-left:100%}}
+.views button.on{border-color:var(--accent);color:var(--accent)}
+.line{margin:3px 0;padding:4px 7px;background:var(--bg);border-radius:4px;overflow-wrap:anywhere}
+.line.missing{border-left:3px solid #ff5468}
+.line mark{background:#5a4a12;color:inherit}
+.step{margin:2px 0 2px 10px;color:var(--accent);font-size:11px}
+#trace{background:#1d3a36;border:1px solid var(--accent);border-radius:6px;padding:4px 10px}
+aside select,aside input[type=search]{width:100%}
+h2{font-size:15px;margin:0;overflow-wrap:anywhere}
+h3,summary{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;margin:14px 0 5px}
+summary{cursor:pointer}
+p{margin:4px 0;overflow-wrap:anywhere}
+.row,.link{display:flex;align-items:center;gap:6px;width:100%}
+.link{background:none;border:0;border-radius:4px;padding:2px 4px;text-align:left}
+.link:hover{background:#223340}
+.more{width:100%;margin-top:4px;color:var(--dim)}
+.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dim{color:var(--dim);font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.bar{display:flex;gap:6px;margin:8px 0}
+.evidence{margin:0 0 3px 18px;overflow-wrap:anywhere}
+.finding{border-left:3px solid #ff5468;background:#231d27;padding:5px 8px;margin:5px 0;border-radius:3px;overflow-wrap:anywhere}
+.finding.warning{border-color:#f6bd60;background:#27241d}
+.finding.not-checked{border-color:#8d9aa5;background:#1d262e}
+</style>
+</head>
+<body>
+<header>
+  <button class="pick" id="pick">Open folder</button><input id="folder" type="file" webkitdirectory multiple hidden>
+  <button id="rescan" hidden title="Read the same folder again">Rescan</button>
+  <select id="engine" title="Engine to check against"><option value="ce">CE</option><option value="sfall">sfall</option></select>
+  <label title="Also scan scripts inside master.dat and other base game archives"><input id="base" type="checkbox"> base game scripts</label>
+  <div class="searchbox"><input id="search" type="search" placeholder="Search names, dialog text, quests, variables"><div id="results" hidden></div></div>
+  <span class="views"><button data-view="all" class="on">Everything</button> <button data-view="story">Story</button> <button data-view="text">Dialog</button> <button data-view="code">Code</button></span>
+  <label title="Selecting a node also follows the connections of what it connects to, until the trail ends. Stops at things half the game shares."><input id="linked" type="checkbox"> Interconnected</label>
+  <select id="reach" title="How far to follow connections"><option value="2">2 steps</option><option value="4" selected>4 steps</option><option value="6">6 steps</option><option value="999">all</option></select>
+  <span id="linked-count" class="dim"></span>
+  <button id="fit">Fit</button>
+  <button id="leave-focus" hidden>Show whole graph</button>
+  <span id="trace" hidden></span>
+  <span id="title"></span>
+  <button id="save" title="One self-contained HTML with this graph, to send or upload" hidden>Save as HTML</button>
+  <select id="export" hidden title="Download the scan results"><option value="">Export…</option><option value="issues.md">Issues (Markdown)</option><option value="issues.csv">Issues (CSV)</option><option value="tree.md">Tree of the selected node</option><option value="graph.json">Whole dependency graph (JSON)</option></select>
+  <label id="save-text-label" hidden><input id="save-text" type="checkbox" checked> with dialog text</label>
+</header>
+<aside id="left">
+  <h3>Location</h3><select id="location"><option value="">All locations</option></select>
+  <h3>Filter</h3>
+  <label class="row"><input id="problems" type="checkbox"> Only problems and unchecked</label>
+  <label class="row" title="Scripts that no map uses are usually leftovers. A prototype or another script can still attach one."><input id="hide-unused" type="checkbox" checked> Hide faults in unused scripts</label>
+  <label class="row"><input id="isolated" type="checkbox"> Only isolated</label>
+  <h3>Nodes</h3><div id="kinds"></div>
+  <h3 title="calls lines are drawn for the selected node; tick calls to draw all">Links</h3><div id="relations"></div>
+  <h3>Flagged</h3><div id="findings"></div>
+  <h3>Scan coverage</h3><div id="coverage"></div>
+</aside>
+<main><div id="graph"></div><div id="empty"><div class="card">
+  <h2>Pick your game folder</h2>
+  <p>Best: the folder that contains <b>fallout2.exe</b> and <b>master.dat</b>, with your mod installed in it (<b>mods/</b>). That gives quests, locations and all dialog text.</p>
+  <ul>
+    <li>A mod or source folder alone also works. Text and quests from the base game will be missing.</li>
+    <li>The page only reads the folder. It is remembered, so a refresh brings the graph straight back.</li>
+  </ul>
+  <button class="pick" id="pick2">Open project folder</button>
+  <div id="progress" hidden><div id="status"></div><div id="bar"><i></i></div></div>
+</div></div></main>
+<aside id="right"><div id="details"></div></aside>
+<!--SCRIPTS-->
+</body>
+</html>

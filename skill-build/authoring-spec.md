@@ -68,7 +68,6 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 - Keep reusable runtime assets in `assets/` and maintainer fixtures in `skill-build/`. Keep mechanical procedures in `scripts/`. Use exact name or ID lookups for generated tables and read only matching rows and their header.
 - Preserve enough source, limits, and engine distinctions to support decisions and future static validation. Remove repetition and generic explanation, not evidence that changes what the agent should do.
 - A domain validator should report deterministic facts with paths, line/record context, and severity. The AI review then classifies uncertainty, connects related findings, explains consequences, and requires a rerun after fixes. Never present heuristic recovery as a clean validation pass.
-- Before handoff, reconcile `findings/` and durable `_research/` conclusions against [`skill-build/knowledge-coverage.md`](knowledge-coverage.md). Promote reusable modder guidance into its owning reference or validator. Keep project-specific defects in the project reference and findings records. Leave raw extracts and bulk outputs in research storage unless a minimal fixture is needed.
 
 ## User-intent routing
 
@@ -87,7 +86,7 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 
 ## User-facing writing
 
-- Use the tracked repository copies of [`jookoi-write-casual-technical`](../.agents/skills/jookoi-write-casual-technical/SKILL.md) and [`jookoi-md-design`](../.agents/skills/jookoi-md-design/SKILL.md) for user-facing text/templates and Markdown layout. Keep responses quick to read and scan: lead with the useful answer, use short sentences and small lists, and omit sales language, repeated caveats, and internal architecture details.
+- Write in plain, short, scannable technical English.
 - Give enough context to act, but do not turn a simple capability question or status answer into a tutorial. Keep necessary uncertainty and validation limits in one clear sentence.
 - The shipped Fallout 2 modding skill must not mention or depend on other skills. Distill these points into a short `SKILL.md` communication rule: answer first, use plain direct language, keep replies scannable and proportional to the task, state uncertainty plainly, and avoid padding, hype, and canned closers.
 

@@ -164,6 +164,8 @@ class IntScanOnCompiled(unittest.TestCase):
             rc, rep, _ = run("check_ssl.py", out, "--engine", "ce")
             self.assertEqual(rc, 1)
             self.assertIn("opcode-missing-on-engine", checks(rep, "error"))
+            self.assertIn("source-not-checked", checks(rep, "not-checked"))
+            self.assertNotIn("compile-failed", checks(rep, "not-checked"))
 
 
 @unittest.skipUnless(HAVE_COMPILER and HAVE_DECOMPILER, "compiler or decompiler not found")

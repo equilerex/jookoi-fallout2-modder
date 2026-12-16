@@ -157,9 +157,10 @@ For a world-map location, follow its map row through city and world-map tables. 
 |---|---|
 | Dialogue `.msg` files and translations | Run `scripts/msg_lint.py` and `scripts/msg_compare.py` on the mod's `text/` root. Save Markdown reports with `--report-md`. |
 | Script names, engine API and literal message bindings | Run `scripts/check_ssl.py` with target engine, `scripts.lst`, and the correct message directory. |
-| Prototype, map, GAM, AI, party, quest, or world-map data | No complete bundled validator currently checks all cross-file rules. Use the correct editor, inspect connected indexes, and test in each target engine. |
+| Compiled script set plus one language | Run `scripts/validate_mod.py` for the whole-mod `.int` scan; it includes available `scripts.lst`, dialogue structure, and literal message references. |
+| Prototype, map, GAM, AI, party, quest, or world-map data | No bundled validator checks all cross-file rules. Use the correct editor, inspect connected indexes, trace links manually, and test in each target engine. |
 
-Reports are evidence for review, not proof that the game behaves correctly. If a check recovers from malformed input, treat findings after the recovery point as provisional. Fix the source, then rerun the full check and keep the clean report. Comprehensive cross-domain validation is planned as a skill workflow that combines focused checks with AI review. It is not complete yet, so report which file types and relationships remain unchecked.
+Reports are evidence for review, not proof that the game behaves correctly. If a check recovers from malformed input, treat findings after the recovery point as provisional. Fix the source, then rerun the full check and keep the clean report. The whole-mod script scan is not archive-aware: check missing message files or IDs against `master.dat` and `patch000.dat` before treating them as definite errors. Report which file types and relationships remain unchecked.
 
 ## Common failures
 
