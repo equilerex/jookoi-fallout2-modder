@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0b">
 <title>Fallout 2 dependency graph</title>
-<link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,AAABAAEAEBAAAAEAIABoBAAAFgAAACgAAAAQAAAAIAAAAAEAIAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wAlKSv/////AP///wD///8A////AP///wD///8AKzc7/yA7RP8SISj/HB8j/////wD///8A////AC83O/8uVGL/KFBd/xgtNv8kJyn/////AP///wD///8A////ADxxhP88fpT/MmBu/xEmL/8hJSf/////AC01N/82bID/T5qy/0+Wq/83a3r/IC0y/////wD///8A////AP///wBkr8D/iNnl/1aarP8lUGP/GiEk/ycnMv8wXHr/Qp21/4bb6P+N0+P/Ro2i/yQ9Rf8kJSb/////AP///wD///8AfrbC/5Dn+f9arMT/L2V6/xMfLP8UGm3/KlSd/2rN3v+d6/v/oNru/0iLmf8oUlz/KExY/xkrMv////8A////AFp6jf9zzuT/RqS2/yFSXv8MGUv/HRqr/yQisP9zncT/isbZ/z90jP8eQVH/MmZy/z13if8yYW7/JSwv/////wBQUXX/SGSx/w8wbf8JGUj/Gh5P/yYfvP9eVtv/Yme3/xonXf8IFE//Dhdb/xk7Wf86d4X/NWJt/////wD///8A////ADw4qf8NC43/GRtm/w8TJf8WGFj/Ly+D/yUmaP8OEF3/GyB4/xAVbf8FDlj/KUpm/zM/Qf////8A////AP///wD///8ALypL/zE1Wf8tUWn/IUla/w0gLf8OFVT/IiGM/x8ff/8IEWX/DBFh/yYlQv////8A////AP///wD///8A////AP///wAuO0z/ZK7L/3jF1f8qYXL/Dx54/1RK2/89Na3/EBBt/x8eSP////8A////AP///wD///8A////AP///wD///8A////AFWIlf990eL/QICN/yQvUv83LKf/MiWi/yghYP////8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A//8AAP//AAD/3wAAhwcAAIIHAACAAwAAgAEAAIAAAACAAQAAwAEAAOADAADwBwAA+A8AAP//AAD//wAA//8AAA==">
 <style>
 /* Wasteland bunker look: black plate, olive-gold headings, amber lamp for what is on, blue glow on hover.
  * Phone first. One dark theme. ui.js toggles body.menu-open, body.details-open and body.details-full. */
@@ -132,6 +131,9 @@ fieldset:disabled * { cursor: default; }
 .chips .row:has(input:not(:checked)) .dot { opacity: .3; }
 .chips .row:has(input:focus-visible) { outline: 2px solid var(--amber-bright); outline-offset: 2px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+/* the mod site's icon beside its link */
+.mr-link::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; background: url(data:image/x-icon;base64,AAABAAEAEBAAAAEAIABoBAAAFgAAACgAAAAQAAAAIAAAAAEAIAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wAlKSv/////AP///wD///8A////AP///wD///8AKzc7/yA7RP8SISj/HB8j/////wD///8A////AC83O/8uVGL/KFBd/xgtNv8kJyn/////AP///wD///8A////ADxxhP88fpT/MmBu/xEmL/8hJSf/////AC01N/82bID/T5qy/0+Wq/83a3r/IC0y/////wD///8A////AP///wBkr8D/iNnl/1aarP8lUGP/GiEk/ycnMv8wXHr/Qp21/4bb6P+N0+P/Ro2i/yQ9Rf8kJSb/////AP///wD///8AfrbC/5Dn+f9arMT/L2V6/xMfLP8UGm3/KlSd/2rN3v+d6/v/oNru/0iLmf8oUlz/KExY/xkrMv////8A////AFp6jf9zzuT/RqS2/yFSXv8MGUv/HRqr/yQisP9zncT/isbZ/z90jP8eQVH/MmZy/z13if8yYW7/JSwv/////wBQUXX/SGSx/w8wbf8JGUj/Gh5P/yYfvP9eVtv/Yme3/xonXf8IFE//Dhdb/xk7Wf86d4X/NWJt/////wD///8A////ADw4qf8NC43/GRtm/w8TJf8WGFj/Ly+D/yUmaP8OEF3/GyB4/xAVbf8FDlj/KUpm/zM/Qf////8A////AP///wD///8ALypL/zE1Wf8tUWn/IUla/w0gLf8OFVT/IiGM/x8ff/8IEWX/DBFh/yYlQv////8A////AP///wD///8A////AP///wAuO0z/ZK7L/3jF1f8qYXL/Dx54/1RK2/89Na3/EBBt/x8eSP////8A////AP///wD///8A////AP///wD///8A////AFWIlf990eL/QICN/yQvUv83LKf/MiWi/yghYP////8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A////AP///wD///8A//8AAP//AAD/3wAAhwcAAIIHAACAAwAAgAEAAIAAAACAAQAAwAEAAOADAADwBwAA+A8AAP//AAD//wAA//8AAA==) no-repeat; }
 
 /* ---------- top bar ---------- */
 
@@ -296,7 +298,7 @@ summary:hover { color: var(--blue); }
   <button id="menu-toggle" class="btn btn--icon" aria-controls="left" aria-expanded="false" aria-label="Menu"><span class="burger"></span></button>
   <div class="brand"><b>Dependency graph</b><span id="title"></span></div>
   <div class="searchbox"><input id="search" type="search" placeholder="Search names, text, quests" aria-label="Search names, dialog text, quests, variables" enterkeyhint="search"><div id="results" hidden></div></div>
-  <span class="dim header-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" title="Fallout: Mutants Rising">MR</a></span>
+  <span class="dim header-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" class="mr-link" title="Fallout: Mutants Rising">MR</a></span>
 </header>
 
 <nav class="views segmented" aria-label="View">
@@ -369,7 +371,7 @@ summary:hover { color: var(--blue); }
     <label class="switch" id="save-text-label" title="Off: no dialog lines, quest wording or script descriptions. Place names stay." hidden><span>Include dialog text</span><input id="save-text" type="checkbox" role="switch" checked></label>
   </section>
 
-  <p class="dim credit narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" title="Fallout: Mutants Rising">MR</a></p>
+  <p class="dim credit narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" class="mr-link" title="Fallout: Mutants Rising">MR</a></p>
 </aside>
 
 <main>
@@ -398,7 +400,7 @@ summary:hover { color: var(--blue); }
     <div id="progress"><div id="status">Loading…</div><div id="bar"><i></i></div></div>
     <button class="btn btn--wide" id="forget" hidden title="Forget the folder you opened and its graph">Clear my folder</button>
     <button class="btn btn--wide" id="card-close" hidden>Close and look around</button>
-    <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" title="Fallout: Mutants Rising">MR</a></p>
+    <p class="dim narrow-credit">© 2026 Joosep Kõivistik · MIT · <a href="https://github.com/equilerex/jookoi-fallout2-modder" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/equilerex/jookoi-fallout2-modder#credits" target="_blank" rel="noopener">Credits</a> · <a href="https://mutantsrising.info/" target="_blank" rel="noopener" class="mr-link" title="Fallout: Mutants Rising">MR</a></p>
   </div></div>
 </main>
 
