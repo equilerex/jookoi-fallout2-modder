@@ -13,7 +13,7 @@ Write for the engine your players use, or support both when the benefits justify
 
 CE is the newer native reimplementation of the old engine, not a newer sfall release. Their version numbers describe different projects and cannot be compared directly. CE reports an sfall compatibility version for scripts. That value does not identify CE reliably.
 
-CE's README describes compatibility as broad, but not total. Check each extension your mod needs in the [API index](../assets/api-index.tsv) and the [hook table](../assets/hooks.tsv). The CE project's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) is useful for orientation. Verify important claims against the API index, which records source-checked support and partial implementations.
+CE's README describes compatibility as broad, but not total. Check each extension your mod needs in the [API index](../assets/api-index.tsv) and the [hook table](../assets/hooks.tsv). The [sfall-on-CE reference](sfall-on-ce.md) explains behavioral differences that the support status alone cannot show, including global-script timing, arrays, INI reads, initialization, and hook order. The CE project's [compatibility list](https://github.com/alexbatalov/fallout2-ce/blob/master/SFALL_COMPATIBILITY.md) is useful for orientation. Verify important claims against the API index, which records source-checked support and partial implementations.
 
 ## Pick a target
 
@@ -53,6 +53,8 @@ Most ordinary SSL scripts can be shared. Differences appear at the extension bou
 - An engine-specific feature may need a fallback, or may force you to choose one target. Do not silently skip required gameplay when a feature probe fails.
 
 Test each supported engine with its own executable and configuration. Keep a separate game-folder copy while developing. CE and sfall use different runtime files and configuration conventions, so one folder can make it unclear which engine or settings produced a result.
+
+For source-checked per-feature differences and the hook argument/return table, see [using sfall extensions on CE](sfall-on-ce.md).
 
 Keep separate save backups while testing. This guide does not establish save portability between engines. Do not promise that players can move a save between them unless the mod has tested that path.
 
