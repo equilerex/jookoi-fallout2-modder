@@ -115,6 +115,26 @@ Each bullet is mapped individually. “Integrated” means the current skill giv
 
 ## Research folders
 
+### `_research/extract/INDEX.tsv` inventory
+
+The index has 833 sections. It is a search aid, not a quality ranking or a complete requirements list. It has no blank topic cells; `skip` is an explicit tag. The generated tags can be noisy, and the `fo1` field only records Fallout 1 mentions as well as content.
+
+| Topic or metadata | Sections | Coverage decision |
+|---|---:|---|
+| `data-config` | 264 | Broadly represented in `references/data-and-config.md`. Inspect only uncovered parser/format rules that change a modder decision; preserve binary format details as research unless a current task needs them. |
+| `script-model` | 144 | Covered by `references/script-model.md`; inspect the leftover high-trust lifecycle and link rules against source. |
+| `ssl-language` | 138 | Covered by `references/ssl-language.md` and `references/ssl-compiler.md`; source-check novel rules before promotion. |
+| `sfall-ce` | 131 | Covered by engine references and generated indexes; keep support claims source-backed. |
+| `tools` | 124 | Do not copy the catalog as a required toolkit. Use it only to identify a specific tool needed for a requested binary format or workflow. |
+| `dialogue-msg` | 99 | Covered by `references/dialogue-and-msg.md` and its bundled validators; inspect new lookup and parser edges. |
+| `recipes` | 60 | Guides the next recipe priorities: NPC and dialogue, quest state, trader, map exit, variables, and item behavior. Old steps remain leads, not instructions. |
+| `pitfalls` | 49 | Compare against the current references and integrate only unique, verified risks. |
+| `skip` | 196 | No skill destination unless a section contains a transferable Fallout 2 fact. The broad skip tag is not proof of irrelevance. |
+| `trust=high / medium / low` | 685 / 136 / 12 | Prefer high-trust source sections for candidate facts. Medium/low sections can reveal user tasks or pitfalls but require source verification. |
+| Source counts | 663 `fallout2-docs`, 148 `scraped-docs`, 22 `sfall-docs` | Read current implementation source as the authority for engine behavior; do not copy source prose into the skill. |
+
+This inventory is not the final section-by-section coverage pass. Next inspect unconsumed high-trust `pitfalls`, `recipes`, and topic-tagged sections that do not map to a current reference. Do not spend tokens cataloguing every tool listing or bulk binary-format section without a concrete modder need.
+
 | Research area | Keep or transfer |
 |---|---|
 | `_research/extract/` and `_research/corpus/` | Raw source material. Do not copy into the shipped skill. Preserve the topic index for build refreshes while its source corpus is available. |
