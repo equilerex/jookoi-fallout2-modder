@@ -54,7 +54,8 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 | `sfall-on-ce` | global script settings, hooks with arguments and returns, arrays, metarules, ini access, engine differences per area |
 | `engine-choice` | choosing sfall, CE or both, detection, the list of what only one engine can do, portable alternatives |
 | `data-and-config` | `.pro`, `.lst`, `.map`, `.gam`, text data files, cfg and ini keys, load order |
-| `setup-and-tools` | tools, install, build, commands, local paths |
+| `environment-setup` | one-time licensed game setup, required game files, engine install, modding-workspace layout, task-specific tools |
+| `setup-and-tools` | bundled validators, compiler/decompiler configuration, commands, inputs, reports, limits |
 | `review-checklist` | how to review source and decompiled code, bug patterns, what the tools cannot see |
 | `recipes` | complete small features from request to files |
 
