@@ -81,7 +81,7 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 
 - Include a reusable response template in `assets/` for prompts such as "What can this skill help me with?" or "What can you do for my mod?" The final root skill should direct the agent to use it for capability-discovery questions.
 - Organize the answer around user goals: add or repair gameplay/dialogue/content, configure or choose an engine, diagnose a symptom, review compatibility, and validate a mod.
-- Describe validation scripts as current bundled capabilities only after they exist and pass checks. Explain their practical scope: deterministic checks report file and source context; AI review triages likely false positives, relates findings, and explains impact; after fixes, run the checker again. Do not imply the future whole-mod standalone checker already exists.
+- Describe validation scripts as current bundled capabilities only after they exist and pass checks. Explain their practical scope: deterministic checks report file and source context; AI review triages likely false positives, relates findings, and explains impact; after fixes, run the checker again. Do not imply a comprehensive full-mod validation workflow is already available until the skill can perform and report it across the relevant domains.
 - Name important boundaries plainly: static checks cannot prove runtime behavior; engine/version and project inputs affect conclusions; game testing may still be needed. Offer a concrete starting prompt or ask what the user wants to change.
 
 ## User-facing writing

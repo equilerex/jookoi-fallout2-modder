@@ -157,7 +157,7 @@ For a world-map location, follow its map row through city and world-map tables. 
 | Script names, engine API and literal message bindings | Run `scripts/check_ssl.py` with target engine, `scripts.lst`, and the correct message directory. |
 | Prototype, map, GAM, AI, party, quest, or world-map data | No complete bundled validator currently checks all cross-file rules. Use the correct editor, inspect connected indexes, and test in each target engine. |
 
-Reports are evidence for review, not proof that the game behaves correctly. If a check recovers from malformed input, treat findings after the recovery point as provisional. Fix the source, then rerun the full check and keep the clean report. The future whole-mod checker is planned work. Do not claim it exists until it has been built and verified.
+Reports are evidence for review, not proof that the game behaves correctly. If a check recovers from malformed input, treat findings after the recovery point as provisional. Fix the source, then rerun the full check and keep the clean report. Comprehensive cross-domain validation is planned as a skill workflow that combines focused checks with AI review. It is not complete yet, so report which file types and relationships remain unchecked.
 
 ## Common failures
 

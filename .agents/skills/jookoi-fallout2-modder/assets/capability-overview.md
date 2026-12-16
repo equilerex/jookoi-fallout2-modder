@@ -13,7 +13,7 @@ Use this short response when the user asks what the Fallout 2 modding skill can 
 
 ## Adaptation rules
 
-- Mention only tools and checks that exist in the installed skill version. Keep this list current as domain validators are added. Do not describe the planned standalone whole-mod checker as available until it has been built and verified.
+- Mention only tools and checks that exist in the installed skill version. Keep this list current as domain validators are added. Do not describe comprehensive full-mod validation as available until the skill can perform and report it across the relevant domains.
 - Keep the answer brief and easy to scan. Avoid promotional language, long introductions, exhaustive inventories, and explaining the skill's internal files.
 - Separate what static checks can establish from what still needs an in-game test. A clean report does not prove runtime behavior.
 - If the user asks about validation specifically, name the checks relevant to their files and explain the report's limits. Do not promise that every issue can be detected automatically.

@@ -22,6 +22,7 @@ Load only the reference files needed for the request. For work that crosses doma
 | Set up a legal game copy, separate test folders, or a basic modding workspace | [`references/environment-setup.md`](references/environment-setup.md) |
 | Configure or run the bundled compiler, decompiler, or validators | [`references/setup-and-tools.md`](references/setup-and-tools.md) |
 | Work on Mutants Rising-specific names, script roles, or known engine requirements | Read the matching file: [`references/project-mutants-rising.md`](references/project-mutants-rising.md) for its layout and scripts; [`references/project-compat-audit.md`](references/project-compat-audit.md) for its engine dependencies. Do not generalize project-specific rules to other mods. |
+| Audit a mod for engine compatibility or issues across files | Read the relevant domain references and run the checks available for those files. Current coverage is partial. Trace related findings across files, report paths and source context, and list the areas you could not check. Do not imply that a complete full-mod workflow is available yet. |
 | User asks what this skill can do | Use [`assets/capability-overview.md`](assets/capability-overview.md), adapted briefly to the current installed tools. |
 
 Load [`references/user-language-map.md`](references/user-language-map.md) only if the user's wording is unclear or unfamiliar, several causes or file areas are plausible, or you cannot confidently map the request to a reference. Do not load it when the goal and next step are already clear.

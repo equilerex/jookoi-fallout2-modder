@@ -35,7 +35,7 @@ Use the engine your players target. sfall and Community Edition are both valid c
 
 ### Classic Fallout 2 with sfall
 
-On Windows, download a release from the [official sfall releases](https://github.com/sfall-team/sfall/releases). The upstream installation guide says to extract `ddraw.dll`, `ddraw.ini`, `sfall.dat`, and the `mods/` folder beside `fallout2.exe`.
+On Windows, download a release from the [official sfall file archive](https://sourceforge.net/projects/sfall/files/). The upstream installation guide says to extract `ddraw.dll`, `ddraw.ini`, `sfall.dat`, and the `mods/` folder beside `fallout2.exe`.
 
 Install sfall in a disposable copy, not the clean base. If the copy already contains an extender or mod-provided configuration, do not overwrite its `ddraw.ini` with the generic file. Upstream warns this can break the existing setup. Keep the supplied file or merge settings deliberately. Test that the expected runtime starts before layering your mod onto it.
 
@@ -64,7 +64,7 @@ Use the tool's own instructions for its format options. Extraction does not gran
 
 You do not need to assemble a full traditional modding toolkit before asking for help. The skill can inspect project files, draft and edit source, and use its bundled checks where available. Start with the requested change. Add software only when the task or the mod's own build process requires it.
 
-The current bundled checks cover SSL compilation and selected static checks, decompilation, `.msg` linting, and translation comparison. Their scope and setup are in [`setup-and-tools.md`](setup-and-tools.md). They do not yet provide a complete standalone whole-mod validator. The skill can still review connected files and explain what its checks do not establish.
+The current bundled checks cover SSL compilation and selected static checks, decompilation, `.msg` linting, and translation comparison. Their scope and setup are in [`setup-and-tools.md`](setup-and-tools.md). They do not yet cover every cross-file domain needed for a complete full-mod review. The skill can still review connected files and explain what its checks do not establish.
 
 Some tasks need external programs or project assets:
 
@@ -86,7 +86,7 @@ Use the tool's current upstream instructions and check its license before instal
 4. Put the result in an engine-specific test copy and test it in game when runtime behavior matters.
 5. After fixing reported problems, rerun the affected checks over the full relevant scope.
 
-The planned validation workflow may combine deterministic scripts with AI review across more of a mod. Do not treat broader whole-build coverage as already available: use only the validators present in the installed skill version and state what remains unchecked. A compile or static report does not prove that a feature works in game or behaves the same in sfall and Community Edition.
+The planned full-mod workflow will combine relevant deterministic checks with AI review across connected files and domains. Do not treat broader whole-build coverage as already available: use only the validators present in the installed skill version and state what remains unchecked. A compile or static report does not prove that a feature works in game or behaves the same in sfall and Community Edition.
 
 ## Sources and limits
 
