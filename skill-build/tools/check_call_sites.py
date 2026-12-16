@@ -4,7 +4,11 @@
 sfall passes the return address of the call to item_remove_mult_ as arg3 of
 HOOK_REMOVEINVENOBJ. This reads the original executable (read only) and checks
 that the bytes before each constant are a call to that function, and whether
-the CE enum holds the same number.
+the CE enum holds the same number. It then lists every call to that function,
+so call sites without a constant show up too.
+
+A number in the CE enum does not prove that CE sends it for the same event.
+That needs reading the CE callers.
 """
 
 import argparse
@@ -59,6 +63,24 @@ def main() -> int:
         wrong += not ok
         print(f"{name:28}{value:9} 0x{value:X} {'call' if ok else 'NOT A CALL'} CE:{'yes' if value in ce_values else 'no'}")
     print(f"{len(constants)} constants, {wrong} not a return address")
+
+    names = {value: name for name, value in constants.items()}
+    callers = []
+    for section, (_, _, start, raw_size, raw_offset) in enumerate(sections):
+        flags = struct.unpack_from("<I", data, pe + 24 + optional_size + 40 * section + 36)[0]
+        if not flags & 0x20000000:  # not executable
+            continue
+        for offset in range(raw_offset, min(raw_offset + raw_size, len(data)) - 4):
+            if data[offset] != 0xE8:
+                continue
+            value = image_base + start + offset - raw_offset + 5
+            if value + struct.unpack_from("<i", data, offset + 1)[0] == ITEM_REMOVE_MULT:
+                callers.append(value)
+    print("\ncalls without an active constant:")
+    for value in callers:
+        if value not in names:
+            print(f"{value:9} 0x{value:X}")
+    print(f"{len(callers)} calls in total")
     return 1 if wrong else 0
 
 
