@@ -23,6 +23,24 @@ CE's README describes compatibility as broad, but not total. Check each extensio
 
 An extension marked partial needs its own review. A successful compile only checks names and syntax. It does not prove that the engine implements the feature as the mod expects.
 
+## What CE does not have
+
+| Area | Missing on CE | Portable way |
+|---|---|---|
+| Memory | `read_short`, `read_int`, `read_string`, all `write_*`, all `call_offset_*`. `read_byte` knows one address only | none, look for a normal function that gives the value |
+| Shaders and view | `load_shader`, `activate_shader`, the other shader functions, `set_viewport_x`, `set_viewport_y`, `set_palette` | none |
+| Files | `fs_read_*`, `fs_write_*`, `fs_size`, `fs_seek`. `fs_create` does nothing | none for binary files. `set_ini_setting` or a saved array can keep values |
+| Combat | `block_combat`, `get_last_target`, `get_last_attacker`, the knockback setters, `set_hit_chance_max` | `HOOK_TOHIT` for the hit chance, `HOOK_COMBATDAMAGE` (`ret4`) for knockback, none for the rest |
+| Perks and skills | `hide_real_perks`, `set_perkbox_title`, `has_fake_trait`, `set_base_skill_mod`, `set_xp_mod` | `set_skill_max` for `set_base_skill_mod` |
+| Interface | `intface_hide`, `intface_show`, `interface_print`, the `overlay_*` metarules | none |
+| Locks and map entry | `lock_is_jammed`, `unjam_lock`, `set_map_enter_position` | none |
+| Startup | `init_hook` | `game_loaded`, see [sfall on CE](sfall-on-ce.md#initialization) |
+| Hooks | `HOOK_DEATHANIM1`, `HOOK_FINDTARGET`, `HOOK_CARTRAVEL`, `HOOK_SETGLOBALVAR`, `HOOK_ONEXPLOSION`, `HOOK_SUBCOMBATDAMAGE`, `HOOK_SETLIGHTING`, `HOOK_SNEAK`, `HOOK_TARGETOBJECT`, `HOOK_ADJUSTPOISON`, `HOOK_ROLLCHECK`, `HOOK_BESTWEAPON`, `HOOK_BUILDSFXWEAPON` | none |
+
+This is a selection. Filter the `ce` column of `assets/api-index.tsv` for `no`, `partial` and `stub` to get the full list. On CE a missing function stops the script. A missing metarule prints an error and returns 0. Guard both.
+
+`set_rest_option`, `rest_option_msgs` and `set_party_member_cc_msg_ids` are metarules that exist on CE only.
+
 ## Detect CE
 
 Use a CE-only metarule as a feature probe. `metarule_exist("set_rest_option")` is true on CE and false on sfall in the checked implementations.
@@ -31,7 +49,7 @@ Use a CE-only metarule as a feature probe. `metarule_exist("set_rest_option")` i
 #include "sfall.h"
 
 procedure start begin
-    if (metarule_exist("set_rest_option")) begin
+    if (metarule_exist("set_rest_option")) then begin
         // Community Edition path
     end else begin
         // sfall path

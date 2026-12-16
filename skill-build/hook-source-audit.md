@@ -2,7 +2,7 @@
 
 Status: complete for static source verification. All 33 table entries were checked against pinned sfall and CE implementation paths. Confirmed mismatches and omissions are corrected in the TSV and `api-details.json`.
 
-**Confirmed findings:** sfall `HOOK_REMOVEINVENOBJ` arg3 is a call-site value, not CE's reason enum; party-member barter passes different arg7 values by engine; `HOOK_ADJUSTRADS` only runs for the player; both engines clamp dead-flagged `HOOK_COMBATDAMAGE` to at least 1. Two apparent issues (`HOOK_USESKILLON` object return type and `HOOK_STEAL` ret1 indexing) were false alarms after checking type conversion and inline-assembly offsets.
+**Confirmed findings:** party-member barter passes different arg7 values by engine; `HOOK_ADJUSTRADS` only runs for the player; both engines clamp dead-flagged `HOOK_COMBATDAMAGE` to at least 1. **Corrected 2026-12-16:** this audit first said that `HOOK_REMOVEINVENOBJ` arg3 differs by engine. That was wrong, see its row. Two apparent issues (`HOOK_USESKILLON` object return type and `HOOK_STEAL` ret1 indexing) were false alarms after checking type conversion and inline-assembly offsets.
 
 ## Scope and method
 
@@ -19,7 +19,7 @@ Status: complete for static source verification. All 33 table entries were check
 | `HOOK_USESKILLON` (35) | Source-checked | `sfall/sfall/Modules/HookScripts/Common.cpp`; `MiscHs.cpp`; `Modules/Scripting/ScriptValue.h` and `.cpp` | No mismatch. `ScriptValue(fo::GameObject*)` tags object pointers as `DataType::INT`, so `SetHSReturn` accepts a Critter pointer through the integer gate. `UseSkillOnHook_Script` then interprets the raw return as a pointer. The table’s `int or Critter` wording is consistent with this representation. |
 | `HOOK_STEAL` (22) | Source-checked | `sfall/sfall/Modules/HookScripts/MiscHs.cpp`, `StealCheckHook`; `sfall/sfall/Modules/HookScripts/Common.cpp`, `SetHSReturn` | No mismatch. `rets[4]` is an inline-assembly byte offset of 4, so it reads the second `DWORD` (`ret1`), not array element 4. The documented XP override slot matches. |
 | `HOOK_COMBATDAMAGE` (5) | Source-checked; documentation omission | sfall `CombatHs.cpp`, `ComputeDamageHook_Script`; CE `sfall_script_hooks.cc`, `scriptHooks_ComputeDamage` | Both engines reset target damage to 1 if the hook returns zero or less while `DAM_DEAD` is set. The sfall source comments call this a fix for zero-damage instadeath criticals. Neither behavior is stated in the hook return description. |
-| `HOOK_REMOVEINVENOBJ` (9) | Mismatch | sfall `InventoryHs.cpp`, `RemoveObjHook`; CE `sfall_script_hooks.cc`, `scriptHooks_RemoveInventoryObject`; sfall `hooks.yml` | Arg3 differs: sfall passes the removal call-site address (including synthetic call-site values on special paths); CE passes `RemoveInventoryObjectHookReason` / `RMOBJ_*`. Both the sfall docs and the original table incorrectly describe the sfall value as an `RMOBJ_*` reason. |
+| `HOOK_REMOVEINVENOBJ` (9) | Same arg3 values, smaller differences | sfall `InventoryHs.cpp`, `RemoveObjHook`, `BugFixes.cpp:630`; sfall `define_extra.h:144-173`; CE `sfall_script_hooks.h:303-331`, `item.cc:413-464`, `inventory.cc:4055`; `fallout2.exe` | sfall passes the return address of the call to `item_remove_mult_`. The `RMOBJ_*` constants are exactly those addresses: `tools/check_call_sites.py` finds a call to `0x477490` in front of all 29. The CE enum holds the same numbers for 25 of them. The docs are right. Real differences: four reasons CE never sends, the -2 call for a wielded stack, and the moment of the call. |
 | `HOOK_BARTERPRICE` (10) | Mismatch / omission | sfall `MiscHs.cpp`, `BarterPriceHook_Script`; CE `inventory.cc`, `barterComputeTablesWeight`; CE `sfall_script_hooks.cc`, `scriptHooks_BarterPrice` | For party-member trades, both engines ignore hook return values. However arg7 differs: sfall passes 0; CE passes the offer value. Arg2 is 0 for party-member trades in both engines. |
 | `HOOK_ADJUSTRADS` (45) | Documentation imprecision | sfall `ObjectHs.cpp`, `AdjustRads_Script`; CE `critter.cc`, `critterAdjustRadiation` | Both engines limit the hook to `dude_obj`; “usually dude_obj” understates the restriction. |
 
@@ -35,7 +35,7 @@ Status: complete for static source verification. All 33 table entries were check
 | `HOOK_CANUSEWEAPON` (48) | `CombatHs.cpp`, `CanUseWeaponHook_Script` | Four arguments match. AI receives actual hit mode; UI checks use `-1`. Return is normalized to boolean. |
 | `HOOK_DEATHANIM2` (4) | `DeathHs.cpp`, `CalcDeathAnim2Hook` | Argument slots and death animation override are passed through as described. |
 | `HOOK_ONDEATH` (6) | `DeathHs.cpp`, `OnDeathHook` | One critter argument; no return consumed. |
-| `HOOK_REMOVEINVENOBJ` (9) | `InventoryHs.cpp`, `RemoveObjHook` and item-consumption paths | Five argument slots match. Arg3 does not: sfall passes call-site addresses; CE passes the documented reason enum. Arg4 is the destination on the move path and 0 on other paths. |
+| `HOOK_REMOVEINVENOBJ` (9) | `InventoryHs.cpp`, `RemoveObjHook` and item-consumption paths | Five argument slots match. Arg3 holds `RMOBJ_*` values on both engines. Arg4 is the destination on the move path and 0 on other paths. |
 | `HOOK_MOVECOST` (11) | `InventoryHs.cpp`, movement AP calculation hook | Critter, distance in hexes, and computed AP cost match the table. Return replaces the cost. |
 | `HOOK_INVENTORYMOVE` (24) | `InventoryHs.cpp`, `InventoryMoveHook_Script` and hand-switch path | Three arguments match. Return `-1` preserves engine movement; other values can veto it. |
 | `HOOK_INVENWIELD` (25) | `InventoryHs.cpp`, `InvenWieldHook_Script` and `InvenWieldHook_ScriptPart` | Five arguments match. Return `-1` preserves the engine handler. |
@@ -69,9 +69,6 @@ Status: complete for static source verification. All 33 table entries were check
 
 This audit examines the sfall and CE source checkouts currently present in the workspace. It does not use commit history as evidence or claim behavior beyond those checked-out source files. This is static source review, not an in-game test.
 
-## Resume
+## Lesson
 
-1. Audit remaining 32 hooks against their sfall code paths. Pay special attention to argument counts/types, return types/semantics, conditional call paths, and omissions from generic `HOOK_*` matches.
-2. Check each potential mismatch against the pinned CE implementation and `hooks.yml`.
-3. Update the shipped TSV and `api-details.json` only from verified evidence. Keep unresolved claims marked as such.
-4. Run the existing hook checker, JSON validation, and diff checks. Update the plan and paper-trail item with the final audit state.
+Compare the numbers, not only the names. The code showed an address and the docs a constant. They are the same value.

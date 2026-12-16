@@ -21,6 +21,9 @@ These are native opcodes in CE and the original engine. See [`../assets/api-inde
 | Opcode | Role |
 | --- | --- |
 | `start_gdialog(msgFileNum, who, mood, headNum, backgroundIdx)` | Starts dialogue for a speaker and selects message list, head, mood, and background. |
+| `gsay_start` | Clears the reply history and the options. Call it once, after `start_gdialog`. |
+| `gsay_end` | Shows the reply and options and runs the conversation until it is over. |
+| `end_dialogue` | Closes the dialogue window. |
 | `gsay_reply(msg_list, msg_num)` | Sets the NPC reply line. |
 | `gsay_option(msg_list, msg_num, target, reaction)` | Adds a player response and target procedure. |
 | `giq_option(iq_test, msg_list, msg_num, target, reaction)` | Adds the response only when its IQ condition passes. |
@@ -29,7 +32,11 @@ These are native opcodes in CE and the original engine. See [`../assets/api-inde
 
 CE also has a `start_gdialog_fix` content setting that changes which object supplies the initial reaction when dialogue starts outside `talk_p_proc`. The original engine reads the current dialogue target (`fallout2-ce/src/interpreter_extra.cc:1947-1972`; original `fallout2-re/src/int/support/intextra.c:2497-2515`).
 
-The common source shape is a talk event that opens dialogue, enters the first node, then returns through an option procedure. A node sets one reply and adds zero or more options. The selected option calls its target procedure. An option can also call `end_dialogue` to close the conversation.
+The order in `talk_p_proc` is fixed: `start_gdialog`, `gsay_start`, call the first node, `gsay_end`, `end_dialogue`.
+
+**Nothing is shown before `gsay_end`.** `gsay_reply` and the option functions only store what to show. `gsay_end` opens the conversation loop on both engines (CE `interpreter_extra.cc:3866`, `game_dialog.cc:1329`, original `intextra.c:4980`). A script without it compiles, and the player sees no conversation.
+
+A node sets one reply and adds its options. Choosing an option runs its target procedure, which sets the next reply and options. The conversation ends when the target procedure adds no option, so an empty `NodeEnd` is the normal way out.
 
 Declare target procedures before they are called. SSLC otherwise reports an undefined procedure when the compiler sees a forward call. Use identifiers for option targets. A procedure name stored only as a string can be removed by the compiler; see the [SSL language reference](ssl-language.md#procedure-removal).
 
@@ -41,7 +48,9 @@ procedure NodeEnd;
 
 procedure talk_p_proc begin
     start_gdialog(DIALOGUE_LIST, self_obj, 0, -1, -1);
+    gsay_start;
     call Node001;
+    gsay_end;
     end_dialogue;
 end
 
@@ -52,7 +61,6 @@ procedure Node001 begin
 end
 
 procedure NodeEnd begin
-    end_dialogue;
 end
 ```
 
@@ -105,13 +113,13 @@ Each entry has three brace-delimited fields: numeric ID, audio name, and text. B
 - Keep message IDs positive for shared `message_str` and dialogue calls.
 - For translated mods, include complete localized files when targeting the original engine. CE supplies English fallback entries; original source does not.
 
-The original parser allocates 1024-byte field buffers but checks the length after writing the byte or NUL terminator. At a 1024-byte payload, it writes past the buffer (`fallout2-re/src/game/message.c:169-171, 433-470`). CE rejects a field once it reaches 1024 bytes (`fallout2-ce/src/message.h:12`, `message.cc:511-562`). This is recorded as a source-only finding in [`../../../../findings/fallout2-re.md`](../../../../findings/fallout2-re.md).
+The original parser allocates 1024-byte field buffers but checks the length after writing the byte or NUL terminator. At a 1024-byte payload, it writes past the buffer (`fallout2-re/src/game/message.c:169-171, 433-470`). CE rejects a field once it reaches 1024 bytes (`fallout2-ce/src/message.h:12`, `message.cc:511-562`). Read in source, not run in game.
 
 Run the linter on the mod's `text/` root. It recursively discovers every `.msg` under that tree, including each language and its `dialog/` and `game/` subfolders; pass the root once instead of maintaining a list of dialogue paths. To find untranslated file/ID gaps across languages, run the comparison utility on the same root:
 
 ```bash
-python .agents/skills/jookoi-fallout2-modder/scripts/msg_lint.py path/to/mod/text --report-md reports/message-lint.md
-python .agents/skills/jookoi-fallout2-modder/scripts/msg_compare.py path/to/mod/text --report-md reports/translations.md
+python scripts/msg_lint.py path/to/mod/text --report-md reports/message-lint.md
+python scripts/msg_compare.py path/to/mod/text --report-md reports/translations.md
 ```
 
 ## Write and check a dialogue pair
@@ -125,12 +133,12 @@ python .agents/skills/jookoi-fallout2-modder/scripts/msg_compare.py path/to/mod/
 A build-time sample follows this shape and compiles for `dual`; `msg_lint.py` reports no findings. It uses a minimal one-line `scripts.lst`; replace its list number and message text for the target mod. Compilation verifies the API and literal ID binding. It does not prove that the game enters the talk procedure or displays the selected option.
 
 ```bash
-python .agents/skills/jookoi-fallout2-modder/scripts/check_ssl.py \
+python scripts/check_ssl.py \
   path/to/dialogue.ssl --engine dual \
   --msg-dir path/to/text/english/dialog \
   --scripts-lst path/to/scripts/scripts.lst
 
-python .agents/skills/jookoi-fallout2-modder/scripts/msg_lint.py \
+python scripts/msg_lint.py \
   path/to/text/english/dialog
 ```
 
@@ -159,6 +167,7 @@ These behaviors are implemented in CE `message.cc:281-317, 384-480, 484-570` and
 | Correct line number, wrong text | Script-list index and message-list ID are off by one. | Use the one-based `scripts.lst` line. The engine subtracts one internally. |
 | `Error` appears as dialogue | ID is absent, list number is wrong, or the target `.msg` could not load. | Check the script list line, resolved filename, language directory, and exact numeric ID. |
 | Script compiles, option text is wrong | Compilation does not prove the text binding. A different list may contain the same ID. | Run `check_ssl.py` with the actual `scripts.lst` and matching dialogue folder. |
+| Window opens and closes, no conversation | `gsay_start` or `gsay_end` is missing. The compiler does not notice. | Put both around the first node call. |
 | Option never appears | `giq_option` threshold did not pass after Smooth Talker adjustment. | Check adjusted Intelligence and whether the threshold is positive or negative. |
 | Option target is missing at runtime | The procedure was not declared or was removed because only a string names it. | Declare it before use and pass the procedure identifier. |
 | CE shows English text but original shows `Error` | CE fills missing localized IDs from English; the original engine does not. | Add the missing ID to each language file used by the original engine. |

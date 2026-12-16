@@ -10,7 +10,9 @@ end
 
 procedure talk_p_proc begin
     start_gdialog(DIALOGUE_LIST, self_obj, 0, -1, -1);
+    gsay_start;
     call Node001;
+    gsay_end;
     end_dialogue;
 end
 
@@ -21,5 +23,4 @@ procedure Node001 begin
 end
 
 procedure NodeEnd begin
-    end_dialogue;
 end

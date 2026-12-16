@@ -28,8 +28,6 @@ Load only the reference files needed for the request. For work that crosses doma
 
 Load [`references/user-language-map.md`](references/user-language-map.md) only if the user's wording is unclear or unfamiliar, several causes or file areas are plausible, or you cannot confidently map the request to a reference. Do not load it when the goal and next step are already clear.
 
-One-time game installation and modding-workspace setup is not documented yet. If asked, give only steps supported by the user's current project or authoritative sources, distinguish them from this skill's verified guidance, and do not imply that a complete setup guide is available.
-
 ## Work through the change
 
 1. Identify the outcome the user wants. Inspect the relevant mod files and nearby conventions before editing. Treat symptoms as clues; trace plausible causes across connected scripts, data, text, and configuration.

@@ -12,6 +12,8 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
 | `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
 | `check_hooks.py [repo_root] [--expected-count N]` | checks hook table columns, unique ids/names, sources, API detail names/numbers, and known special cases |
+| `check_doc_samples.py [file.md ...]` | compiles the SSL samples as printed in the references. Run after every edit of a sample |
+| `check_call_sites.py <fallout2.exe> <define_extra.h> <sfall_script_hooks.h>` | proves that the `RMOBJ_*` constants are call return addresses and shows which ones CE knows |
 | `dat2.py` | lists and extracts files from Fallout 2 `.dat` archives, read only. Never extract game files into this repo |
 | `build_mod_script_table.py` | builds the table of a mod's scripts with name, description, maps, area and text file. Source of `assets/project-mutants-rising-scripts.tsv` |
 | `check_signatures.py` | compares arguments and return types in `api-index.tsv` with what the compiler accepts. Run after every index refresh |

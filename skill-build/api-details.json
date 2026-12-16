@@ -279,7 +279,7 @@
         {
           "name": "arg3",
           "type": "int",
-          "values": "sfall passes the removal call-site address/value, not the CE RemoveInventoryObjectHookReason enum. CE passes RMOBJ_* reason constants. Some sfall paths use synthetic internal values."
+          "values": "why the item is removed: an RMOBJ_* constant from define_extra.h, same numbers on both engines"
         },
         {
           "name": "arg4",
@@ -288,7 +288,8 @@
         }
       ],
       "returns": "none",
-      "source": "fallout2-ce/src/sfall_script_hooks.cc:1025-1027; sfall/sfall/Modules/HookScripts/InventoryHs.cpp:34-58, 71-110; sfall/artifacts/scripting/hooks.yml:205-216; sfall/artifacts/scripting/headers/sfall.h:39"
+      "source": "fallout2-ce/src/sfall_script_hooks.cc:1025-1027; sfall/sfall/Modules/HookScripts/InventoryHs.cpp:34-58, 71-110; sfall/artifacts/scripting/hooks.yml:205-216; sfall/artifacts/scripting/headers/sfall.h:39",
+      "ce_difference": "CE never sends RMOBJ_ITEM_DESTROY_HIDDEN, RMOBJ_USE_OBJ_INTERFACE, RMOBJ_INVEN_DROP_ALL_CAPS or RMOBJ_INVEN_DROP_ALL_ITEM. Dropping everything gives RMOBJ_ITEM_REMOVED_INVEN there. CE calls the hook with -2 when one item of a stack is wielded, sfall skips that call. sfall calls the hook before the engine looks for the item, CE only once the item is found."
     },
     "HOOK_BARTERPRICE": {
       "number": 10,

@@ -36,6 +36,14 @@ Level: `source`. `sfall_metarules.cc`, `intface_redraw` with an argument is a fa
 
 Level: `source`. `create_p_proc`, `combat_is_starting_p_proc` and `combat_is_over_p_proc` are in the name table of CE and of the original engine, but nothing calls them. Guides tell script authors to use `create_p_proc`. A debug message when a script defines one would help.
 
+### 6. One byte written past the buffer for long INI names
+
+Level: `source`. `sfall_ini.cc`, `parse_ini_triplet` and its callers. The length check allows a file name of 63 characters and a section name of 32, but the buffers are exactly 63 and 32 bytes, so the closing zero lands one byte behind them. Scripts reach this through `get_ini_setting`, `get_ini_string` and `set_ini_setting`. **Fix:** make both buffers one byte larger.
+
+### 7. `HOOK_REMOVEINVENOBJ` does not send four of the sfall reasons
+
+Level: `source`. `sfall_script_hooks.h`, `RemoveInventoryObjectHookReason`. `RMOBJ_ITEM_DESTROY_HIDDEN`, `RMOBJ_USE_OBJ_INTERFACE`, `RMOBJ_INVEN_DROP_ALL_CAPS` and `RMOBJ_INVEN_DROP_ALL_ITEM` are missing. `itemDropAll` (`item.cc`) sends the general `ItemRemovedInventory` instead. CE also calls the hook with -2 when one item of a stack is wielded (`inventory.cc:4055`), where sfall skips the hook.
+
 ## Known and documented, listed so nobody reports it
 
 - Hooks of several scripts run in the opposite order to sfall. Noted in the source and in `SFALL_COMPATIBILITY.md`.

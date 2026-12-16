@@ -45,6 +45,8 @@ Both engines support lists, maps, temporary arrays, permanent arrays, and saved 
 
 Temporary-array cleanup runs at different points. sfall clears them after each global-script pass. CE clears them during its main script-processing turn. Do not retain a temporary array ID for a later global-script run or another update. Use `fix_array` for session-long data, or `save_array` and `load_array` for save data.
 
+Setting a map value to the whole number `0` removes the key on both engines. Store `0.0` or text when the key must stay.
+
 Permanent arrays are cleared when starting a new game or loading a save. Saved arrays are restored from the save under their keys, with new IDs. `load_array(key)` returns `0` when the key is not present. Key `0` to `save_array` removes the save association.
 
 ```ssl
@@ -78,15 +80,13 @@ if (get_sfall_global_int("MYMOD001") == 1) then begin
 end
 ```
 
-Setting an existing key to `0` removes it. Setting an absent key to `0` can create a zero-valued entry, but it reads the same as a missing key. Use a separate key or value when zero must mean “present but false.” Store a float with `set_sfall_global(key, floatValue)` and read it with `get_sfall_global_float(key)`.
+Setting an existing key to `0` removes it. Setting an absent key to `0` can create a zero-valued entry, but it reads the same as a missing key. Use a separate key or value when zero must mean "present but false". Store a float with `set_sfall_global(key, floatValue)` and read it with `get_sfall_global_float(key)`.
 
 Use `variable` or arrays for ordinary script state. Reserve sfall globals for values that must be shared through the sfall global store. They are saved with game state, so treat key names as part of your save format.
 
 ## INI access
 
-INI functions take a single string in `file|section|key` form:
-
-This is also a call fragment, shown to make the triplet format clear.
+INI functions take a single string in `file|section|key` form. This is a call fragment:
 
 ```ssl
 variable enabled;
@@ -100,7 +100,9 @@ The file path is relative to the game folder, subject to the engine's configured
 | `get_ini_setting` | `-1` | Missing or malformed triplets return `-1`. A present empty value reads as `0`. |
 | `get_ini_string` | Empty string | CE copies at most 255 characters; sfall's buffer allows up to 1023 characters plus the terminator. |
 
-CE caches parsed INI files, including files or settings it did not find. `set_ini_setting` invalidates the relevant cache entry. Editing a file outside the game after CE has read it may not affect later reads in the same session.
+Keep the file part under **63 characters** and the section name under **32**. Longer names fail, and CE writes one byte past its buffer at exactly 63 or 32.
+
+Both engines cache parsed INI files, including files they did not find. `set_ini_setting` clears the entry for that file. An edit made outside the game after the first read may not show up until a load or a restart.
 
 Do not use `get_ini_string` when you must distinguish a missing setting from a present empty value. Use a numeric setting or a separate presence flag instead.
 
@@ -126,6 +128,23 @@ end
 
 ## Hooks
 
+Register hooks in a global script, once, from `start` when `game_loaded` is true.
+
+| Call | Meaning |
+|---|---|
+| `register_hook_proc(hook, proc)` | runs `proc` for the hook. The normal choice |
+| `register_hook(hook)` | runs `start` for the hook |
+| `register_hook_proc_spec(hook, proc)` | sfall: runs last. CE: same as `register_hook_proc` |
+| `register_hook_proc(hook, 0)` | removes the registration |
+
+- One script can have one procedure per hook. A second registration is refused. CE prints an error, sfall says nothing.
+- `get_sfall_arg` gives the next argument, and 0 when none are left.
+- `set_sfall_arg` changes an argument for the scripts that run after this one.
+- The first `set_sfall_return` sets `ret0`, the second `ret1`. No call means the engine keeps its own result.
+- A value set by an earlier script stays unless a later script sets the same slot.
+- CE accepts only the number of return values listed in the hook table. More than that prints an error.
+- sfall ignores return values that are not whole numbers or objects. `HOOK_DESCRIPTIONOBJ` is the exception and takes text.
+
 Hook argument and return details are in the [hook table](../assets/hooks.tsv). Check its CE differences column before relying on an argument or return value.
 
 When multiple scripts register the same hook, their execution order differs:
@@ -133,7 +152,12 @@ When multiple scripts register the same hook, their execution order differs:
 - **CE:** first registered, first called.
 - **sfall:** last registered, first called.
 
-If several hook scripts set the same return value or modify shared arguments, the final result may differ between engines. Test the combined registrations on both. Hook registration must come from a global script on CE.
+If several scripts set the same return value or change arguments, the final result can differ between engines. Test the combination on both.
+
+Two hooks with differences that are easy to miss:
+
+- `HOOK_KEYPRESS`: returning 0 blocks the key on CE. On sfall it does nothing. Set no return value when the key should pass.
+- `HOOK_REMOVEINVENOBJ`: `arg3` uses the same `RMOBJ_*` numbers on both engines, but CE never sends four of them. See the table.
 
 ## Check support
 
