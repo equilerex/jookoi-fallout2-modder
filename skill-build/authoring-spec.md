@@ -38,7 +38,9 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 - 12K to 28K characters. Start with one line of scope. Tables and short rules. No history, no tutorials, no summary at the end.
 - Order: model (how it works), mechanism tables, small patterns, traps (symptom, cause, fix), not possible with the nearest workaround. Drop what is empty.
 - Use the terms in `skill-build/glossary.md`. The shipped files must not link to `skill-build/` or `_research/`.
-- Link other references as `references/<name>.md`, scripts as `scripts/<name>.py`. Do not repeat what another reference owns, link to it.
+- Keep references flat under `references/`. `SKILL.md` will be the router and link directly to each reference with a clear "read when" condition. Do not make a reference depend on another reference being loaded. Avoid reference-to-reference chains; repeat only the minimum context needed to make a reference usable by itself, and let the root router load multiple references for cross-domain tasks.
+- Link scripts as `scripts/<name>.py` and state when to run them and what their result means. Keep mechanistic checks in tools; use the model for ambiguity, risk triage, and contextual review.
+- Organize around user goals and affected artifacts, not a catalog of extracted source files. A task may cross script, message, prototype, map, and config domains. State dependencies and engine boundaries where the user must make a decision.
 - Plain English, short sentences. No em dashes and no semicolons in prose. Backticks for names, paths and commands.
 - Distill. No pasted paragraphs and no code from CE, sfall, RPU or UP.
 
@@ -55,6 +57,42 @@ Trust order: tool run, then engine source (`fallout2-ce/src`, `sfall/sfall`, `fa
 | `setup-and-tools` | tools, install, build, commands, local paths |
 | `review-checklist` | how to review source and decompiled code, bug patterns, what the tools cannot see |
 | `recipes` | complete small features from request to files |
+
+## Skill information architecture
+
+- `SKILL.md` stays a short, harness-portable entry point: trigger, task routing, required workflow, validation/approval boundary, and high-risk gotchas. It should not absorb reference catalogs.
+- Keep references one level below the skill root. Each is directly loadable from `SKILL.md`, self-contained for its assigned domain, and scoped to one or two likely user tasks. No nested reference folders or reference-to-reference dependency chains.
+- Load only the references needed for the task. For combined tasks, the router names each needed reference; shared facts have one clear owner.
+- Keep examples and stable catalogs in `assets/` or `skill-build/` data where a checker or table can consume them. Keep procedures in `scripts/`. Do not duplicate generated indexes or hardcode their contents into prose.
+- Preserve enough source, limits, and engine distinctions to support decisions and future static validation. Remove repetition and generic explanation, not evidence that changes what the agent should do.
+- A domain validator should report deterministic facts with paths, line/record context, and severity. The AI review then classifies uncertainty, connects related findings, explains consequences, and requires a rerun after fixes. Never present heuristic recovery as a clean validation pass.
+- Before handoff, reconcile `findings/` and durable `_research/` conclusions against [`skill-build/knowledge-coverage.md`](knowledge-coverage.md). Promote reusable modder guidance into its owning reference or validator. Keep project-specific defects in the project reference and findings records. Leave raw extracts and bulk outputs in research storage unless a minimal fixture is needed.
+
+## User-intent routing
+
+- Start from the user's goal, symptom, and vocabulary, then infer likely game concepts and affected artifacts. Do not require the user to know SSL terms or file extensions.
+- Treat symptom language ("nothing happens", "wrong text", "stops after loading") as diagnostic evidence. Map it to plausible causes and checks, not a single assumed fix.
+- In the runtime `SKILL.md`, place the conditional-load instruction directly beside the `references/user-language-map.md` link: load it only when wording or solution routing is unclear, unfamiliar, or has multiple plausible causes. Do not put that warning inside the map itself, where it is seen only after the unnecessary read. Expand the map as new recurring phrasings are encountered.
+- Before editing, identify the requested outcome, affected files, target engine(s), and whether the user wants explanation, diagnosis, implementation, or review. Infer what is clear; ask only for missing details that change the implementation or compatibility result. State consequential assumptions.
+- For multi-file changes, explain the dependency chain in user terms and validate the connected artifacts, not just the first file named.
+
+## Capability-discovery response
+
+- Include a reusable response template in `assets/` for prompts such as "What can this skill help me with?" or "What can you do for my mod?" The final root skill should direct the agent to use it for capability-discovery questions.
+- Organize the answer around user goals: add or repair gameplay/dialogue/content, configure or choose an engine, diagnose a symptom, review compatibility, and validate a mod.
+- Describe validation scripts as current bundled capabilities only after they exist and pass checks. Explain their practical scope: deterministic checks report file and source context; AI review triages likely false positives, relates findings, and explains impact; after fixes, run the checker again. Do not imply the future whole-mod standalone checker already exists.
+- Name important boundaries plainly: static checks cannot prove runtime behavior; engine/version and project inputs affect conclusions; game testing may still be needed. Offer a concrete starting prompt or ask what the user wants to change.
+
+## User-facing writing
+
+- Use the tracked repository copies of [`jookoi-write-casual-technical`](../.agents/skills/jookoi-write-casual-technical/SKILL.md) and [`jookoi-md-design`](../.agents/skills/jookoi-md-design/SKILL.md) for user-facing text/templates and Markdown layout. Keep responses quick to read and scan: lead with the useful answer, use short sentences and small lists, and omit sales language, repeated caveats, and internal architecture details.
+- Give enough context to act, but do not turn a simple capability question or status answer into a tutorial. Keep necessary uncertainty and validation limits in one clear sentence.
+- The shipped Fallout 2 modding skill must not mention or depend on other skills. Distill these points into a short `SKILL.md` communication rule: answer first, use plain direct language, keep replies scannable and proportional to the task, state uncertainty plainly, and avoid padding, hype, and canned closers.
+
+## Design provenance
+
+- The initial repository planning used `jookoi-convert-docs-to-skill`, especially its user-language mapping, task-oriented design, source gathering, and verification workflow. Continue to preserve those strengths.
+- Reconcile that workflow with `jookoi-create-skill` portability and progressive-disclosure rules: compact root router, flat references, explicit read conditions, and no reference-to-reference dependency chains. This authoring spec is the project-specific contract where the two skills differ in level of detail.
 
 ## Save facts as data
 

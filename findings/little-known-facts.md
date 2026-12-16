@@ -60,3 +60,8 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 - **Repeated `.msg` IDs replace earlier entries in both engines.** The parser does not preserve two separately addressable entries with the same ID. `source`, CE `message.cc:422-480`, original `message.c:335-375`
 - **A 1024-byte field can write past the original engine's buffer.** Its parser checks length after writing; CE rejects a field at that boundary. Keep fields at 1023 bytes or fewer. `source`, finding in `findings/fallout2-re.md`
 - **`skill_contest` and `roll_dice` compile as names but are stubs in both engines.** Their handlers report not implemented and return 0. `source`, CE `interpreter_extra.cc:620-631, 790-798`, original `intextra.c:701-723, 956-978`
+
+## Data and config
+
+- **The original and CE config parsers do not treat all INI-looking files the same.** Vanilla strips `;` comments, uses 256-byte lines, and recognizes `[` anywhere in a line. Current CE also strips `#`, uses a 2048-byte buffer, and requires `[` after leading whitespace. Keep shared config conventional: under 256 bytes per line, `;` comments only, and section headers at line start. `source`, `fallout2-re/src/game/config.c` and `fallout2-ce/src/config.cc`
+- **Resource override order differs by runtime and version.** Vanilla's `xaddpath` prepends each later root, while current CE has an explicit ordered VFS chain and sfall's `LoadOrder` patch rearranges the classic chain. Do not assume a same-named loose file overrides the same archive in every engine. `source`, `fallout2-re/src/plib/xfile/xfile.c`, `fallout2-ce/src/game.cc`, `sfall/sfall/Modules/LoadOrder.cpp`

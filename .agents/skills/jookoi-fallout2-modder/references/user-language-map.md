@@ -1,6 +1,6 @@
 # User language map
 
-Turn what the player says into a concept, a file type and a reference. The person plays the game and does not know SSL. Ask which engine (CE or sfall) before using an sfall function, and check each function in `assets/api-index.tsv` column `ce`.
+For a symptom, keep more than one plausible cause open until a check distinguishes them. For a requested outcome, trace the dependent artifacts instead of editing only the file the user happened to mention. Ask which engine (CE or sfall) when the answer changes engine-specific implementation; otherwise inspect the project or give the portable path. Check each function in `assets/api-index.tsv` column `ce`.
 
 ## Talking
 
