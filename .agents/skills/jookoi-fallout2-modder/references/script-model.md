@@ -131,6 +131,8 @@ Details that decide bugs:
 
 - A header `#define LVAR_X (2)` only names the number. It does not create storage. Storage comes from `# local_vars=N` in `scripts.lst`. A GVAR name in a header does not exist until the `.gam` has that slot.
 - LVAR out of range, CE: a script with no `local_vars` returns -1 and writes are ignored. Index above its own count but inside the whole array reads or writes **the neighbouring script's slot** (verified on CE). The whole array is shared, so the engine does not stop it. Original engine: -1 for no `local_vars`, 0 beyond the whole array.
+- **A script with no `local_vars` has no variable at all.** `local_var` reads -1 and writes are dropped, so an `== 0` first-time check is never true and every bit flag reads as set. Same on the original game, upstream CE and sfall. `source`
+- **Vanilla ships such scripts:** `milstfnd`, `ecwarpty`, `etgoo`, `ncnikki`, `nicasmac`, `bcbrahmn` (the last is unreachable code). Mutants Rising adds `fsbrodor`. Unofficial Patch and Restoration Project give `ecwarpty`, `etgoo`, `ncnikki` and `nicasmac` a `local_vars` count, which is the fix. An engine that returned 0 instead would repeat one-time events. `source` (`scripts.lst`, decompiled scripts, not played)
 - MVAR and GVAR indexes are the position in the `.gam`, counted from 0, in file order. Reordering or inserting breaks old saves. Append at the end.
 - Adding GVARs to `vault13.gam` changes the saved block size. Old saves are not safe, start a new game.
 - Storing 0 in an sfall global deletes it. A key that is not 8 characters is silently ignored on write and returns 0 on read. Floats are kept as raw bits, read them with `get_sfall_global_float`.
