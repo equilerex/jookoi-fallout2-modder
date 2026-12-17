@@ -8,7 +8,10 @@ from pathlib import Path
 
 
 def run(command, cwd):
-    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True)
+    try:
+        result = subprocess.run(command, cwd=cwd, text=True, capture_output=True)
+    except OSError as exc:
+        result = subprocess.CompletedProcess(command, 127, "", "could not start %s: %s\n" % (command[0], exc))
     if result.stdout:
         print(result.stdout, end="")
     if result.stderr:
@@ -56,20 +59,24 @@ def join_validator_findings(validator, issues):
     return sorted(joined, key=lambda x: (x["severity"], x["script"].lower(), x["check"]))
 
 
-def render(validator, issues, engine):
-    summaries = validator.get("targets") or {validator.get("summary", {}).get("engine", engine): validator}
+def render(validator, issues, engine, validator_status, graph_status):
     lines = ["# Fallout 2 release audit", "", "Engine: `%s`" % engine, "",
              "The validator report uses the selected release's effective resource chain. The graph pass supplies script placement context. Graph attachment is static evidence: runtime assignments, saved games, and maps outside the scanned inputs can change reachability.", "",
-             "## Validator coverage", ""]
-    for target, report in summaries.items():
-        summary = report.get("summary", {})
-        lines.append("- **%s:** %d errors, %d warnings, %d not checked; %d scripts scanned." % (
-            target, summary.get("errors", 0), summary.get("warnings", 0),
-            summary.get("not_checked", 0), summary.get("scripts", 0)))
-        for coverage in summary.get("coverage", []):
-            if coverage.get("status", "complete") not in ("complete", "available"):
-                lines.append("  - Coverage gap: %s (%s). %s" % (
-                    coverage.get("domain", "unknown"), coverage.get("status"), coverage.get("detail", "")))
+             "## Scan status", "",
+             "- **Validator:** %s" % validator_status,
+             "- **Graph placement scan:** %s" % graph_status, ""]
+    if validator:
+        summaries = validator.get("targets") or {validator.get("summary", {}).get("engine", engine): validator}
+        lines += ["## Validator coverage", ""]
+        for target, report in summaries.items():
+            summary = report.get("summary", {})
+            lines.append("- **%s:** %d errors, %d warnings, %d not checked; %d scripts scanned." % (
+                target, summary.get("errors", 0), summary.get("warnings", 0),
+                summary.get("not_checked", 0), summary.get("scripts", 0)))
+            for coverage in summary.get("coverage", []):
+                if coverage.get("status", "complete") not in ("complete", "available"):
+                    lines.append("  - Coverage gap: %s (%s). %s" % (
+                        coverage.get("domain", "unknown"), coverage.get("status"), coverage.get("detail", "")))
     lines += ["", "## Graph findings joined to placement", ""]
     if not issues:
         lines.append("No graph findings were exported.")
@@ -108,25 +115,60 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     validator_json, validator_md = out / "validate-mod.json", out / "validate-mod.md"
     graph_json, triage_md = out / "graph.json", out / "audit-triage.md"
+    # Prevent an earlier successful run from being mistaken for output of a failed scan.
+    for artifact in (validator_json, validator_md, graph_json, triage_md):
+        artifact.unlink(missing_ok=True)
     validate = run([args.python, str(skill_dir / "scripts" / "validate_mod.py"),
                     "--mod-dir", str(mod), "--release-dir", str(release), "--engine", args.engine,
                     "--lang", args.lang, "--out", str(validator_json), "--report-md", str(validator_md)], skill_dir)
-    if validate.returncode not in (0, 1) or not validator_json.is_file():
-        print("audit_mod: validator did not produce a complete report", file=sys.stderr)
-        return validate.returncode or 2
+    validator = None
+    validator_ok = validate.returncode in (0, 1) and validator_json.is_file()
+    validator_status = "complete (exit %d)" % validate.returncode if validator_ok else "incomplete or unavailable (exit %d)" % validate.returncode
+    if validator_ok:
+        try:
+            validator = json.loads(validator_json.read_text(encoding="utf-8"))
+            if not isinstance(validator, dict) or not ("summary" in validator or "targets" in validator):
+                raise ValueError("unexpected validator report shape")
+        except (OSError, json.JSONDecodeError) as exc:
+            validator_ok = False
+            validator_status += "; report could not be read: %s" % exc
+            validator = None
+        except ValueError as exc:
+            validator_ok = False
+            validator_status += "; " + str(exc)
+            validator = None
+    if not validator_ok:
+        print("audit_mod: validator incomplete; continuing with the graph scan", file=sys.stderr)
     graph_cmd = [args.node, str(skill_dir / "scripts" / "build-dependency-graph.js"), str(mod),
                  "--engine", "ce" if args.engine == "dual" else args.engine,
                  "--game-dir", str(release), "--export", str(graph_json)]
     graph_run = run(graph_cmd, skill_dir)
-    if graph_run.returncode != 0 or not graph_json.is_file():
-        print("audit_mod: graph export failed; validator reports are available", file=sys.stderr)
-        return graph_run.returncode or 2
-    validator = json.loads(validator_json.read_text(encoding="utf-8"))
-    issues = join_validator_findings(validator, graph_issues(json.loads(graph_json.read_text(encoding="utf-8"))))
-    triage_md.write_text(render(validator, issues, args.engine), encoding="utf-8", newline="\n")
-    print("Joined audit report: %s" % triage_md)
-    print("Validator details: %s and %s" % (validator_md, validator_json))
-    print("Graph export: %s" % graph_json)
+    issues = []
+    graph_ok = graph_run.returncode == 0 and graph_json.is_file()
+    graph_status = "complete" if graph_ok else "incomplete or unavailable (exit %d)" % graph_run.returncode
+    if graph_ok:
+        try:
+            graph = json.loads(graph_json.read_text(encoding="utf-8"))
+            if not isinstance(graph, dict):
+                raise ValueError("unexpected graph report shape")
+            issues = graph_issues(graph)
+        except (OSError, json.JSONDecodeError, ValueError, AttributeError) as exc:
+            graph_ok = False
+            graph_status += "; export could not be read: %s" % exc
+    if validator:
+        issues = join_validator_findings(validator, issues)
+    triage_md.write_text(render(validator, issues, args.engine, validator_status, graph_status),
+                         encoding="utf-8", newline="\n")
+    print("Triage report: %s" % triage_md)
+    if validator_json.is_file():
+        print("Validator JSON: %s" % validator_json)
+    if validator_md.is_file():
+        print("Validator Markdown: %s" % validator_md)
+    if graph_json.is_file():
+        print("Graph export: %s" % graph_json)
+    if not validator_ok or not graph_ok:
+        print("audit_mod: partial audit; completed outputs were retained", file=sys.stderr)
+        return 2
     return validate.returncode
 
 
