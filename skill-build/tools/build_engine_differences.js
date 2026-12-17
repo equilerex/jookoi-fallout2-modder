@@ -55,7 +55,7 @@ out.push("## Only partly working or empty on CE", "", "These compile and run, so
 for (const r of limited.sort((a, b) => a.ce.localeCompare(b.ce) || a.name.localeCompare(b.name))) out.push("| `" + r.name + "` | " + (r.ce === "stub" ? "empty" : "partial") + " | " + cell(r.note) + " |");
 out.push("", "## Only on CE", "", code(ceOnly.map((r) => r.name)), "");
 if (neither.length) out.push("Listed by the compiler but working on neither: " + code(neither.map((r) => r.name)) + ".", "");
-out.push("## Hooks that behave differently", "", "All hooks: CE runs registered scripts in registration order, sfall in reverse.", "", "| Hook | Difference |", "|---|---|");
+out.push("## Hooks that behave differently", "", "All hooks: both engines run the last registered script first.", "", "| Hook | Difference |", "|---|---|");
 for (const h of differing) out.push("| `" + h.name + "` | " + cell(h["CE difference"]) + " |");
 out.push("", "## Surprises and documentation gaps", "", facts, "",
   "More on what guides and official docs get wrong or leave out, also for the language, compiler and data files: [little-known facts](../findings/little-known-facts.md).", "",

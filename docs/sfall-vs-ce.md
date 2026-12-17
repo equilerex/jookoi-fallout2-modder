@@ -8,7 +8,7 @@ What one engine has and the other lacks, where they behave differently, and wher
 | Section | Count |
 |---|---:|
 | [Missing on CE](#missing-on-ce) | 61 |
-| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 15 |
+| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 12 |
 | [Only on CE](#only-on-ce) | 3 |
 | [Hooks that behave differently](#hooks-that-behave-differently) | 8 |
 | [Surprises and documentation gaps](#surprises-and-documentation-gaps) | |
@@ -101,11 +101,8 @@ These compile and run, so they are easy to miss.
 | Name | On CE | What happens |
 |---|---|---|
 | `fs_delete` | partial | alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered) |
-| `has_fake_perk` | partial | pass the perk name string, not an id |
-| `hide_iface_tag` | partial | built-in tags 1 and 2 (poisoned, radiated per compat doc, not checked) are not supported |
 | `perk_add_mode` | partial | only mode 2 works |
 | `read_byte` | partial | only one address is emulated; do not rely on it |
-| `show_iface_tag` | partial | built-in tags 1 and 2 (poisoned, radiated per compat doc, not checked) are not supported |
 | `apply_heaveho_fix` | empty | handler body is empty in CE (needs override review) |
 | `eax_available` | empty | handler is a stub (comment in CE source says it does nothing or returns a fixed value); sfall: deprecated (Obsolete since sfall 2.1a.) |
 | `force_graphics_refresh` | empty | handler body is empty in CE (needs override review) |
@@ -124,31 +121,28 @@ Listed by the compiler but working on neither: `playmoviealpha`, `playmoviealpha
 
 ## Hooks that behave differently
 
-All hooks: CE runs registered scripts in registration order, sfall in reverse.
+All hooks: both engines run the last registered script first.
 
 | Hook | Difference |
 |---|---|
 | `HOOK_COMBATDAMAGE` | Invokes registrations in reverse order (LIFO, matching sfall). Both reset target damage of 0 or less to 1 when DAM_DEAD is set. |
 | `HOOK_USEOBJON` | arg2 is an object pointer on both engines; the docs and CE comment incorrectly label it int. Invokes registrations in reverse order (LIFO, matching sfall). |
-| `HOOK_REMOVEINVENOBJ` | Ten arg3 values differ (sfall / CE). Weapon put in a hand slot that already holds an item: RMOBJ_REPLACE_WEAPON / RMOBJ_EQUIP_WEAPON. Steal screen opens, target's left hand item: 4668174 (no constant) / RMOBJ_LEFT_HAND_EQUIPED. Steal screen opens, target's right hand item: RMOBJ_STEAL_VIEW / RMOBJ_RIGHT_HAND_EQUIPED. Steal screen opens, target's armor: 4668238 (no constant) / RMOBJ_ARMOR_EQUIPED. Ammo dropped on a weapon in inventory: 4679069 (no constant) / hook not run. Party member changes level stage, armor taken off: 4808500 (no constant) / hook not run. Hidden items destroyed when critter dies: RMOBJ_ITEM_DESTROY_HIDDEN / RMOBJ_ITEM_DESTROYED. Everything dropped, caps: RMOBJ_INVEN_DROP_ALL_CAPS / RMOBJ_ITEM_REMOVED_INVEN. Everything dropped, other items: RMOBJ_INVEN_DROP_ALL_ITEM / RMOBJ_ITEM_REMOVED_INVEN. Item used up from interface bar: RMOBJ_USE_OBJ_INTERFACE / RMOBJ_USE_OBJ. CE calls the hook with -2 when one item of a stack is wielded, sfall skips that call. sfall calls the hook before the engine looks for the item, CE only once the item is found. Invokes registrations in reverse order (LIFO, matching sfall). |
-| `HOOK_BARTERPRICE` | Invokes registrations in reverse order (LIFO, matching sfall). For party trades, return values are ignored by both; sfall arg7 is 0 and CE arg7 is offer value. |
-| `HOOK_KEYPRESS` | arg2 is always 0 on CE, sfall passes the VK code. Returning 0 swallows the key on CE and does nothing on sfall, which accepts only 1 to 263. Invokes registrations in reverse order (LIFO, matching sfall). |
+| `HOOK_REMOVEINVENOBJ` | Ten arg3 values differ (sfall / CE). Weapon put in a hand slot that already holds an item: RMOBJ_REPLACE_WEAPON / RMOBJ_EQUIP_WEAPON. Steal screen opens, target's left hand item: 4668174 (no constant) / RMOBJ_LEFT_HAND_EQUIPED. Steal screen opens, target's right hand item: RMOBJ_STEAL_VIEW / RMOBJ_RIGHT_HAND_EQUIPED. Steal screen opens, target's armor: 4668238 (no constant) / RMOBJ_ARMOR_EQUIPED. Ammo dropped on a weapon in inventory: 4679069 (no constant) / hook not run. Party member changes level stage, armor taken off: 4808500 (no constant) / hook not run. Hidden items destroyed when critter dies: RMOBJ_ITEM_DESTROY_HIDDEN / RMOBJ_ITEM_DESTROYED. Everything dropped, caps: RMOBJ_INVEN_DROP_ALL_CAPS / RMOBJ_ITEM_REMOVED_INVEN. Everything dropped, other items: RMOBJ_INVEN_DROP_ALL_ITEM / RMOBJ_ITEM_REMOVED_INVEN. Item used up from interface bar: RMOBJ_USE_OBJ_INTERFACE / RMOBJ_USE_OBJ. sfall calls the hook before the engine looks for the item, CE only once the item is found. Invokes registrations in reverse order (LIFO, matching sfall). |
+| `HOOK_BARTERPRICE` | Invokes registrations in reverse order (LIFO, matching sfall). For party trades, return values are ignored and arg7 is 0 on both. |
+| `HOOK_KEYPRESS` | Both engines ignore returns outside 1 to 263. Invokes registrations in reverse order (LIFO, matching sfall). |
 | `HOOK_DESCRIPTIONOBJ` | CE accepts a string return; sfall also accepts the deprecated get_string_pointer result. Invokes registrations in reverse order (LIFO, matching sfall). |
 | `HOOK_STDPROCEDURE_END` | CE exposes a separate after-call hook id (41) with no return values; only the before-call id can cancel. Invokes registrations in reverse order (LIFO, matching sfall). |
 | `HOOK_ADJUSTRADS` | Invokes registrations in reverse order (LIFO, matching sfall). |
 
 ## Surprises and documentation gaps
 
-- **Hook scripts run in opposite order.** sfall runs the last registered script first, CE the first registered. When several set a return value, a different script wins. `SFALL_COMPATIBILITY.md` mentions the order, but not this effect. `source` Run in game on CE (2026-12-17): two global scripts ran in registration order and the second one's return value won. sfall not run.
 - **`HOOK_USEOBJON` arg2 is an object pointer.** CE's call site passes `objUsed`, although both the CE comment and sfall hook docs label it `int`. `source`, `fallout2-ce/src/sfall_script_hooks.cc:956` and `sfall/artifacts/scripting/hooks.yml:167`
-- **`init_hook` stops the script on CE.** The compatibility document says it is not implemented, but not that calling it ends the script. Use `game_loaded`. `source` Run in game on CE (2026-12-17): a hook script stopped with `Undefined opcode 81ea`.
+- **`init_hook` returns 0 on CE.** CE does not load `hs_*.int` files, the only place sfall returns 1. Upstream CE stops the script. `source`
 - **CE can list what a mod uses that CE lacks.** `fallout2-ce.exe --scan-unimplemented > scan.txt` in the game folder, then quit at the main menu. It also scans archives the game does not load, such as `sfall.dat`, so a hit there can be harmless. It does not show functions that work only partly. A check for unknown config keys is in the source, but nothing calls it. `tested` on Mutants Rising, the config part `source`
-- **A listed `gl*.int` is not a global script.** CE skips every such file named in `scripts.lst`. The original sfall skips only names of up to 8 characters, so a longer name works there and fails on CE. `source`
+- **A listed `gl*.int` with a name over 8 characters is still global** on sfall and CE. Upstream CE skips it. `source`
 - **CE reports itself as sfall 4.3.4.** A version check cannot tell the engines apart. `metarule_exist("set_rest_option")` is true on CE only. `source` Run in game on CE (2026-12-17): 4.3.4, and `metarule_exist("set_rest_option")` is 1.
 - **`HOOK_COMBATDAMAGE` cannot leave a dead-flagged target at zero damage.** Both sfall and CE reset target damage to 1 when the hook returns zero or less while `DAM_DEAD` is set. The hook references omit this post-hook rule. `source`, `sfall/Modules/HookScripts/CombatHs.cpp` and `fallout2-ce/src/sfall_script_hooks.cc:1101-1104`
 - **The `RMOBJ_*` numbers of `HOOK_REMOVEINVENOBJ` are code addresses.** They look random, but each one is the place in `fallout2.exe` that called the item remove function. Of the 35 such calls, 25 give the same number on both engines. The other 10 differ, and sfall sends four numbers that have no constant. sfall's docs mention neither fact. `tested` on the executable with `skill-build/tools/check_call_sites.py`, the CE part `source`
-- **Returning 0 from `HOOK_KEYPRESS` blocks the key on CE only.** sfall ignores everything outside 1 to 263. `source`, CE `input.cc:1047-1060`, sfall `HookScripts/Common.cpp`, `KeyPressHook`
-- **Party-member `HOOK_BARTERPRICE` differs in arg7.** sfall passes 0; CE passes the offer value. Both engines ignore hook returns for party-member trades. `source`, `sfall/Modules/HookScripts/MiscHs.cpp` and `fallout2-ce/src/inventory.cc:5497-5510`
 - **`HOOK_ADJUSTRADS` only runs for the player.** The sfall call site checks `PID_Player`; CE returns early unless the object is `gDude`. `source`, `sfall/Modules/HookScripts/ObjectHs.cpp` and `fallout2-ce/src/critter.cc:397-406` Run in game on CE (2026-12-17): it ran for the player and not for another critter given radiation by script.
 - **Another mod script can silently undo your damage hook.** With two other `HOOK_COMBATDAMAGE` scripts loading later, `set_sfall_return(0)` had no effect. Loading last, every hit did no damage. Global scripts load by name, so the name decides. `tested` in game on CE.
 
@@ -162,7 +156,7 @@ All hooks: CE runs registered scripts in registration order, sfall in reverse.
 - **`HOOK_SUBCOMBATDAMAGE` has 12 args** (attack, target, rounds, DR, DT, bonus ranged damage, damage multiplier, difficulty percent, and more) and a returned value replaces the vanilla damage loop. Not in official CE. `source` (sfall), `tested` in game on the fork (12 args seen).
 - **`HOOK_FINDTARGET` returns up to four targets.** `-1` for a slot keeps the engine's pick, 0 clears it. Not in official CE. `source` (sfall), `tested` in game on the fork.
 - **`HOOK_BESTWEAPON` args are attacker, the engine's best, first choice, second choice, target.** Not in official CE. `source` (sfall), `tested` in game on the fork (needs an armed critter to fire).
-- **Hooks run the last registered script first.** Registering the same procedure twice counts once. `register_hook_proc(hook, 0)` unregisters. `source` (sfall), `tested` in game on the fork. Official CE order not checked.
+- **Hooks run the last registered script first.** Registering the same procedure twice counts once. `register_hook_proc(hook, 0)` unregisters. `source` (sfall), `tested` in game on the fork. Upstream CE runs the first registered first.
 - **`add_trait` silently ignores a third trait and a repeat.** An out-of-range id returns -1 with an error line. Not in official CE. `tested` in game on the fork.
 - **`set_xp_mod(200)` doubles every experience gain, `set_xp_mod(100)` is normal.** `tested` in game on the fork (+100 became +200).
 - **`set_dude_obj` takes an object or 0.** 0 gives control back to the real player, and `real_dude_obj` returns the real player either way. Not in official CE. `source` (sfall), `tested` in game on the fork.
