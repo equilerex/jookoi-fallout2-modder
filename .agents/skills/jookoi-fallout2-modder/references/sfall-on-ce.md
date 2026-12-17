@@ -98,7 +98,7 @@ Do not use `get_ini_string` when you must distinguish a missing setting from a p
 
 ## Initialization
 
-CE does not implement `init_hook`. The CE source marks the opcode obsolete and does not register it. Do not use it in a script intended for both engines.
+CE does not implement `init_hook`. The CE source marks the opcode obsolete and does not register it. Calling it stops the script with `Undefined opcode 81ea` (verified on CE). Do not use it in a script intended for both engines.
 
 For one-time work in a global script, use `start`. Use `game_loaded()` when the script must distinguish a new game or save load from later calls. It returns `1` the first time that script calls it after a new game or load, then `0` for that script. Each script has its own state.
 
@@ -142,6 +142,12 @@ When multiple scripts register the same hook, their execution order differs:
 
 If several scripts set the same return value or change arguments, the final result can differ between engines. Test the combination on both.
 
+Global scripts load by name, so on CE the file name decides the order, and the script that sets the return value last wins.
+
+**A damage hook that "does nothing"** can be overridden by another mod. With two other `HOOK_COMBATDAMAGE` scripts loading later, `set_sfall_return(0)` had no effect. Loading last, every hit did no damage (verified on CE). Check which other scripts register the same hook.
+
+`HOOK_ADJUSTRADS` runs for the player only, on both engines.
+
 Two hooks with differences that are easy to miss:
 
 - `HOOK_KEYPRESS`: returning 0 blocks the key on CE. On sfall it does nothing. Set no return value when the key should pass.
@@ -153,6 +159,6 @@ One helper-macro trap: `interface_redraw_all()` and `interface_redraw_win(winTyp
 
 Match the opcode or metarule name in the first column of assets/api-index.tsv. Its target column distinguishes supported, missing, and partial implementations. A function marked partial needs a behavior check for the specific use.
 
-Use `metarule_exist("set_rest_option")` as a CE probe when a code path must distinguish CE from sfall. Prefer probing the feature you need when the engines expose a direct capability check.
+Use `metarule_exist("set_rest_option")` as a CE probe when a code path must distinguish CE from sfall. CE reports sfall version 4.3.4, so a version check cannot do it. Prefer probing the feature you need when the engines expose a direct capability check.
 
 Compile dual-target scripts with `check_ssl.py --engine dual`. This checks names and engine availability. It does not prove runtime behavior. Test scripts in each engine when they depend on hooks, global-script timing, arrays across updates, or INI settings.

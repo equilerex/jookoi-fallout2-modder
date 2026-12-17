@@ -72,7 +72,7 @@ Sources: original `intextra.c:3941-3974`, `scripts.c:2621-2633`, `message.c:335-
 > [!WARNING]
 > Do not use message ID `0` in shared dialogue. CE's opcode boundary accepts it, but the original engine returns `Error`. The `(0, 0)` sentinel is a separate special case.
 
-CE falls back to English if the configured localized file is absent. If the localized file exists, CE also merges English entries for IDs missing from the localized file. Original source loads only the configured language path (`fallout2-ce/src/message.cc:219-273`; original `fallout2-re/src/game/message.c:161-235`). Do not assume original-engine fallback behavior matches CE.
+CE falls back to English if the configured localized file is absent. If the localized file exists, CE also merges English entries for IDs missing from the localized file (verified on CE). Original source loads only the configured language path (`fallout2-ce/src/message.cc:219-273`; original `fallout2-re/src/game/message.c:161-235`). Do not assume original-engine fallback behavior matches CE.
 
 ## IQ and skill checks
 
@@ -83,7 +83,7 @@ CE falls back to English if the configured localized file is absent. If the loca
 
 Both engines implement this condition in `giq_option` (`fallout2-ce/src/interpreter_extra.cc:3958-4018`; original `fallout2-re/src/int/support/intextra.c:5141-5215`).
 
-The API matrix marks `using_skill`, `roll_vs_skill`, `do_check`, and `is_success` as available in both engines. `skill_contest` and `roll_dice` are registered names but unimplemented stubs in CE and the original engine; both report `SCRIPT_ERROR_NOT_IMPLEMENTED` and push `0`. The validator now reports those calls as unsupported. These findings are source-checked, not game-tested.
+The API matrix marks `using_skill`, `roll_vs_skill`, `do_check`, and `is_success` as available in both engines. `skill_contest` and `roll_dice` are registered names but unimplemented stubs in CE and the original engine; both report `SCRIPT_ERROR_NOT_IMPLEMENTED` and push `0`. The validator now reports those calls as unsupported. `skill_contest` given critters, as its signature asks, stops the script with `integer expected` (verified on CE).
 
 ## Barter modifiers
 
@@ -101,7 +101,7 @@ Each entry has three brace-delimited fields: numeric ID, audio name, and text. B
 - Keep message IDs positive for shared `message_str` and dialogue calls.
 - For translated mods, include complete localized files when targeting the original engine. CE supplies English fallback entries; original source does not.
 
-The original parser allocates 1024-byte field buffers but checks the length after writing the byte or NUL terminator. At a 1024-byte payload, it writes past the buffer (`fallout2-re/src/game/message.c:169-171, 433-470`). CE rejects a field once it reaches 1024 bytes (`fallout2-ce/src/message.h:12`, `message.cc:511-562`). Read in source, not run in game.
+The original parser allocates 1024-byte field buffers but checks the length after writing the byte or NUL terminator. At a 1024-byte payload, it writes past the buffer (`fallout2-re/src/game/message.c:169-171, 433-470`). CE rejects a field once it reaches 1024 bytes (`fallout2-ce/src/message.h:12`, `message.cc:511-562`). On CE a 1024-byte field makes the whole file fail (verified).
 
 Run the linter on the mod's `text/` root. It recursively discovers every `.msg` under that tree, including each language and its `dialog/` and `game/` subfolders; pass the root once instead of maintaining a list of dialogue paths. To find untranslated file/ID gaps across languages, run the comparison utility on the same root:
 
@@ -144,6 +144,22 @@ The parser scans for the next opening brace, reads to the next closing brace, an
 
 These behaviors are implemented in CE `message.cc:281-317, 384-480, 484-570` and original `message.c:195-221, 297-375, 396-470`. The parser can store negative IDs, but `message_str` in the original engine returns `Error` for every ID below 1. Keep ordinary script dialogue IDs positive.
 
+## Verified on CE
+
+English, base game fonts, `.msg` files read by `message_str`.
+
+| Case | Result |
+| --- | --- |
+| File saved as UTF-16LE with BOM | Whole file fails: `Error parsing number.`, every read returns `Error`. The same text saved as CP1252 reads fine. |
+| Bad number field, or a stray `}` between records | The load fails and the first `message_str` returns `Error`. Records before the bad one stay in memory, so later reads of them return their text. Records from the bad one on are lost. |
+| CP1252 curly quotes, dashes, ellipsis | Render correctly. |
+| CP1251 Cyrillic bytes with the base fonts | Render as accented Latin letters (`0xF5`, Cyrillic ha, shows as `õ`). A Latin-looking Cyrillic letter in English text is visible to the player. |
+| Message ID 0 | `message_str` returns its text. |
+| The same ID twice | The later entry wins. |
+| A field of 1023 bytes, then 1024 | 1023 loads. 1024 fails the whole file: `text exceeds limit`. |
+
+The partial load follows from `scriptsGetMessageList` (`scripts.cc`): it loads only while the list is empty, and a failed parse keeps what it had added. So the same line can show `Error` once and the right text afterwards: do not judge a `.msg` file by its second read, check the log for `Error loading message file`.
+
 ## Common failures
 
 | Symptom | Cause | Fix |
@@ -167,4 +183,4 @@ These behaviors are implemented in CE `message.cc:281-317, 384-480, 484-570` and
 - Run `scripts/msg_compare.py <mod>/text` to compare each language folder against English. Missing files and IDs are warnings. Extra localized files and IDs are allowed. A warning matters for the original engine, which does not supply English fallback text. If a file has malformed data, the comparer still uses entries it could parse after recovery and marks related translation gaps provisional. Use `--report-md` to save a review report: missing IDs include the reference text and audio field; parse issues include the reported line plus adjacent source lines, so findings can be checked without resolving raw IDs alone.
 - Flag duplicate IDs and fields at or above 1024 bytes. `msg_lint.py` keeps scanning after bad IDs, and makes a best-effort resync after delimiter damage at a likely complete entry. Findings after a `msg-recovery` notice are provisional. Save `--report-md` output for AI review; after fixing parse errors, rerun the checker and use that clean pass as the final result.
 - Treat `skill_contest` and `roll_dice` as unsupported on both targets, even though their names compile.
-- Distinguish source-confirmed facts from runtime-tested behavior. No dialogue or barter flow in this reference has been tested in-game.
+- Distinguish source-confirmed facts from runtime-tested behavior. Apart from what is marked verified on CE, this reference comes from reading code.

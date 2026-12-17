@@ -214,7 +214,7 @@ The scripts are generated from a common template. Expect the same shapes:
 
 Script:
 
-1. Append `NAME.int      ; description        # local_vars=N` to `<mod>/scripts/scripts.lst`. Keep the basename at 13 characters or fewer. CE stops reading at a longer one. The new number is the new last line. Preserve existing line positions.
+1. Append `NAME.int      ; description        # local_vars=N` to `<mod>/scripts/scripts.lst`. Keep the basename at 13 characters or fewer. With a longer one CE does not start. The new number is the new last line. Preserve existing line positions.
 2. Put `NAME.int` in `<mod>/scripts/`.
 3. For dialogue, create `<mod>/text/english/dialog/NAME.msg`. Use the new line number as the first argument of `start_gdialog` and `message_str`.
 4. For a critter name, add `{line+100}{}{Name}` to `scrname.msg`.

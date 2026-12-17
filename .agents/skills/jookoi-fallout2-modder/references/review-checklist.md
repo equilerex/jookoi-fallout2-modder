@@ -4,6 +4,7 @@ Use this checklist when reviewing a proposed or existing mod change. Follow the 
 
 ## Establish what is being reviewed
 
+- Read the project's README and install notes before choosing what to scan. A mod folder usually sits on top of an installed game, so an ID or file the mod does not ship can still exist in the game's archives.
 - Record the requested behavior, the mod folder, the changed files, and the intended engine or engines.
 - For a commit, inspect the commit diff and its parent. For uncommitted work, inspect staged and unstaged changes separately. Include new, renamed, and deleted files; do not infer scope from the summary alone.
 - Inspect nearby source and project conventions before judging a pattern. Check build scripts and headers for defines, include paths, preprocessing, and compiler flags that affect the result.
@@ -73,7 +74,15 @@ The compiled-mod scan does not check every relationship across prototypes, maps,
 
 For `.msg`-only syntax checks without compiled scripts, run `scripts/msg_lint.py <text-root> --report-md <report.md>` (and `scripts/msg_compare.py` when checking multiple languages).
 
-For a compiled-script and effective-message dialogue audit, run `scripts/validate_mod.py` with `--profile` or `--release-dir` when available so resource layers reflect the selected runtime. A mod-only scan does not establish effective archive contents. Inspect coverage separately for every selected engine before interpreting findings. A completed scan can exit 1 when it reports findings, so when stdout is blank check the exit code, stderr, and written report file.
+For a full dialogue and text audit across compiled `.int` scripts and effective `.msg` files, run `scripts/validate_mod.py` from the mod workspace. Replace every placeholder with an absolute path and save outputs outside all scanned input folders:
+
+```text
+python "<skill dir>/scripts/validate_mod.py" --mod-dir "<mod>" --engine "<ce|sfall|dual>" --lang "<language>" --report-md "<external output>/dialogue-audit.md"
+```
+
+Add `--profile "<profile.json>"` or `--release-dir "<release>"` when available so resource layers reflect the selected runtime, and `--out "<external output>/dialogue-audit.json"` when machine-readable JSON is also needed. A mod-only scan does not establish effective archive contents. Read coverage for each selected engine before interpreting findings. A completed scan can exit 1 when it reports findings, so when stdout is blank check the exit code, stderr, and written report file.
+
+`validate_mod.py` checks compiled `.int` literal message calls (message-list ID, call op, procedure, bytecode offset, nearby numbered `.msg` lines) together with all effective `.msg` files in the selected language, including mod-only files, and writes errors first.
 
 Deliver **one single Markdown report** covering all dialogue and text issues with actionable findings first (errors before warnings and not-checked items). For each reported call include:
 
@@ -84,6 +93,24 @@ Deliver **one single Markdown report** covering all dialogue and text issues wit
 Group repeated calls by script and list without dropping any affected ID. `validate_mod.py` does not parse `.map`/`.pro` records or scan runtime `set_script`/`create_object_sid` assignments yet, so label attachment evidence **attachment unresolved** unless MAP/PRO or runtime-assignment evidence was explicitly inspected. When MAP/PRO or runtime-assignment evidence is inspected, record the map header, spatial entry, object ID, or prototype PID, state the files, layers, and assignment types checked, and use these labels precisely: **attached**, **runtime assignment candidate**, **global**, **missing list entry**, **no attachment found in scanned data**, or **attachment unresolved**.
 
 Always mark reachability unchecked. Label missing files archive-unchecked when active archive coverage is absent, dynamic IDs not checked, and post-recovery findings provisional. Treat the historical Mutants Rising 57/124 split only as a cross-check, never as the current result. For bytecode-only findings, say that source is unavailable. For archive or attachment evidence that could not be inspected, say so explicitly.
+
+Worked example (all paths, IDs, and lines below are synthetic fixture evidence):
+
+| Culprit and call | Message evidence | Attachment evidence | Next check |
+|---|---|---|---|
+| `scripts/guard.int` · reconstructed `talk_p_proc` @ `0x128` · script ID `42` (source unavailable, bytecode reconstruction only): `message_str(42, 105)` | List `42`, target `text/english/dialog/guard.msg`, winning layer `mod:example`. Nearby lines `104: {104}{}{Stay back.}` and `106: {106}{}{Move along.}` show ID 105 missing between them. | **attachment unresolved** (MAP/PRO and runtime script assignments not scanned by `validate_mod.py`). Reachability unchecked. | Confirm whether `guard.int` is placed in MAP/PRO or assigned at runtime, then add ID 105 or fix the call and verify in game. |
+
+## Triage a large scan
+
+- Start from the summary and group before opening records: by file, message list and distinct missing ID. A count of records is not a count of bugs, one broken file can produce hundreds.
+- A file that no `scripts.lst` line leads to is a leftover until something is found that loads it.
+- Keep the first report unchanged. Mark each group confirmed, fixed in the work copy, dismissed with the reason, or unresolved.
+- Odd characters or wording can be on purpose. Check the bytes and the font, and ask the author, before changing text.
+- After fixing one of the tools, rerun and compare in both directions: findings gone and findings new.
+
+## Before sharing a build
+
+Worth mentioning when the user packages a mod for testers or players, not a rule. Development tools kept inside the mod folder are not needed to run it. One known case: Windows Defender removed `ProtoManager.exe` (Fallout2 ProtoManager, a prototype editor) on a modder's machine, so shipping it can alarm testers. That does not show the file is malware.
 
 ## Report each finding clearly
 

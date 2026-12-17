@@ -61,7 +61,7 @@ Declare every event procedure you use near the top (`procedure use_p_proc;`) and
 
 Rules for reading the table:
 
-- Never read `source_obj` in `talk_p_proc`. The player is `dude_obj`.
+- Never read `source_obj` in `talk_p_proc`, it is empty there. The player is `dude_obj`.
 - A spatial script is not limited to the player. Test `source_obj == dude_obj` when only the player should trigger it.
 - `fixed_param` outside the rows above is stale. Read it only where listed.
 - The return value of a procedure (`return 5;`) is ignored by the engine. Use `scr_return(value)` where an event reads one. Only `use_obj_on_p_proc` on an item reads it: 0 no change, 1 remove the item, 2 drop it. The value is **not reset** between calls, so write it every time.
@@ -69,7 +69,7 @@ Rules for reading the table:
 
 ### Names that exist but are never called
 
-`create_p_proc`, `combat_is_starting_p_proc` and `combat_is_over_p_proc` are in the engine name table. Neither CE nor the original engine calls them. Code in them never runs. Use `map_enter_p_proc`, a hook, or your own call from the place that creates the object. Ids 9, 10, 19 and 20 are unused old slots, there is no procedure name for them.
+`create_p_proc`, `combat_is_starting_p_proc` and `combat_is_over_p_proc` are in the engine name table. Neither CE nor the original engine calls them. Code in them never runs (verified on CE). Use `map_enter_p_proc`, a hook, or your own call from the place that creates the object. Ids 9, 10, 19 and 20 are unused old slots, there is no procedure name for them.
 
 ## Missing procedure
 
@@ -80,7 +80,7 @@ When the engine raises an event and the script has no procedure of that name, it
 | CE | `start`. If there is no `start`, nothing |
 | original engine (and sfall on it) | procedure number 1 of the compiled table. This is `start` only when `start` is the first procedure named in the source (forward declaration counts) |
 
-Examples: an item script without `drop_p_proc` runs `start` every time the item is dropped. A critter script without `critter_p_proc` runs `start` on every background pass for that critter. Global scripts are different, a missing procedure does nothing there.
+Examples: an item script without `drop_p_proc` runs `start` every time the item is dropped. A critter script without `critter_p_proc` runs `start` on every background pass for that critter (verified on CE, `script_action` is then 12; 21 for a missing `look_at_p_proc`). Code in `start` that must run only as setup has to check `script_action`. Global scripts are different, a missing procedure does nothing there.
 
 Habit that avoids all of it, on both engines:
 
@@ -109,9 +109,9 @@ Only scripts with the procedure that are already loaded get map events. A freshl
 
 | Procedure | Rate |
 |---|---|
-| `critter_p_proc` | One critter script per background pass, taken round robin. With N critter scripts each one runs every N passes. Not in dialogue, not in combat, not while a movie plays. There is no clock in the function, so the real rate follows the main loop. Do not assume 10 per second |
+| `critter_p_proc` | One critter script per background pass, taken round robin. With N critter scripts each one runs every N passes. Not in dialogue, not in combat, not while a movie plays. There is no clock in the function, so the real rate follows the main loop. Do not assume 10 per second. Measured on CE, calls per critter in 5 seconds: about 11 with 1 added scripted critter, 10 with 4, 5 with 34 |
 | `map_update_p_proc` | Every 30 seconds of the real-time clock when not in dialogue. Also after: elevation change, dialogue end, Pip-Boy close, item use, skill use, combat end |
-| `timed_event_p_proc` | When game time reaches the timer. Outside combat game time advances 1 tick per 0.1 second. In combat it jumps 5 seconds per round, so timers also fire during a fight |
+| `timed_event_p_proc` | When game time reaches the timer. Outside combat game time advances 1 tick per 0.1 second. In combat it jumps 5 seconds per round, so timers also fire during a fight (a 3 second timer fires once per round) |
 | global script `start` | Every `set_global_script_repeat` frames, see below |
 
 `critter_p_proc` with heavy code on many critters is a common cause of slowdown. Test cheap conditions first.
@@ -130,14 +130,14 @@ Only scripts with the procedure that are already loaded get map events. A freshl
 Details that decide bugs:
 
 - A header `#define LVAR_X (2)` only names the number. It does not create storage. Storage comes from `# local_vars=N` in `scripts.lst`. A GVAR name in a header does not exist until the `.gam` has that slot.
-- LVAR out of range, CE: a script with no `local_vars` returns -1 and writes are ignored. Index above its own count but inside the whole array reads or writes **the neighbouring script's slot**. The whole array is shared, so the engine does not stop it. Original engine: -1 for no `local_vars`, 0 beyond the whole array.
+- LVAR out of range, CE: a script with no `local_vars` returns -1 and writes are ignored. Index above its own count but inside the whole array reads or writes **the neighbouring script's slot** (verified on CE). The whole array is shared, so the engine does not stop it. Original engine: -1 for no `local_vars`, 0 beyond the whole array.
 - MVAR and GVAR indexes are the position in the `.gam`, counted from 0, in file order. Reordering or inserting breaks old saves. Append at the end.
 - Adding GVARs to `vault13.gam` changes the saved block size. Old saves are not safe, start a new game.
 - Storing 0 in an sfall global deletes it. A key that is not 8 characters is silently ignored on write and returns 0 on read. Floats are kept as raw bits, read them with `get_sfall_global_float`.
 - Keep sfall global keys short and prefixed with your mod name so two mods do not collide.
 - A script that runs only on one map and needs a flag for the whole game uses a GVAR or sfall global. An LVAR is per script instance and an MVAR dies with the map copy.
-- An exported variable needs the exporting script loaded first. [unverified: what an import returns when the exporter is not loaded]
-- Whether `maps.txt` `saved=No` clears LVARs and MVARs on every visit is not checked. [unverified]
+- An exported variable needs the exporting script loaded first. Reading one that nobody exported stops the script with `External variable <name> does not exist` (verified on CE).
+- On a `saved=No` map, MVARs are back at their `.gam` values on the next visit. A saved map keeps them (both verified on CE). Objects a script created there are gone too, with their LVARs. LVARs of an object placed in the map file are not tested.
 
 ## scripts.lst
 
@@ -150,7 +150,7 @@ zitem.int       ; short comment   # local_vars=1
 | Part | Rule |
 |---|---|
 | name | text before the first `.int` (lower case `.int`). Starts at column 1, no indent |
-| name length | 13 characters or fewer before `.int`. On CE a longer name makes the loader return at that line. The earlier lines stay, every later line is missing, so every later script id is invalid |
+| name length | 13 characters or fewer before `.int`. On CE a longer name stops the game from starting (verified on CE) |
 | comment | after `;`, free text, not parsed |
 | local_vars | read only if the line has `#`, then `local_vars=` and a decimal number. Missing means 0 |
 | blank or odd line | still counts as one entry and shifts all later ids |
@@ -215,7 +215,7 @@ Loading:
 - File name starts with `gl` and sits in `scripts\` (`scripts\glmymod.int`). CE sorts the names and runs them in that order. Do not depend on the order on sfall.
 - It must **not** be listed in `scripts.lst`. A listed name is treated as a normal object script and skipped as a global script. The engines differ for a listed name of more than 8 characters: CE still skips it, the original sfall loads it as a global script. Leaving it out of the list gives the same result on both.
 - CE reads only `scripts\gl*.int`. There is no path setting. sfall dropped `GlobalScriptPaths` too.
-- The scripts are created after the game has loaded or a new game has started, so the first `map_enter_p_proc` of that first map is **not** delivered to them. Do setup in `start` and use `game_loaded()` to tell a fresh load (it returns 1 once per script after it is created).
+- The scripts are created after the game has loaded or a new game has started, so the first `map_enter_p_proc` of that first map is **not** delivered to them (the next map delivers it). Do setup in `start` and use `game_loaded()` to tell a fresh load (it returns 1 once per script after it is created).
 
 Running:
 
@@ -235,7 +235,7 @@ Check in this order. The list is ordered by how often it is the cause.
 | nothing at all | the object has no script. `.pro` script field is empty or the placed object has no script record | set the script, then `get_script(obj)` must return the line number, not 0 |
 | nothing, script is attached | the `.int` is missing from `scripts\` of the mod folder, or the mod folder is not loaded | file must be at `scripts\name.int`, check the load order of the mod |
 | the wrong script runs, or messages are wrong | `scripts.lst` line number is not what the header, `.pro` or `.map` says. Lines were inserted or sorted | append only. Re-read the number in the file, not the filename |
-| scripts after one line are all dead | a name of 14 or more characters stopped CE reading the list | shorten the name |
+| the game exits during startup | a name of 14 or more characters in `scripts.lst` | shorten the name |
 | the procedure exists but never runs | the compiler stripped a procedure nobody names, or the name is misspelled | write the exact event name, declare it, run `scripts/check_ssl.py`, it lists stripped procedures |
 | the event procedure runs but not the one you wrote | the event name is `create_p_proc`, `combat_is_starting_p_proc` or `combat_is_over_p_proc`, which are never called | use a map event or a hook |
 | it runs, the default action still happens | `script_overrides` is missing, or it is called in a path that did not run | call it first in the procedure |

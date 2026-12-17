@@ -139,7 +139,7 @@ For a symptom, keep more than one plausible cause open until a check distinguish
 | "decompiled script behaves differently" | lost short-circuit flag | `-s`, flag class |
 | "compiler says Expecting ;" | syntax, often a missing `;` or a call before the declaration | `.ssl` |
 | "undefined symbol" | missing include, declaration or typo | `.ssl` headers |
-| "Required constant" in a switch | case value must be a plain constant, not a `(91)` define [unverified] | `.ssl` |
+| "Required constant" in a switch | case value must be a constant. A define of `(91)`, `case (91):` and `case (80+11):` all compile, so parentheses are not the cause | `.ssl` |
 | "game freezes at random with this mod" | updated sfall DLL, or a mod hook | engine version |
 | "Mutants Rising crashes or a feature is missing" | mod depends on sfall or CE feature | mod audit |
 | "which one should I use, CE or sfall" | engine choice | |

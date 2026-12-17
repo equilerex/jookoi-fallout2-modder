@@ -184,6 +184,17 @@ The project scan is one layer of a broader review. Cross-file prototype, map, GA
 
 Keep the report's input paths, engine, compiler/decompiler versions, command options, and limits clear enough for someone else to sanity-check the result.
 
+## Projects and layouts
+
+Give the tools the folder the user named. They look for the parts themselves.
+
+- **No compiled scripts (source repository):** `validate_mod.py` and `build-dependency-graph.js` build the `.ssl` files into a temp folder first. Needs Python and the compiler. To build by hand: `scripts/build_sources.py <folder> --output <outside folder>`, then pass `--scripts-dir <out>/scripts` or `--compiled <out>`. Report sources that did not build: they are not checked.
+- **Compiled scripts missing or out of date:** `validate_mod.py` and the graph builder say so. Run `scripts/build_sources.py <folder> --list`, tell the user the results are better with a fresh build and ask whether you may compile. On yes, run it with `--in-place`: it writes into the project's own scripts folder, deletes nothing and builds only changed scripts and uncommitted new ones. Scripts reported as never compiled stay as they are unless the user wants them. Then rerun the check and name what failed to build. On no, say the results do not cover those scripts. `--all` rebuilds everything and can change files whose source did not change.
+- **Several resource folders (translation, DLC):** `validate_mod.py` scans one and names the rest on stderr. Tell the user which were left out. For runtime-accurate layering use `--profile`.
+- **Base game:** not needed for scripts. Add `--game-dir <install>` when the mod uses game files it does not ship (message files, prototypes, maps).
+- **Graph extras:** `--add <folder>` (translation or other part), `--exclude <text>`. The page opened in a browser cannot compile: use the command line for source repositories.
+- **Engine repositories** (sfall, Community Edition) are C++, not mods. These scripts do not scan them.
+
 ## Dependency graph
 
 Plain HTML and JavaScript. No Python, server or network. Not the same scan as `validate_mod.py`.
@@ -193,6 +204,12 @@ Plain HTML and JavaScript. No Python, server or network. Not the same scan as `v
 - "Save as HTML" or `node "<skill dir>/scripts/build-dependency-graph.js" <project> --out graph.html [--engine sfall]` writes one shareable file. It contains the game's text unless "with dialog text" is unticked (place names stay).
 - Results as files, from the Export menu or the command line: `<project> --export issues.md|issues.csv|graph.json`, or `--export tree.md --tree <node name> [--depth 3]` for one dependency tree. For review work, read `issues.md` or a tree, not the whole JSON.
 - `--install-hooks` (with `<repository> --out graph.html`) rebuilds after commit, merge, checkout and rebase. Add `--pre-commit` to stage the file into each commit instead.
+- A compiled script has `props.procedures` in `graph.json`, by procedure name, for planning a playthrough. Every entry carries `when`, the conditions that must all hold (absent means always).
+  - `replies` and `options`: message number, target procedure `to`, `reaction` good/neutral/bad, `iq` (negative means at most that intelligence).
+  - `calls`: procedures it runs.
+  - `effects`: what changes, as `do` and `args` (variables, locks, map marks, items, rewards, barter, attacks).
+
+  To learn how a node is reached, follow `calls` and `options.to` back and collect the `when` lists. Not covered: early `return`, loops beyond their condition, arguments built at run time (shown as expressions), procedures run by timers or other scripts.
 - Each script shows its attachment: map, prototype, run-time call, global, not in scripts.lst, or no use found. Unused global variables are listed too. Faults in the last two kinds of script are hidden by default, in the page and in issue exports (`--include-unused` keeps them).
 - Errors are static findings. Whether the game reaches the code is not checked. A script marked "on no map" may be unused.
 - Not scanned: world map encounters, map and local variables. `.ssl` without `.int` is matched by name only.

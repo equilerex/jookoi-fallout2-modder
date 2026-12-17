@@ -28,12 +28,18 @@ async function main() {
   const browser = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--window-size=1600,900", "--enable-unsafe-swiftshader", "--no-first-run", "about:blank"], { stdio: "ignore" });
   try {
     const portFile = path.join(profile, "DevToolsActivePort");
-    while (!fs.existsSync(portFile)) await sleep(100);
+    for (let waited = 0; !fs.existsSync(portFile); waited += 100) {
+      if (waited > 30000 || browser.exitCode !== null) throw new Error("the browser did not start: " + chrome);
+      await sleep(100);
+    }
     await sleep(300);
     const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
     const target = (await (await fetch("http://127.0.0.1:" + port + "/json")).json()).find((t) => t.type === "page");
     const socket = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((done) => (socket.onopen = done));
+    await new Promise((done, fail) => {
+      socket.onopen = done;
+      setTimeout(() => fail(new Error("no answer from the browser's debug socket")), 30000).unref();
+    });
     let id = 0;
     const waiting = new Map(), errors = [], requests = [];
     socket.onmessage = ({ data }) => {

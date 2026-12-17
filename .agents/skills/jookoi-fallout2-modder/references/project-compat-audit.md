@@ -20,7 +20,7 @@ Before you edit any script: read "Decompiling and editing" below. Mod files are 
 | # | Symptom the player sees | Where | Cause | sfall | CE |
 |---|---|---|---|---|---|
 | 1 | Game over (failure movie, back to the main menu) after being caught stealing from a Brotherhood member, at the next midnight or world map visit | `CEDC13`, `CEDC53`, `CEDC53B` (all on `CEDbase.map`), `pickup_p_proc` | Counter is written to GVAR 7 instead of LVAR 7 | Hidden by `DisableArroyoEvents=1`. The counter never rises, so the NPC never turns hostile on the last catch | Game over |
-| 2 | Extra ammo use for one weapon and the reload AP costs do nothing | `gl_ammopa` (hook 1), `gl_weapon_reload` (hook 2) | `init_hook` does not exist on CE. The script stops with a fatal error at its first hook call and never runs again that session | Works | Never applies |
+| 2 | Extra ammo use for one weapon and the reload AP costs do nothing | `gl_ammopa` (hook 1), `gl_weapon_reload` (hook 2) | `init_hook` does not exist on CE. The script stops with a fatal error at its hook call | Works | Never applies |
 | 3 | A world map place disappears and a faraway one appears as visited | `city.txt` areas 45 and 46, scripts `wendc8`, `ncrc4` | CE keeps the vanilla special handling for the fake Vault 13 areas. sfall switch `DisableSpecialAreas=1` has no CE counterpart | Off | On |
 | 4 | Dialogue branch in `ziradio` goes the wrong way, a reputation gain in `NCRC19` is lost | `ziradio`, `NCRC19` | A GVAR number is used as an LVAR number | Read gives 0 | Read gives -1 |
 | 5 | NPCs may not notice the player when another critter stands in the line | 575 scripts call `obj_can_see_obj` | `ObjCanSeeObj_ShootThru_Fix=1` has no CE counterpart | Fix on | Fix missing |
@@ -58,7 +58,9 @@ After the fix, the third catch (second for `CEDC53`) makes the NPC hostile as th
 
 ### Row 2: `init_hook` in two hook scripts
 
-`gl_ammopa` and `gl_weapon_reload` are global scripts. Their `start` runs once with `game_loaded` true to register the hook. Then the engine runs `start` again on each hook call, and the `else` branch starts with `if (not(init_hook))`. CE does not register that opcode, and an unknown opcode is a fatal script error. A fatal error marks the script as exited, so it does not run again that session. That is predicted from source, not seen.
+Verified on CE: with the 0.0.3 release files the game logs `Undefined opcode 81ea` when a game is loaded and again during a fight. The compiled files in the mod's repository use `register_hook_proc` without `init_hook` and log none. The mod has fixed this, the fix is not released yet.
+
+`gl_ammopa` and `gl_weapon_reload` are global scripts. Their `start` runs once with `game_loaded` true to register the hook. Then the engine runs `start` again on each hook call, and the `else` branch starts with `if (not(init_hook))`. CE does not register that opcode, and an unknown opcode is a fatal script error. CE's source marks a script with a fatal error as exited. Whether it really never runs again is not settled: the error printed about ten times in one fight, without naming the script.
 
 CE's own scan (`fallout2-ce.exe --scan-unimplemented`, run 2026-12-16) confirms that the opcode is missing and names the same two scripts. They are the only hits among the mod's 1227 scripts. The scan also lists `gl_partycontrol` in `sfall.dat`: ignore it, CE does not load that archive. The scan says nothing about functions that work only partly, or about config keys.
 

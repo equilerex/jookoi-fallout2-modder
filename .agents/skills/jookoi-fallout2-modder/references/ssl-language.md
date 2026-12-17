@@ -1,6 +1,6 @@
 # SSL language
 
-SSL as the sfall build of `sslc` accepts it (banner "sfall edition 4.5.1"). Rules were checked by compiling. Run-time meaning comes from the CE interpreter source and was not run in the game.
+SSL as the sfall build of `sslc` accepts it (banner "sfall edition 4.5.1"). Rules were checked by compiling. Run-time meaning comes from the CE interpreter source and was not run in the game, unless marked "verified on CE".
 
 SSL looks like Pascal with C expressions. Where you would guess from Pascal or C, read the traps at the end first.
 
@@ -116,7 +116,7 @@ There are no declared types. `variable` holds whatever value it gets. The run-ti
 | `div` (sfall) | Unsigned integer division |
 | `%` | Integer only. A float on either side is a fatal script error. `mod` is not an operator |
 | `^` (sfall) | Power |
-| `floor x` | Cuts toward zero, so `floor -1.5` is `-1`. Returns int. Written without parentheses it still takes one operand |
+| `floor x` | Cuts toward zero, so `floor -1.5` is `-1` and `floor 1.5` is `1`. Returns int. Written without parentheses it still takes one operand |
 | `-`, `*` with a string | No valid result. Do not do it |
 | `bwand`, `bwor`, `bwxor`, `bwnot` | Float operands are cut to int first |
 | `==` between string and string | Case sensitive text compare |
@@ -130,7 +130,7 @@ Null object: there is no `null` keyword. Compare with `0` (`if (obj == 0)`, `if 
 
 Numbers: decimal, `0x1F` hex, floats `1.5` `.5` `5.`. Not available: octal (`010` is ten), exponent (`1e3`), binary (`0b101`), `_` separators. A literal wraps at 32 bit: `4294967295` is `-1`. `'a'` is 97. `-5` and `- -5` work, `+5` and `--5` do not.
 
-Strings: `"text"` with escapes `\n \t \r \a \b \f \\ \"`. `\v` gives a tab. An unknown escape is a warning. Two literals next to each other join into one: `"ab" "cd"`. A literal cannot hold a raw line break. No length limit showed up at compile time up to 3000 characters. Limits of the display and message functions are not checked [unverified].
+Strings: `"text"` with escapes `\n \t \r \a \b \f \\ \"`. `\v` gives a tab. An unknown escape is a warning. Two literals next to each other join into one: `"ab" "cd"`. A literal cannot hold a raw line break. No length limit showed up at compile time up to 3000 characters. At run time a string stops at 32766 bytes: a longer concatenation is cut, and CE logs a warning on every push of it, which can stall the game for seconds in a loop (verified on CE). Limits of the message window, floating text and dialogue lines are not checked [unverified].
 
 Case: keywords and names are not case sensitive (`IF`, `Begin`, `ABC` equals `abc`). Macro names are.
 

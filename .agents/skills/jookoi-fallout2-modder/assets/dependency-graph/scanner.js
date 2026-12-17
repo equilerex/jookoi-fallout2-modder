@@ -89,9 +89,12 @@
     const names = readTable();
     const strings = readTable();
     const procs = [];
+    /* In table order: a procedure argument in the code is an index into this. */
+    const procNames = [];
     for (let i = 0; i < procCount; i++) {
       const base = 0x2e + 24 * i;
       const name = names.get(view.getUint32(base)) || "?";
+      procNames.push(name);
       if (!/^\.+$/.test(name)) procs.push({ name, body: view.getUint32(base + 16) });
     }
     procs.sort((a, b) => a.body - b.body);
@@ -109,7 +112,7 @@
       }
       code.push([offset, op, value]);
     }
-    return { procs, strings, code };
+    return { procs, procNames, strings, code };
   }
 
   /* Instructions that build each argument of the call at code[k], walking back over stack effects. */
@@ -135,6 +138,135 @@
     if (op === OP_INT) return { int: value };
     if (op === OP_STRING) return { str: script.strings.get(value) || "" };
     return null;
+  }
+
+  /* What each procedure says, offers, calls and changes, and under which conditions.
+   * Conditions are read back from the compiled `if` jumps, so no source is needed. */
+  const DIALOG_OPS = {
+    gsay_reply: ["replies", { msg: 1 }],
+    gsay_message: ["replies", { msg: 1 }],
+    gsay_option: ["options", { msg: 1, to: 2, reaction: 3 }],
+    giq_option: ["options", { iq: 0, msg: 2, to: 3, reaction: 4 }],
+  };
+  const REACTIONS = { 49: "good", 50: "neutral", 51: "bad" };
+  /* Calls that change what the player can do next. */
+  const EFFECT = /^(set_(global|local|map)_var|obj_(lock|unlock|open|close|jam_lock)|jam_lock|mark_area_known|wm_area_set_pos|load_map|give_exp_points|add_obj_to_inven|add_mult_objs_to_inven|rm_obj_from_inven|rm_mult_objs_from_inven|move_obj_inven_to_obj|item_caps_adjust|create_object_sid|destroy_object|destroy_mult_objs|kill_critter|critter_add_trait|critter_injure|critter_heal|attack_complex|gdialog_mod_barter|set_obj_visibility|game_ui_disable|endgame_slideshow|endgame_movie|start_gdialog|set_exit_grids|party_add|party_remove|set_critter_stat|critter_mod_skill|add_timer_event|reg_anim_func)$/;
+  const BINARY = ["==", "!=", "<=", ">=", "<", ">", "+", "-", "*", "/", "%", "and", "or", "bwand", "bwor", "bwxor"];
+  const TEXT_LIMIT = 160;
+
+  function traceProcedures(script, index) {
+    const { procs, procNames, code, strings } = script;
+    const text = (value) => (value ? (value.text.length > TEXT_LIMIT ? value.text.slice(0, TEXT_LIMIT) + "…" : value.text) : "?");
+    const number = (value) => (value && value.int !== undefined ? value.int : null);
+    const out = {};
+    let next = 0, stack = [], guards = [], joins = [], current = null;
+    const when = () => (guards.length ? guards.map((guard) => text(guard.condition)) : undefined);
+    const add = (list, entry) => {
+      const found = out[current] || (out[current] = {});
+      const conditions = when();
+      if (conditions) entry.when = conditions;
+      (found[list] || (found[list] = [])).push(entry);
+    };
+    const pop = () => stack.pop();
+    const negate = (value) => ({ text: "not (" + text(value) + ")", negated: value });
+
+    for (let k = 0; k < code.length; k++) {
+      const [offset, op, operand] = code[k];
+      while (next < procs.length && procs[next].body <= offset) {
+        current = procs[next++].name;
+        stack = []; guards = []; joins = [];
+      }
+      if (current === null) continue;
+      /* end of a short-circuit `and` / `or`: the right side is on top */
+      while (joins.length && joins[joins.length - 1].at <= offset) {
+        const join = joins.pop(), right = pop();
+        stack.push({ text: "(" + text(join.left) + " " + join.operator + " " + text(right) + ")" });
+      }
+      guards = guards.filter((guard) => guard.until > offset);
+
+      if (op === OP_INT) stack.push({ text: String(operand), int: operand });
+      else if (op === OP_STRING) stack.push({ text: JSON.stringify(strings.get(operand) || "") });
+      else if (op === OP_FLOAT || op === OP_DYNSTRING) stack.push({ text: op === OP_FLOAT ? "float" : "string" });
+      else if (op === 0x802f || op === 0x8030) {
+        const condition = pop(), target = number(pop());
+        if (target === null) { stack = []; continue; }
+        if (code[k + 1] && code[k + 1][1] === 0x801a) {
+          const or = condition && condition.negated;
+          joins.push({ at: target, left: or || condition, operator: or ? "or" : "and" });
+        } else guards.push({ condition, until: target });
+      } else if (op === 0x8004) {
+        const end = number(pop()), last = guards[guards.length - 1];
+        if (end !== null && last && last.until === offset + 2 && end > last.until) guards[guards.length - 1] = { condition: negate(last.condition), until: end };
+      } else if (op === 0x8005) {
+        const called = number(pop()), argc = number(pop()) || 0;
+        stack.length = Math.max(0, stack.length - argc);
+        const name = procNames[called];
+        if (name) add("calls", { to: name });
+        stack.push({ text: (name || "?") + "()" });
+      } else if (op === O_FETCH || op === O_SWAPA) {
+        const at = pop();
+        stack.push({ text: (op === O_FETCH ? "local" : "script_variable") + "[" + text(at) + "]" });
+      } else if (op === 0x8014) {
+        /* a variable exported by another script, named by the string just pushed */
+        const name = pop();
+        stack.push({ text: name ? name.text.replace(/^"|"$/g, "") : "?" });
+      } else if (op === O_STORE || op === 0x8013 || op === 0x8015) { pop(); pop(); }
+      else if (op === O_DUP) stack.push(stack[stack.length - 1]);
+      else if (op === 0x8018) { const a = pop(), b = pop(); stack.push(a, b); }
+      else if (op === 0x801a || op === 0x800d) pop();
+      else if (op >= 0x8033 && op <= 0x8042) {
+        const right = pop(), left = pop();
+        stack.push({ text: "(" + text(left) + " " + BINARY[op - 0x8033] + " " + text(right) + ")" });
+      } else if (op >= 0x8043 && op <= 0x8046) {
+        const value = pop();
+        stack.push(op === 0x8045 ? negate(value) : { text: (op === 0x8046 ? "-" : op === 0x8043 ? "bwnot " : "floor ") + text(value) });
+      } else if (op > CORE_LAST) {
+        const row = (index.byOpcode.get(op) || [])[0], effect = stackEffect(index, op);
+        if (!row || !effect) { stack = []; continue; }
+        const args = effect[0] ? stack.splice(Math.max(0, stack.length - effect[0])) : [];
+        while (args.length < effect[0]) args.unshift(undefined);
+        const name = row.name, dialog = DIALOG_OPS[name];
+        if (dialog) {
+          const [list, at] = dialog;
+          const entry = { msg: number(args[at.msg]) };
+          if (entry.msg === null) entry.msg_expression = text(args[at.msg]);
+          if (at.to !== undefined) {
+            const to = number(args[at.to]);
+            entry.to = to === null ? null : procNames[to] ?? null;
+            entry.reaction = REACTIONS[number(args[at.reaction])] ?? null;
+            if (at.iq !== undefined) entry.iq = number(args[at.iq]);
+          }
+          add(list, entry);
+        } else if (EFFECT.test(name)) add("effects", { do: name, args: args.map(text) });
+        if (effect[1]) stack.push({ text: args.length ? name + "(" + args.map(text).join(", ") + ")" : name });
+      } else if (op !== 0x800c && op !== 0x8000 && op !== 0x8002 && op !== 0x8003) stack = [];
+    }
+    return out;
+  }
+
+  const STATS = ["strength", "perception", "endurance", "charisma", "intelligence", "agility", "luck"];
+
+  /* Global variable numbers become names once the .gam file is read, primary stat numbers right away. */
+  function nameNumbers(nodes) {
+    const names = new Map();
+    for (const node of nodes) if (node.kind === "variable") names.set(node.props.number, node.label);
+    const rename = (value) =>
+      value
+        .replace(/(\bglobal_var\()(\d+)(\))/g, (all, open, number, close) => open + (names.get(Number(number)) || number) + close)
+        .replace(/(\bget_critter_stat\([a-z_]+, )([0-6])(\))/g, (all, open, stat, close) => open + STATS[stat] + close);
+    const walk = (value) => {
+      if (Array.isArray(value)) return value.forEach((item, at) => (typeof item === "string" ? (value[at] = rename(item)) : walk(item)));
+      if (value && typeof value === "object") Object.values(value).forEach(walk);
+    };
+    for (const node of nodes) {
+      if (!node.props.procedures) continue;
+      walk(node.props.procedures);
+      for (const procedure of Object.values(node.props.procedures)) {
+        for (const effect of procedure.effects || []) {
+          if (effect.do === "set_global_var" && names.has(Number(effect.args[0]))) effect.args[0] = names.get(Number(effect.args[0]));
+        }
+      }
+    }
   }
 
   /* ---------- resources ---------- */
@@ -329,6 +461,8 @@
         else miss(name, where.procedure);
       }
     });
+    const procedures = traceProcedures(script, index);
+    if (Object.keys(procedures).length) target.props.procedures = procedures;
     if (untraced.size) {
       const total = [...untraced.values()].reduce((a, b) => a + b, 0);
       const calls = [...untraced].map(([key, count]) => "• " + key + (count > 1 ? " ×" + count : ""));
@@ -519,6 +653,7 @@
     /* scripts not read as compiled code (source only or absent): their variables are unknown */
     const unscanned = new Set([...(scriptList || []).map((n) => n.toLowerCase()), ...sources.keys()].filter((n) => n && !compiled.has(n))).size;
     const story = await Story.addStory({ engine, graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
+    nameNumbers([...graph.nodes.values()]);
 
     coverage.push(
       { domain: "quests and variables", status: story.quests ? "checked" : "none found", detail: story.quests + " quests, " + story.variables + " named variables" },

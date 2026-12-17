@@ -14,6 +14,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `check_hooks.py [repo_root] [--expected-count N]` | checks hook table columns, unique ids/names, sources, API detail names/numbers, and known special cases |
 | `check_graph_page.js <page.html> --shots <dir> [--folder <project>]` | loads the dependency graph page in headless Chrome or Edge with the network off; checks drag, search, filters, quest chains, save and reload, and writes screenshots |
 | `build_demo_graph.js <graph.json> <id> <title>` | rebuilds the viewer's example graph (`docs/examples/<id>.json.gz`, served by Pages; list it in `index.json`) from an export of a Fallout 2 install, with all game text removed |
+| `rebuild_demo_graphs.js [id ...]` | rescans every example in `docs/examples/index.json` using `demo_graphs.local.json` and rewrites `docs/examples/*.json.gz` |
 | `build_brand_art.js` | writes the README art in `docs/`: banner, logo, divider, icons. Edit the script, not the SVG |
 | `build_engine_differences.js` | writes `docs/sfall-vs-ce.md` from the indexes and the facts file. Run after either changes |
 | `check_doc_samples.py [file.md ...]` | compiles the SSL samples as printed in the references. Run after every edit of a sample |
@@ -44,3 +45,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 5. Run `find_thin_handlers.py` and read the new hits in the source.
 6. Search the skill references for every name that was removed or changed status, and update them.
 7. Update the pinned commits in the skill.
+
+## Rebuilding the example graphs
+
+`node rebuild_demo_graphs.js` rescans and rewrites all of `docs/examples/` (pass ids to limit). Set this machine's folders once: copy `demo_graphs.local.example.json` to `demo_graphs.local.json` (ignored by git).
