@@ -65,6 +65,14 @@ python validate_mod.py --mod-dir "C:/mods/mymod" --engine sfall --report-md "C:/
 
 Open `report.md`. Use `--engine ce` for Community Edition, or `dual` for both.
 
+For a release-aware sweep plus graph placement triage in one command:
+
+```bash
+python audit_mod.py --mod-dir "C:/mods/mymod" --release-dir "C:/Games/Fallout2" --engine dual --out-dir "C:/mods/out/audit"
+```
+
+This writes validator JSON/Markdown, graph JSON and a joined `audit-triage.md`. The graph pass uses static placement information and does not prove runtime reachability.
+
 ---
 
 ## I want to compile

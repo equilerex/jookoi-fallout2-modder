@@ -1,4 +1,6 @@
-# Mutants Rising 0.0.3: defects and engine dependencies
+# Mutants Rising 0.0.3: historical audit snapshot
+
+> **Snapshot warning:** This document records a source and release audit of version 0.0.3. It is not the current bug list and its rows must not be applied to later builds without rechecking the actual files. In particular, the later CEDC13, NCRC19, `ziradio`, and `init_hook` states differ from this snapshot. Treat every status below as evidence about 0.0.3 only; confirm against the current release and the placed-script list before reporting a player-facing defect. No current-release status is established by this historical report.
 
 Scope: what is wrong or fragile in the 0.0.3 scripts and config when the game runs on CE or sfall, and what to do about it.
 
