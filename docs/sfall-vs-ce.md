@@ -7,8 +7,8 @@ What one engine has and the other lacks, where they behave differently, and wher
 
 | Section | Count |
 |---|---:|
-| [Missing on CE](#missing-on-ce) | 61 |
-| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 11 |
+| [Missing on CE](#missing-on-ce) | 35 |
+| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 8 |
 | [Only on CE](#only-on-ce) | 3 |
 | [Hooks that behave differently](#hooks-that-behave-differently) | 8 |
 | [Surprises and documentation gaps](#surprises-and-documentation-gaps) | |
@@ -18,7 +18,7 @@ On CE a missing function stops the script. A missing metarule prints an error an
 ## Missing on CE
 
 <details>
-<summary><b>Functions</b> (43)</summary>
+<summary><b>Functions</b> (33)</summary>
 
 | Name | Instead | Note |
 |---|---|---|
@@ -37,7 +37,6 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `free_shader` |  | not registered in CE |
 | `get_shader_texture` |  | not registered in CE |
 | `get_shader_version` |  | not registered in CE |
-| `hero_select_win` |  | not registered in CE |
 | `input_funcs_available` |  | CE source marks it deprecated or obsolete and does not implement it; sfall: deprecated |
 | `load_shader` |  | not registered in CE |
 | `modified_ini` |  | CE source marks it deprecated or obsolete and does not implement it |
@@ -45,22 +44,13 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `read_int` |  | not registered in CE |
 | `read_short` |  | not registered in CE |
 | `read_string` |  | not registered in CE |
-| `remove_attacker_knockback` |  | not registered in CE |
-| `remove_target_knockback` |  | not registered in CE |
-| `remove_weapon_knockback` |  | not registered in CE |
-| `set_attacker_knockback` |  | not registered in CE |
 | `set_base_skill_mod` | set_skill_max | not registered in CE |
-| `set_df_model` |  | not registered in CE |
-| `set_dm_model` |  | not registered in CE |
 | `set_eax_environment` |  | not registered in CE; sfall: deprecated (Obsolete since sfall 2.1a.) |
-| `set_perk_level_mod` |  | not registered in CE |
 | `set_shader_float` |  | not registered in CE |
 | `set_shader_int` |  | not registered in CE |
 | `set_shader_mode` |  | not registered in CE |
 | `set_shader_texture` |  | not registered in CE |
 | `set_shader_vector` |  | not registered in CE |
-| `set_target_knockback` |  | not registered in CE |
-| `set_weapon_knockback` |  | not registered in CE |
 | `write_byte` |  | not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting |
 | `write_int` |  | not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting |
 | `write_short` |  | not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting |
@@ -69,27 +59,11 @@ On CE a missing function stops the script. A missing metarule prints an error an
 </details>
 
 <details>
-<summary><b>Metarules</b> (18)</summary>
+<summary><b>Metarules</b> (2)</summary>
 
 | Name | Instead | Note |
 |---|---|---|
-| `get_metarule_table` |  | macro for sfall_func0("get_metarule_table"); metarule is commented out in the CE table (not implemented) |
 | `get_string_pointer` |  | raw metarule name, no header macro of this name: call as sfall_funcN("get_string_pointer", ...); metarule is commented out in the CE table (not implemented) |
-| `has_fake_perk_npc` |  | macro for sfall_func2("has_fake_perk_npc"); metarule is commented out in the CE table (not implemented) |
-| `has_fake_trait_npc` |  | macro for sfall_func2("has_fake_trait_npc"); metarule is commented out in the CE table (not implemented) |
-| `interface_overlay` |  | raw metarule name, no header macro of this name: call as sfall_funcN("interface_overlay", ...); metarule is commented out in the CE table (not implemented) |
-| `interface_print` |  | macro for sfall_func5("interface_print"); metarule is commented out in the CE table (not implemented) |
-| `interface_print_width` |  | macro for sfall_func6("interface_print"); metarule is commented out in the CE table (not implemented) |
-| `item_make_explosive` |  | macro for sfall_func4("item_make_explosive"); metarule is commented out in the CE table (not implemented) |
-| `overlay_clear` |  | macro for sfall_func2("interface_overlay"); metarule is commented out in the CE table (not implemented) |
-| `overlay_clear_rectangle` |  | macro for sfall_func6("interface_overlay"); metarule is commented out in the CE table (not implemented) |
-| `overlay_create` |  | macro for sfall_func2("interface_overlay"); metarule is commented out in the CE table (not implemented) |
-| `overlay_destroy` |  | macro for sfall_func2("interface_overlay"); metarule is commented out in the CE table (not implemented) |
-| `set_drugs_data` |  | macro for sfall_func3("set_drugs_data"); metarule is commented out in the CE table (not implemented) |
-| `set_fake_perk_npc` |  | macro for sfall_func5("set_fake_perk_npc"); metarule is commented out in the CE table (not implemented) |
-| `set_fake_trait_npc` |  | macro for sfall_func5("set_fake_trait_npc"); metarule is commented out in the CE table (not implemented) |
-| `set_selectable_perk_npc` |  | macro for sfall_func5("set_selectable_perk_npc"); metarule is commented out in the CE table (not implemented) |
-| `set_spray_settings` |  | macro for sfall_func4("set_spray_settings"); metarule is commented out in the CE table (not implemented) |
 | `validate_test` |  | raw metarule name, no header macro of this name: call as sfall_funcN("validate_test", ...); metarule is not in the CE table |
 
 </details>
@@ -100,16 +74,13 @@ These compile and run, so they are easy to miss.
 
 | Name | On CE | What happens |
 |---|---|---|
-| `fs_delete` | partial | alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered) |
-| `perk_add_mode` | partial | only mode 2 works |
 | `read_byte` | partial | only one address is emulated; do not rely on it |
 | `eax_available` | empty | handler is a stub (comment in CE source says it does nothing or returns a fixed value); sfall: deprecated (Obsolete since sfall 2.1a.) |
 | `force_graphics_refresh` | empty | handler body is empty in CE (needs override review) |
+| `hero_select_win` | empty | handler body is empty in CE (needs override review) |
 | `interface_redraw_all` | empty | macro for sfall_func1("intface_redraw"); fatal in CE: use intface_redraw (no argument) instead |
 | `interface_redraw_win` | empty | macro for sfall_func1("intface_redraw"); fatal in CE: use intface_redraw (no argument) instead |
 | `roll_dice` | empty | handler reports not implemented and returns a fixed result |
-| `set_hero_race` | empty | handler only prints a not-implemented error |
-| `set_hero_style` | empty | handler only prints a not-implemented error |
 | `skill_contest` | empty | handler reports not implemented and returns a fixed result |
 
 ## Only on CE

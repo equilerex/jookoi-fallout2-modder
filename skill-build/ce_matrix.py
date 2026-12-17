@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ASSETS = os.path.join(REPO, ".agents", "skills", "jookoi-fallout2-modder", "assets")
 OVERRIDES = os.path.join(HERE, "matrix_overrides.csv")
-CE_DIR = "fallout2-ce"
+CE_DIR = "jookoi-fallout2-ce-forked"
 
 COLUMNS = ["name", "kind", "opcode", "args", "sfall", "ce", "dual", "alternative", "note", "source"]
 KIND_ORDER = {"vanilla": 0, "sfall opcode": 1, "metarule": 2, "macro": 3, "hook": 4}
@@ -325,7 +325,10 @@ def expand_compat_name(token):
 
 
 def parse_compat(root, known):
-    text = read(os.path.join(root, CE_DIR, "SFALL_COMPATIBILITY.md"))
+    compat_path = os.path.join(root, CE_DIR, "docs", "SFALL_COMPATIBILITY.md")
+    if not os.path.exists(compat_path):
+        compat_path = os.path.join(root, CE_DIR, "SFALL_COMPATIBILITY.md")
+    text = read(compat_path)
     start = text.index("## Opcodes / Metarules")
     end = text.index("### CE-only metarules")
     verdicts = {}  # name -> (status, group, line)

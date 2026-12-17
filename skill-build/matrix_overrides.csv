@@ -5,12 +5,9 @@ playmoviealpha,vanilla,sfall,no,,sslc compiles the name but the vanilla engine r
 playmoviealpha,vanilla,note,opcode 0x807d/0x807e has no handler in vanilla or CE: do not use,,,
 playmoviealpharect,vanilla,sfall,no,,sslc compiles the name but the vanilla engine registers no handler for this opcode and neither does CE; the call fails at run time,fallout2-re/src/int/intlib.c:3094; fallout2-docs/content/pages/int.md:237
 playmoviealpharect,vanilla,note,opcode 0x807d/0x807e has no handler in vanilla or CE: do not use,,,
-init_hook,sfall opcode,ack,,yes (group row marks all hook functions as supported),"CE source says obsolete, not implemented. An unregistered opcode is a fatal script error. Source wins; compat doc is wrong for this opcode.",fallout2-ce/src/sfall_opcodes.cc:2722; fallout2-ce/src/interpreter.cc:2728; fallout2-ce/SFALL_COMPATIBILITY.md:131
-init_hook,sfall opcode,alternative,game_loaded(),,sfall docs describe init_hook as the hook-script equivalent of game_loaded; game_loaded is registered in CE,fallout2-ce/src/sfall_opcodes.cc:2476; sfall/artifacts/scripting/functions.yml:2334
 get_string_pointer,metarule,ack,,yes (group row lists it),"CE table has it commented out as deprecated, compat doc notes it is intentionally omitted. Source wins: ce=no.",fallout2-ce/src/sfall_metarules.cc:891; fallout2-ce/SFALL_COMPATIBILITY.md:128
 set_base_skill_mod,sfall opcode,ack,,yes (group row lists it),Compat doc notes it is an old alias of set_skill_max and will not be implemented. No registration in CE: ce=no.,fallout2-ce/src/sfall_opcodes.cc:2619; fallout2-ce/SFALL_COMPATIBILITY.md:108
 set_base_skill_mod,sfall opcode,alternative,set_skill_max,,per CE compat doc: old alias of set_skill_max; set_skill_max is registered in CE,fallout2-ce/SFALL_COMPATIBILITY.md:108
-set_perk_level_mod,sfall opcode,ack,,yes (matched through the wildcard set_perk_*),Wildcard in the compat doc is wider than the source. Only registered set_perk_* opcodes work; this one has no registration in CE.,fallout2-ce/src/sfall_opcodes.cc:2226
 read_byte,sfall opcode,ce,partial,no (direct memory access: not possible),CE registers read_byte but handles one hard-coded address (the combat target highlight flag); every other address logs and returns 0,fallout2-ce/src/sfall_opcodes.cc:116
 read_byte,sfall opcode,note,only one address is emulated; do not rely on it,,,fallout2-ce/src/sfall_opcodes.cc:2393
 register_hook,sfall opcode,note,"runs last registered first (LIFO, matching sfall)",,"matches sfall LIFO order",jookoi-fallout2-ce-forked/src/sfall_script_hooks.cc
@@ -25,18 +22,9 @@ interface_redraw_win,metarule,note,fatal in CE: use intface_redraw (no argument)
 interface_redraw_win,metarule,alternative,intface_redraw,,zero-argument form is implemented,fallout2-ce/src/sfall_metarules.cc:1663
 add_extra_msg_file,metarule,note,one-argument form works; the optional explicit fileNumber (two-argument) form is a fatal error in CE,,fatal path in handler,fallout2-ce/src/sfall_metarules.cc:1714
 critter_inven_obj2,metarule,note,an invalid slot type argument is a fatal error in CE,,"fatal path in handler (bad input only, normal use works)",fallout2-ce/src/sfall_metarules.cc:1189
-show_iface_tag,sfall opcode,ce,partial,yes,"handler rejects the built-in tag values that are not sneaking, level-up or addicted and prints an unsupported-tag error; custom tags work",fallout2-ce/src/sfall_opcodes.cc:2168; fallout2-ce/src/sfall_opcodes.cc:2188
-show_iface_tag,sfall opcode,note,"built-in tags 1 and 2 (poisoned, radiated per compat doc, not checked) are not supported",,,fallout2-ce/SFALL_COMPATIBILITY.md:150
-hide_iface_tag,sfall opcode,ce,partial,yes,"handler rejects the built-in tag values that are not sneaking, level-up or addicted and prints an unsupported-tag error; custom tags work",fallout2-ce/src/sfall_opcodes.cc:2168; fallout2-ce/src/sfall_opcodes.cc:2188
-hide_iface_tag,sfall opcode,note,"built-in tags 1 and 2 (poisoned, radiated per compat doc, not checked) are not supported",,,fallout2-ce/SFALL_COMPATIBILITY.md:150
-has_fake_perk,sfall opcode,ce,partial,yes,works with a perk name only; an integer argument always returns 0,fallout2-ce/src/sfall_opcodes.cc:2130
-has_fake_perk,sfall opcode,note,"pass the perk name string, not an id",,,
-perk_add_mode,sfall opcode,ce,partial,yes (compat doc notes mode 2 only),"only mode 2 is accepted, other modes print an error and do nothing",fallout2-ce/src/sfall_opcodes.cc:2150
-perk_add_mode,sfall opcode,note,only mode 2 works,,,
 fs_copy,sfall opcode,ce,yes,yes,"virtual filesystem implemented in CE fork",jookoi-fallout2-ce-forked/src/sfall_filesystem.cc
 fs_find,sfall opcode,ce,yes,yes,"virtual filesystem implemented in CE fork",jookoi-fallout2-ce-forked/src/sfall_filesystem.cc
-fs_delete,sfall opcode,ce,partial,"yes (implemented: fs_copy, fs_find, fs_delete)","fs_copy only registers a path alias used for asset lookup; there is no virtual file content, read, write or resize",fallout2-ce/src/sfall_filesystem.cc:58; fallout2-ce/SFALL_COMPATIBILITY.md:116
-fs_delete,sfall opcode,note,"alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered)",,,
+fs_delete,sfall opcode,ce,yes,yes,"virtual filesystem implemented in CE fork",jookoi-fallout2-ce-forked/src/sfall_filesystem.cc
 scr_return,vanilla,args,(int value) -> void,,signature list of the script editor shows no argument. The engine handler pops one integer,fallout2-ce/src/interpreter_extra.cc:5002
 obj_name,vanilla,args,(ObjectPtr what) -> string,,the script editor list is wrong. Number of arguments and value use tested with compile.exe 4.5.1,skill-build/tools/check_signatures.py
 sfx_build_char_name,vanilla,args,"(ObjectPtr who, int anim_num, int gsound_character_extra) -> string",,the script editor list is wrong. Number of arguments and value use tested with compile.exe 4.5.1,skill-build/tools/check_signatures.py
@@ -70,7 +58,7 @@ set_viewport_x,sfall opcode,note,"writes the world map scroll offset (wmWorldOff
 set_viewport_y,sfall opcode,note,"writes the world map scroll offset (wmWorldOffsetY), not the local map view",,verified in sfall/CE source and runtime test,
 fs_create,sfall opcode,note,"returns 0 for the first virtual file; test success with >= 0",,verified in source and runtime test,
 set_worldmap_heal_time,metarule,note,"counts game minutes; 0 uses vanilla real-time timer, -1 disables (default vanilla)",,verified in source and runtime test,
-set_dude_obj,metarule,note,"takes an object or 0 to restore; inventory, sneak, and combat state do not move (real_dude_obj returns the real player)",,verified in source and runtime test,
+set_dude_obj,metarule,note,"takes an object or 0 to restore; saves/restores PC name, traits, tag skills, level/XP/skill points, sneak queue, and interface items (real_dude_obj returns the real player)",,verified in source and runtime test,
 add_trait,metarule,note,"adds up to two traits; ignores a duplicate or third trait; invalid id returns -1",,verified in runtime test,
 set_xp_mod,sfall opcode,note,"percentage multiplier for experience gains (e.g. 200 doubles XP)",,verified in runtime test,
 roll_vs_skill,vanilla,note,"returns 0 without rolling from a global/setup script (no script id) in sfall-aligned testing; official CE unverified",,verified in runtime test,
