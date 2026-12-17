@@ -8,6 +8,8 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 
 ## Language and compiler
 
+- **A completed compiled-script sweep does not establish player reachability.** `validate_mod.py` resolves effective files when given `--release-dir`, but MAP/PRO attachment and dynamic script assignments need graph/data inspection. `audit_mod.py` joins those reports; placement is static evidence and missing placement remains unresolved. The graph builder's `--game-dir` reads base archives only, not the release's loose-file and mod-load-order chain. In this variant, `ce` means the sfall-aligned CE fork. `source` (tool behavior and scanner limits; not gameplay tested)
+
 - **`and` and `or` have the same priority and are read left to right.** `a or b and c` means `(a or b) and c`. Usual assumption: `and` binds tighter, as in other languages. Always write brackets. `tested`
 - **`critical` does not protect a procedure from removal.** The sfall compiler document suggests it as the solution. Name the procedure in code, for example with `@name`. `tested`
 - **`return` and `scr_return` are different.** `return` hands a value to the calling procedure, `scr_return` hands one to the engine. A language guide's grammar shows only `scr_return` as the return statement. `tested`
