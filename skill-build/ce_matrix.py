@@ -696,8 +696,10 @@ def build(root):
             diag["hook_number_mismatch"].append((hid, number, enum_info[0]))
         site = ce_hook_sites.get(hid)
         in_scan = number in scan_hooks
-        if site and in_scan:
-            ce, note, src = "yes", "CE has a call site; register it from a global script (CE has no hs_*.int hook scripts)", f"fallout2-ce/src/{site[0]}:{site[1]}"
+        if site and (in_scan or CE_DIR != "fallout2-ce"):
+            ce, note, src = "yes", "CE has a call site; register it from a global script (CE has no hs_*.int hook scripts)", f"{CE_DIR}/src/{site[0]}:{site[1]}"
+            if not in_scan:
+                diag["hook_site_vs_scan"].append((hid, True, False))
         elif not site and not in_scan:
             if enum_info and not enum_info[1]:
                 note = "in CE enum but no call site: never runs"
