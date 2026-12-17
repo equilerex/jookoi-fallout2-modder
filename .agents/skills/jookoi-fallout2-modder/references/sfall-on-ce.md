@@ -13,7 +13,8 @@ The fork column matches sfall unless noted. Upstream values were true at `2577e1
 | Registering a hook the script already has | error | nothing happens |
 | `gl*.int` listed in `scripts.lst`, name over 8 characters | not loaded | loaded as global |
 | `game_loaded` in a non-global script | always 1 | 1 once after new game or load |
-| `init_hook` | stops the script | returns 0 |
+| `init_hook` | stops the script | as sfall |
+| `hs_*.int` files | not loaded | loaded |
 | `HOOK_KEYPRESS` return 0 | blocks the key | ignored |
 | `HOOK_KEYPRESS` `arg2` | 0 | virtual key code |
 | `HOOK_BARTERPRICE` `arg7`, party trade | offer value | 0 |
@@ -121,7 +122,7 @@ Do not use `get_ini_string` when you must distinguish a missing setting from a p
 
 ## Initialization
 
-`init_hook` returns 0 on CE. sfall returns 1 only while `hs_*.int` hook script files run their first pass. CE does not load `hs_*.int` files, so register hooks from a global script.
+CE loads `hs_*.int` hook script files and starts them before global scripts, as sfall does. `init_hook` returns 1 only during that first run. New mods should still register hooks from a global script, as the sfall docs advise.
 
 For one-time work in a global script, use `start`. Use `game_loaded()` when the script must tell a new game or save load from later calls. It returns `1` the first time that script calls it after a new game or load, then `0` for that script.
 

@@ -38,7 +38,7 @@ def hook_numbers():
 
 def collect(root):
     """Files by resource name. Later layers win: archives in load order, then loose files."""
-    scripts, sources, lst, extra_hooks = {}, {}, {}, set()
+    scripts, sources, lst = {}, {}, {}
     dats = sorted(
         (p for p in root.rglob("*") if p.is_file() and p.suffix.lower() == ".dat"),
         key=lambda p: (0 if p.name.lower() == "critter.dat" else 1 if p.name.lower() == "master.dat" else 2, str(p).lower()),
@@ -67,7 +67,6 @@ def collect(root):
             sources[low[:-4]] = path.read_text(encoding="latin-1", errors="replace")
         elif low == "scripts.lst":
             lst.update(entries(path.read_bytes()))
-    extra_hooks = {name for name in scripts if name.startswith("hs_")}
     ini = {}
     for path in root.rglob("*"):
         if path.name.lower() == "ddraw.ini":
@@ -75,7 +74,7 @@ def collect(root):
                 m = re.match(r"\s*(DisableArroyoEvents|DisableSpecialAreas)\s*=\s*([1-9]\d*)", line, re.I)
                 if m:
                     ini[m.group(1)] = path.relative_to(root).as_posix()
-    return scripts, sources, lst, extra_hooks, ini
+    return scripts, sources, lst, ini
 
 
 def entries(data):
@@ -160,7 +159,7 @@ def scan_source(name, text, found, hooks, numbers):
 
 
 def scan(root):
-    scripts, sources, lst, extra_hooks, ini = collect(root)
+    scripts, sources, lst, ini = collect(root)
     found = {key: defaultdict(set) for key, _title, _advice in SECTIONS}
     hooks = defaultdict(set)
     if scripts:
@@ -170,8 +169,6 @@ def scan(root):
         numbers = hook_numbers()
         for name, text in sorted(sources.items()):
             scan_source(name, text, found, hooks, numbers)
-    for name in extra_hooks:
-        found["missing"]["`hs_*.int` hook script file"].add(name)
     for name in scripts or sources:
         if name.startswith("gl") and len(name) > 8 and name in lst:
             found["changed"]["listed in `scripts.lst` but loaded as global"].add(name)

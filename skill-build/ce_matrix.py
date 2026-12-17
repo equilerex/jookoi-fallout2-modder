@@ -697,7 +697,7 @@ def build(root):
         site = ce_hook_sites.get(hid)
         in_scan = number in scan_hooks
         if site and (in_scan or CE_DIR != "fallout2-ce"):
-            ce, note, src = "yes", "CE has a call site; register it from a global script (CE has no hs_*.int hook scripts)", f"{CE_DIR}/src/{site[0]}:{site[1]}"
+            ce, note, src = "yes", "CE has a call site; register it from a global script", f"{CE_DIR}/src/{site[0]}:{site[1]}"
             if not in_scan:
                 diag["hook_site_vs_scan"].append((hid, True, False))
         elif not site and not in_scan:

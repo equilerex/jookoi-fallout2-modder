@@ -137,7 +137,7 @@ All hooks: both engines run the last registered script first.
 ## Surprises and documentation gaps
 
 - **`HOOK_USEOBJON` arg2 is an object pointer.** CE's call site passes `objUsed`, although both the CE comment and sfall hook docs label it `int`. `source`, `fallout2-ce/src/sfall_script_hooks.cc:956` and `sfall/artifacts/scripting/hooks.yml:167`
-- **`init_hook` returns 0 on CE.** CE does not load `hs_*.int` files, the only place sfall returns 1. Upstream CE stops the script. `source`
+- **`hs_*.int` hook script files load, and `init_hook` is 1 only during their first run.** As in sfall. Upstream CE does not load them and stops a script that calls `init_hook`. `source`
 - **CE can list what a mod uses that CE lacks.** `fallout2-ce.exe --scan-unimplemented > scan.txt` in the game folder, then quit at the main menu. It also scans archives the game does not load, such as `sfall.dat`, so a hit there can be harmless. It does not show functions that work only partly. A check for unknown config keys is in the source, but nothing calls it. `tested` on Mutants Rising, the config part `source`
 - **A listed `gl*.int` with a name over 8 characters is still global** on sfall and CE. Upstream CE skips it. `source`
 - **CE reports itself as sfall 4.3.4.** A version check cannot tell the engines apart. `metarule_exist("set_rest_option")` is true on CE only. `source` Run in game on CE (2026-12-17): 4.3.4, and `metarule_exist("set_rest_option")` is 1.

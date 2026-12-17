@@ -128,7 +128,7 @@ Other mod calls: `get_ini_setting("ddraw.ini|Debugging|DebugNPC")` in `elkocdum`
 
 ### Hooks
 
-CE has no `hs_*.int` scripts. Every hook is registered from a global script. The mod already does that.
+The mod registers every hook from a global script and uses no `hs_*.int` file.
 
 | Hook | Scripts that register it | How | Handling |
 |---|---|---|---|

@@ -54,7 +54,7 @@ The API index has an `args` column, but that is not a guarantee of complete argu
 - If a CE test installation is available, `fallout2-ce.exe --scan-unimplemented > scan.txt` can flag missing APIs. It can include archive contents that CE does not load and misses partial implementations. Verify each result against active mod files and source.
 - Match a literal hook number in `assets/hooks.tsv`. For each registered hook, check when it runs, argument meanings, return handling, and behavior on every target engine. Same-number hooks can still differ by engine.
 - Consider the order of multiple scripts on one hook. sfall and CE run the last registered first, upstream CE the first registered.
-- `init_hook` returns 0 on CE and stops the script on upstream CE. CE does not load `hs_*.int` files.
+- `init_hook` is 1 only during the first run of an `hs_*.int` file, as in sfall. It stops the script on upstream CE, which does not load those files.
 - Do not infer the engine from an sfall version number alone. Engine-specific behavior needs an explicit compatibility check.
 - Check which file owns each setting. A key may belong to a different configuration file on CE and sfall. Do not copy settings between engines without checking current support.
 

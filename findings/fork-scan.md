@@ -5,9 +5,9 @@ Static scan by `scan_fork_behaviour.py`. Nothing was played. Reasons: `docs/BEHA
 | Target | Read | missing | partial | changed | lvar | neighbour | unread |
 |---|---|---:|---:|---:|---:|---:|---:|
 | Fallout 2 (Steam) | 1443 compiled scripts | 0 | 0 | 0 | 6 | 10 | 0 |
-| Olympus (Steam folder) | 519 compiled scripts | 5 | 2 | 6 | 1 | 0 | 0 |
-| MM 2.47.9.1 capture | 2305 compiled scripts | 6 | 0 | 0 | 8 | 45 | 0 |
-| MM 2.47.9.1 corpus | 1802 compiled scripts | 6 | 0 | 0 | 7 | 45 | 0 |
+| Olympus (Steam folder) | 519 compiled scripts | 3 | 2 | 6 | 1 | 0 | 0 |
+| MM 2.47.9.1 capture | 2305 compiled scripts | 2 | 0 | 0 | 8 | 45 | 0 |
+| MM 2.47.9.1 corpus | 1802 compiled scripts | 2 | 0 | 0 | 7 | 45 | 0 |
 | Sonora | 988 compiled scripts | 0 | 0 | 0 | 2 | 9 | 0 |
 | Restoration Project | 1537 source files (no local variable checks) | 1 | 0 | 0 | 0 | 0 | 0 |
 | Unofficial Patch | 1261 source files (no local variable checks) | 0 | 0 | 2 | 0 | 0 | 0 |
@@ -49,7 +49,6 @@ Do not rely on this mod on the fork until it is built.
 
 | What | Scripts |
 |---|---|
-| `hs_*.int` hook script file | hs_combatdamage, hs_deathanim2 |
 | function `call_offset_r1` | gl_invenfilter |
 | function `call_offset_v0` | gl_invenfilter |
 | function `call_offset_v1` | gl_invenfilter |
@@ -102,7 +101,6 @@ Do not rely on this mod on the fork until it is built.
 
 | What | Scripts |
 |---|---|
-| `hs_*.int` hook script file | hs_combatdamage, hs_deathanim2, hs_ondeath, hs_tohit, hs_useobjon |
 | function `set_attacker_knockback` | hs_tohit |
 | function `set_hero_style` | epai37 |
 | function `set_target_knockback` | hs_tohit |
@@ -183,7 +181,6 @@ Do not rely on this mod on the fork until it is built.
 
 | What | Scripts |
 |---|---|
-| `hs_*.int` hook script file | hs_combatdamage, hs_deathanim2, hs_ondeath, hs_tohit, hs_useobjon |
 | function `set_attacker_knockback` | hs_tohit |
 | function `set_hero_style` | epai37 |
 | function `set_target_knockback` | hs_tohit |
