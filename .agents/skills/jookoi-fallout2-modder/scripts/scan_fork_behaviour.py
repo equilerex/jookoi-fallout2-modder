@@ -18,7 +18,7 @@ from f2resources import DatArchive
 
 INDEX = C.ApiIndex(Path(__file__).resolve().parent.parent / "assets" / "api-index.tsv")
 BLOCKING_HOOKS = {12: "HOOK_HEXMOVEBLOCKING", 13: "HOOK_HEXAIBLOCKING", 14: "HOOK_HEXSHOOTBLOCKING", 15: "HOOK_HEXSIGHTBLOCKING"}
-PARTIAL_HOOKS = {9: "HOOK_REMOVEINVENOBJ (some reason values differ)", 44: "HOOK_ADJUSTPOISON (not called for poison damage)", 38: "HOOK_SETLIGHTING (not called for map light)"}
+PARTIAL_HOOKS = {9: "HOOK_REMOVEINVENOBJ (some reason values differ)"}
 CHANGED_HOOKS = {10: "HOOK_BARTERPRICE (arg7 is 0 for party trades)", 19: "HOOK_KEYPRESS (returning 0 no longer blocks the key)"}
 
 SECTIONS = [

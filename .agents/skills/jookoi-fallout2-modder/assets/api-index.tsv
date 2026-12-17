@@ -383,7 +383,7 @@ set_base_skill_mod	sfall opcode	0x81c8	(int max) -> void	yes	no	no	set_skill_max
 set_critter_pickpocket_mod	sfall opcode	0x81c9	(ObjectPtr critter, int max, int mod) -> void	yes	yes	yes			fallout2-ce/src/sfall_opcodes.cc:2949; sfall/artifacts/scripting/functions.yml:2025
 set_base_pickpocket_mod	sfall opcode	0x81ca	(int max, int mod) -> void	yes	yes	yes			fallout2-ce/src/sfall_opcodes.cc:2951; sfall/artifacts/scripting/functions.yml:2016
 set_pyromaniac_mod	sfall opcode	0x81cb	(int bonus) -> void	yes	yes	yes			fallout2-ce/src/sfall_opcodes.cc:3012; sfall/artifacts/scripting/functions.yml:720
-apply_heaveho_fix	sfall opcode	0x81cc	() -> void	yes	stub	no		handler body is empty in CE (needs override review)	fallout2-ce/src/sfall_opcodes.cc:3014; sfall/artifacts/scripting/functions.yml:726
+apply_heaveho_fix	sfall opcode	0x81cc	() -> void	yes	yes	yes		same as sfall since 2026-12-17; empty in upstream CE	fallout2-ce/src/sfall_opcodes.cc:3014; sfall/artifacts/scripting/functions.yml:726
 set_swiftlearner_mod	sfall opcode	0x81cd	(int bonus) -> void	yes	yes	yes			fallout2-ce/src/sfall_opcodes.cc:3016; sfall/artifacts/scripting/functions.yml:729
 set_hp_per_level_mod	sfall opcode	0x81ce	(int mod) -> void	yes	yes	yes			fallout2-ce/src/sfall_opcodes.cc:3018; sfall/artifacts/scripting/functions.yml:1906
 write_byte	sfall opcode	0x81cf	(int address, int value) -> void	yes	no	no		not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting	fallout2-ce/src/sfall_opcodes.cc:2702; sfall/artifacts/scripting/functions.yml:60

@@ -8,7 +8,7 @@ What one engine has and the other lacks, where they behave differently, and wher
 | Section | Count |
 |---|---:|
 | [Missing on CE](#missing-on-ce) | 61 |
-| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 12 |
+| [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 11 |
 | [Only on CE](#only-on-ce) | 3 |
 | [Hooks that behave differently](#hooks-that-behave-differently) | 8 |
 | [Surprises and documentation gaps](#surprises-and-documentation-gaps) | |
@@ -103,7 +103,6 @@ These compile and run, so they are easy to miss.
 | `fs_delete` | partial | alias lookup only, no virtual file contents (fs_create is a stub, fs_read_*/fs_write_*/fs_size/fs_pos/fs_seek/fs_resize are not registered) |
 | `perk_add_mode` | partial | only mode 2 works |
 | `read_byte` | partial | only one address is emulated; do not rely on it |
-| `apply_heaveho_fix` | empty | handler body is empty in CE (needs override review) |
 | `eax_available` | empty | handler is a stub (comment in CE source says it does nothing or returns a fixed value); sfall: deprecated (Obsolete since sfall 2.1a.) |
 | `force_graphics_refresh` | empty | handler body is empty in CE (needs override review) |
 | `interface_redraw_all` | empty | macro for sfall_func1("intface_redraw"); fatal in CE: use intface_redraw (no argument) instead |

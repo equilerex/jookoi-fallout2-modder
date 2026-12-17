@@ -33,7 +33,7 @@ An extension marked partial needs its own review. A successful compile only chec
 | Perks and skills | `set_perk_level_mod`, `set_base_skill_mod`, NPC fake perks and traits | `set_skill_max` for `set_base_skill_mod` |
 | Interface | `interface_print`, the `overlay_*` metarules | none |
 | Hero appearance and items | `hero_select_win`, `set_hero_race`, `set_hero_style`, `set_dm_model`, `set_df_model`, `item_make_explosive`, `set_drugs_data` | none |
-| Hooks | The four `HOOK_HEX*BLOCKING` hooks. `HOOK_ADJUSTPOISON` is not called for poison damage, `HOOK_SETLIGHTING` not for map light | see `assets/hooks.tsv` |
+| Hooks | The four `HOOK_HEX*BLOCKING` hooks. `HOOK_REMOVEINVENOBJ` never sends four sfall reason values | see `assets/hooks.tsv` |
 
 This table is a selection. Match the needed API by name and read its CE status. On CE a missing function stops the script. A missing metarule prints an error and returns 0. Guard both.
 
