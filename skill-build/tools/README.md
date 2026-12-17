@@ -11,6 +11,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `split_docs.py`, then `index_docs.py` | splits the guides and docs into sections and writes `INDEX.tsv` with topics. Manual topics: `topic_overrides.tsv` |
 | `fetch_issues.sh` | fetches the GitHub issues listed in `selected.tsv` with `gh`. `issue_classes.txt` holds the manual sorting |
 | `check_names.py <file.md> ...` | checks that every function, hook and macro named in a reference exists |
+| `index_findings.py [repo_root] [--refs NAME]` | fills the `skill_files` column of `findings/fork-session-ledger.tsv` (skill and docs files that mention the row's names). `--refs NAME` lists every mention of a name |
 | `check_hooks.py [repo_root] [--expected-count N]` | checks hook table columns, unique ids/names, sources, API detail names/numbers, and known special cases |
 | `check_graph_page.js <page.html> --shots <dir> [--folder <project>]` | loads the dependency graph page in headless Chrome or Edge with the network off; checks drag, search, filters, quest chains, save and reload, and writes screenshots |
 | `build_demo_graph.js <graph.json> <id> <title>` | rebuilds the viewer's example graph (`docs/examples/<id>.json.gz`, served by Pages; list it in `index.json`) from an export of a Fallout 2 install, with all game text removed |

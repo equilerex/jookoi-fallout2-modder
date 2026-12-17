@@ -67,3 +67,13 @@ kill_critter_type,vanilla,args,"(int pid, int how) -> void",,the script editor l
 gsay_end,vanilla,args,() -> void,,the script editor list is wrong. Number of arguments and value use tested with compile.exe 4.5.1,skill-build/tools/check_signatures.py
 reg_anim_animate_forever,vanilla,args,"(ObjectPtr what, int anim) -> void",,the script editor list is wrong. Number of arguments and value use tested with compile.exe 4.5.1,skill-build/tools/check_signatures.py
 inven_unwield,vanilla,args,() -> void,,the script editor list is wrong. Number of arguments and value use tested with compile.exe 4.5.1,skill-build/tools/check_signatures.py
+get_viewport_x,sfall opcode,note,"reads the world map scroll offset (wmWorldOffsetX), not the local map view",,verified in sfall/CE source and runtime test,
+get_viewport_y,sfall opcode,note,"reads the world map scroll offset (wmWorldOffsetY), not the local map view",,verified in sfall/CE source and runtime test,
+set_viewport_x,sfall opcode,note,"writes the world map scroll offset (wmWorldOffsetX), not the local map view",,verified in sfall/CE source and runtime test,
+set_viewport_y,sfall opcode,note,"writes the world map scroll offset (wmWorldOffsetY), not the local map view",,verified in sfall/CE source and runtime test,
+fs_create,sfall opcode,note,"returns 0 for the first virtual file; test success with >= 0",,verified in source and runtime test,
+set_worldmap_heal_time,metarule,note,"counts game minutes; 0 uses vanilla real-time timer, -1 disables (default vanilla)",,verified in source and runtime test,
+set_dude_obj,metarule,note,"takes an object or 0 to restore; inventory, sneak, and combat state do not move (real_dude_obj returns the real player)",,verified in source and runtime test,
+add_trait,metarule,note,"adds up to two traits; ignores a duplicate or third trait; invalid id returns -1",,verified in runtime test,
+set_xp_mod,sfall opcode,note,"percentage multiplier for experience gains (e.g. 200 doubles XP)",,verified in runtime test,
+roll_vs_skill,vanilla,note,"returns 0 without rolling from a global/setup script (no script id) in sfall-aligned testing; official CE unverified",,verified in runtime test,

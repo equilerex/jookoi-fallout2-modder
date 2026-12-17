@@ -965,6 +965,136 @@
       ],
       "returns": "ret0 (int): overrides the result of engine function",
       "source": "fallout2-ce/src/sfall_script_hooks.cc:1236; sfall/artifacts/scripting/hooks.yml:808; sfall/artifacts/scripting/headers/sfall.h:78"
+    },
+    "HOOK_DEATHANIM1": {
+      "number": 3,
+      "when": "Before calculating a critter's death animation, allowing the weapon pid used for animation selection to be overridden.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "Weapon pid (-1 if unarmed)" },
+        { "name": "arg1", "type": "Critter", "values": "The attacker" },
+        { "name": "arg2", "type": "Critter", "values": "The target" },
+        { "name": "arg3", "type": "int", "values": "Damage amount" },
+        { "name": "arg4", "type": "int", "values": "Always -1" }
+      ],
+      "returns": "ret0 (int): Override weapon pid used for death animation calculation",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:31; sfall/artifacts/scripting/hooks.yml:63; sfall/artifacts/scripting/headers/sfall.h:33"
+    },
+    "HOOK_FINDTARGET": {
+      "number": 7,
+      "when": "When AI selects up to four potential targets in combat.",
+      "args": [
+        { "name": "arg0", "type": "Critter", "values": "The attacker" },
+        { "name": "arg1", "type": "Critter", "values": "Target 1" },
+        { "name": "arg2", "type": "Critter", "values": "Target 2" },
+        { "name": "arg3", "type": "Critter", "values": "Target 3" },
+        { "name": "arg4", "type": "Critter", "values": "Target 4" }
+      ],
+      "returns": "ret0..ret3 (Critter/int): Override target slots 1..4 (-1 keeps the engine pick for that slot, 0 clears it)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:42; sfall/artifacts/scripting/hooks.yml:139; sfall/artifacts/scripting/headers/sfall.h:37"
+    },
+    "HOOK_CARTRAVEL": {
+      "number": 28,
+      "when": "During world map travel by car.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "Car speed in steps (3 base, +1 blower, +1 upgrade, +3 supercar)" },
+        { "name": "arg1", "type": "int", "values": "Final fuel use per tick (base 100)" }
+      ],
+      "returns": "ret0 (int): Override car speed (-1 keeps speed); ret1 (int): Override fuel use per tick (no clamp)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:102; sfall/artifacts/scripting/hooks.yml:528; sfall/artifacts/scripting/headers/sfall.h:58"
+    },
+    "HOOK_ONEXPLOSION": {
+      "number": 36,
+      "when": "Once per tile checked by an explosion; skipped during AI weapon assessment.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "Event type" },
+        { "name": "arg1", "type": "Critter", "values": "Attacker" },
+        { "name": "arg2", "type": "int", "values": "Target tile" },
+        { "name": "arg3", "type": "int", "values": "Check tile" },
+        { "name": "arg4", "type": "Obj", "values": "Object found on tile" },
+        { "name": "arg5", "type": "Critter", "values": "Target critter" },
+        { "name": "arg6", "type": "int", "values": "Is check flag" }
+      ],
+      "returns": "ret0 (Obj/int): Override object found on tile (0 skips that tile; cannot cancel the whole explosion)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:125; sfall/artifacts/scripting/hooks.yml:636; sfall/artifacts/scripting/headers/sfall.h:66"
+    },
+    "HOOK_SUBCOMBATDAMAGE": {
+      "number": 37,
+      "when": "When calculating vanilla combat damage per hit (runs only when no Glovz or Yaam formula is selected).",
+      "args": [
+        { "name": "arg0", "type": "Critter", "values": "Attacker" },
+        { "name": "arg1", "type": "Critter", "values": "Target" },
+        { "name": "arg2", "type": "Item", "values": "Weapon" },
+        { "name": "arg3", "type": "int", "values": "Attack type" },
+        { "name": "arg4", "type": "int", "values": "Rounds" },
+        { "name": "arg5", "type": "int", "values": "Armor DR" },
+        { "name": "arg6", "type": "int", "values": "Armor DT" },
+        { "name": "arg7", "type": "int", "values": "Bonus ranged damage" },
+        { "name": "arg8", "type": "int", "values": "Multiply damage" },
+        { "name": "arg9", "type": "int", "values": "Difficulty" },
+        { "name": "arg10", "type": "int", "values": "Calculated damage" },
+        { "name": "arg11", "type": "mixed", "values": "Computed attack data" }
+      ],
+      "returns": "ret0 (int): Override calculated damage (replaces the vanilla damage loop)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:127; sfall/artifacts/scripting/hooks.yml:654; sfall/artifacts/scripting/headers/sfall.h:67"
+    },
+    "HOOK_SETLIGHTING": {
+      "number": 38,
+      "when": "When setting the light intensity and radius of an object or map.",
+      "args": [
+        { "name": "arg0", "type": "Obj", "values": "Object (0 for map light)" },
+        { "name": "arg1", "type": "int", "values": "Light intensity" },
+        { "name": "arg2", "type": "int", "values": "Light radius" }
+      ],
+      "returns": "ret0 (int): Override light intensity; ret1 (int): Override light radius",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:128; sfall/artifacts/scripting/hooks.yml:681; sfall/artifacts/scripting/headers/sfall.h:68"
+    },
+    "HOOK_TARGETOBJECT": {
+      "number": 42,
+      "when": "When hovering over or clicking a target in combat targeting mode.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "Event type (0 hover, 1 click)" },
+        { "name": "arg1", "type": "int", "values": "Target validity" },
+        { "name": "arg2", "type": "Obj", "values": "Target object" }
+      ],
+      "returns": "ret0 (Obj/int): Override target object, or -1 to block (a bad shot still shows its message)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:137; sfall/artifacts/scripting/hooks.yml:710; sfall/artifacts/scripting/headers/sfall.h:72"
+    },
+    "HOOK_ADJUSTPOISON": {
+      "number": 44,
+      "when": "When a critter's poison level changes.",
+      "args": [
+        { "name": "arg0", "type": "Critter", "values": "The critter" },
+        { "name": "arg1", "type": "int", "values": "Poison amount being added/removed" },
+        { "name": "arg2", "type": "int", "values": "0" }
+      ],
+      "returns": "ret0 (int): Override poison amount",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:142; sfall/artifacts/scripting/hooks.yml:741; sfall/artifacts/scripting/headers/sfall.h:74"
+    },
+    "HOOK_ROLLCHECK": {
+      "number": 46,
+      "when": "When a roll with an event id (1 to 7) is performed; rolls without an event id do not run it.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "Event type (1 to 7)" },
+        { "name": "arg1", "type": "int", "values": "Roll result (0..3)" },
+        { "name": "arg2", "type": "int", "values": "Roll chance" },
+        { "name": "arg3", "type": "int", "values": "Bonus" },
+        { "name": "arg4", "type": "int", "values": "Difficulty minus d100" }
+      ],
+      "returns": "ret0 (int): Override roll result (0..3)",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:148; sfall/artifacts/scripting/hooks.yml:768; sfall/artifacts/scripting/headers/sfall.h:76"
+    },
+    "HOOK_BESTWEAPON": {
+      "number": 47,
+      "when": "When AI chooses the best weapon for a combat attack.",
+      "args": [
+        { "name": "arg0", "type": "Critter", "values": "Attacker" },
+        { "name": "arg1", "type": "Item", "values": "Engine's best weapon" },
+        { "name": "arg2", "type": "Item", "values": "First choice" },
+        { "name": "arg3", "type": "Item", "values": "Second choice" },
+        { "name": "arg4", "type": "Critter", "values": "Target" }
+      ],
+      "returns": "ret0 (Item): Override chosen weapon",
+      "source": "fallout2-ce/src/sfall_script_hooks.h:151; sfall/artifacts/scripting/hooks.yml:792; sfall/artifacts/scripting/headers/sfall.h:77"
     }
   }
 }
