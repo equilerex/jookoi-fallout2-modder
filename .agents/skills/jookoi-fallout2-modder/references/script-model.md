@@ -173,7 +173,13 @@ Everything you type counts from 1. Only raw binary fields count from 0.
 | `.pro` script field (data) | `(type << 24) \| (line - 1)`. Type 3 item (also scenery and wall), 4 critter. Line 21 of a critter reads as `0x04000014` |
 | `.map` object and script records (data) | the same packed value, line - 1 |
 
-If a tool shows `0x...14` for a script on line 21, that is correct. Subtract 1 when you read it, add 1 when you write a number a function takes.
+Why both exist: the engine loads `scripts.lst` into an array that starts at 0, so line 1 is entry 0. `.pro` files and map records hold the array position. Everything else holds the line number, and the engine subtracts 1 itself.
+
+- Raw value to line number: add 1. `0x04000014` holds 20, which is line 21.
+- Line number to raw value: subtract 1.
+- Script functions and headers: use the line number as is.
+
+A wrong conversion gives no error. You get the neighboring script.
 
 ## Attaching a script
 

@@ -32,7 +32,7 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 
 ## Numbers and variables
 
-- **Scripts are counted from 1 in some places and from 0 in others.** From 1: the line in `scripts.lst`, `SCRIPT_` constants, the map header, message lists, sfall functions. From 0: the script field inside `.pro` files and map objects. `source`, checked on mod files
+- **Scripts are counted from 1 in some places and from 0 in others.** The engine loads `scripts.lst` into an array that starts at 0, so line 1 is entry 0. From 1 (the line number): `SCRIPT_` constants, the map header field, message list numbers, script functions such as `create_object_sid` and `set_script`. From 0 (the array position): the script field in `.pro` files, and in the object and script records of a `.map`. One `.map` file holds both. Raw value to line: add 1. A wrong conversion gives no error, you get the neighboring script. `source`, checked on mod files
 - **Scenery and wall scripts are item scripts for the engine.** `source`, checked on mod files
 - **A wrong `local_vars` count is not harmless.** A modding guide says it works anyway. An index past the count can read and overwrite a variable of another script. `source`
 - **Variable numbers in `VAULT13.GAM` comments are wrong in the original game.** Two entries carry the number 101, and the comments for variables 102 to 129 are one too low. The engine counts by position. `tested` on the file
