@@ -13,7 +13,7 @@ Use this checklist when reviewing a proposed or existing mod change. Follow the 
 
 ## Choose checks by change
 
-Run the narrow validator for changed files first. For an audit intended to identify player-facing findings, follow the full sequence in [`setup-and-tools.md`](setup-and-tools.md#scan-a-compiled-mod): run `validate_mod.py` with `--release-dir`, export graph issues, then triage against the placed-script list and MAP/PRO attachments. Use `scripts/validate_mod.py` for a compiled-project sweep when a build is available or the change can affect engine compatibility across scripts. These checks inspect files and write reports; they do not edit the mod.
+Run the narrow validator for changed files first. For an audit intended to identify player-facing findings, use `scripts/audit_mod.py` with `--release-dir`; it runs both scans independently, marks any incomplete step, and retains successful outputs. Triage findings against the placed-script list and MAP/PRO attachments. Use `scripts/validate_mod.py` for a compiled-project sweep when a build is available or the change can affect engine compatibility across scripts. These checks inspect files and write reports; they do not edit the mod.
 
 | Change under review | Run | Read alongside |
 |---|---|---|

@@ -31,7 +31,7 @@ The scripts expect one workspace folder that holds the source clones (`fallout2-
 | `run_ce_false_positives.py` | runs `check_ssl.py` on CE's own test scripts. An error there is a real problem or a bug in the check |
 | `run_mod_scan.py` | `.int`-only checks over a whole mod |
 | Shipped `scripts/validate_mod.py` | whole-mod `.int` scan for users; adds a cross-script warning when CE/sfall hook execution order can differ. `run_mod_scan.py` remains the compact build/research scanner. |
-| Shipped `scripts/audit_mod.py` | one-command release audit: runs `validate_mod.py` with the selected release root, exports graph placement data, and joins findings into a triage Markdown report. Graph placement is static; it does not prove runtime reachability. |
+| Shipped `scripts/audit_mod.py` | one-command release audit: runs `validate_mod.py` with the selected release root, exports graph placement data, and joins findings into a triage Markdown report. Both scans run independently; partial outputs are retained and incomplete steps are marked. Graph placement is static; it does not prove runtime reachability. |
 | `run_msg_hash_check.py` | proves that `msg_lint.py` changes no file |
 | Shipped `scripts/msg_lint.py` | checks `.msg` syntax, IDs and field limits; `--report-md` adds numbered source context and rerun guidance. Continues after bad IDs and uses marked best-effort recovery after delimiter damage. |
 | `../tests/test_validators.py` | unit tests. Set `F2_WORKSPACE` to include the ones that need the clones |
