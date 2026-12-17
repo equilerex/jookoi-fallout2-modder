@@ -141,7 +141,6 @@ python "<skill dir>/scripts/audit_mod.py" --mod-dir "<mod>" --release-dir "<inst
 In this skill variant, `ce` targets the sfall-aligned Fallout 2 CE fork described in [engine choice](engine-choice.md). It writes `validate-mod.md` and `validate-mod.json`, a graph export in `graph.json`, and the joined `audit-triage.md`. Use `sfall` or `dual` only when those are actual target engines too. The graph builder's `--game-dir` reads base archives only and does not resolve the release's loose folders or mod load order; the validator remains the authoritative pass for effective runtime resources. Findings without static placement stay unresolved pending checks for dynamic assignments and incomplete map coverage.
 
 If the wrapper cannot run, use the individual commands below and apply the same triage rules. Do not append a `scripts.lst` entry just because a script has a finding or is absent from the placed-script list. Add a line only when the mod needs the engine to load that script; preserve existing line numbers and append new entries at the end.
-
 When `game_dir` is set in the profile, missing runtime MSG files and IDs include a separate presence check against the original install's resource files. A vanilla match is shown as comparison evidence and remains a runtime error until the selected release itself supplies it.
 
 For one script, `check_ssl.py` uses the same profile resolver while keeping the existing direct `--msg-dir` workflow available:
