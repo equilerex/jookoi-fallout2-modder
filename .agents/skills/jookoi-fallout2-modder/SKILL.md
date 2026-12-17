@@ -81,7 +81,7 @@ Read only the header and matching rows. For example, `rg -n "^(name|message_str)
 | Hook number or name | First or second column in `assets/hooks.tsv` |
 | Mutants Rising script ID or name | First or second column in `assets/project-mutants-rising-scripts.tsv` |
 
-Use the target's support column. In this skill, **CE** means official upstream Fallout 2 Community Edition; `ce=no` / `ce=stub` in `assets/api-index.tsv` and `Not supported in CE` in `assets/hooks.tsv` mark sfall features that are currently not supported in official CE. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
+Use the target's support column. In this skill variant, **CE** means the sfall-aligned Fallout 2 Community Edition fork (`jookoi-fallout2-ce-forked`); `ce=no` / `ce=stub` in `assets/api-index.tsv` marks features still unsupported in the fork. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
 
 ## Communication
 

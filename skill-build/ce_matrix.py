@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 ASSETS = os.path.join(REPO, ".agents", "skills", "jookoi-fallout2-modder", "assets")
 OVERRIDES = os.path.join(HERE, "matrix_overrides.csv")
+CE_DIR = "fallout2-ce"
 
 COLUMNS = ["name", "kind", "opcode", "args", "sfall", "ce", "dual", "alternative", "note", "source"]
 KIND_ORDER = {"vanilla": 0, "sfall opcode": 1, "metarule": 2, "macro": 3, "hook": 4}
@@ -131,7 +132,7 @@ def parse_docs_int_table(root):
 # --------------------------------------------------------------------------- CE opcodes
 
 def parse_ce_opcodes(root):
-    src = os.path.join(root, "fallout2-ce", "src")
+    src = os.path.join(root, CE_DIR, "src")
     ih = read(os.path.join(src, "interpreter.h"))
     enum = {n: int(v, 16) for n, v in re.findall(r"(OPCODE_\w+)\s*=\s*(0x[0-9A-Fa-f]+)", ih)}
     regs = {}
@@ -191,7 +192,7 @@ def handler_status(handler, funcs):
 # --------------------------------------------------------------------------- metarules
 
 def parse_ce_metarules(root):
-    text = read(os.path.join(root, "fallout2-ce", "src", "sfall_metarules.cc"))
+    text = read(os.path.join(root, CE_DIR, "src", "sfall_metarules.cc"))
     active, commented = {}, {}
     for m in re.finditer(r'^\s*\{ ?"(\w+)", (\w+), (\d+), (\d+)', text, re.M):
         active[m.group(1)] = (int(m.group(3)), int(m.group(4)), line_of(text, m.start()), m.group(2))
@@ -248,7 +249,7 @@ def parse_headers(root):
     """All #define lines of the sfall headers plus CE's ce.h. Returns list of dicts."""
     out = []
     dirs = [(os.path.join(root, "sfall", "artifacts", "scripting", "headers"), "sfall/artifacts/scripting/headers/"),
-            (os.path.join(root, "fallout2-ce", "files"), "fallout2-ce/files/")]
+            (os.path.join(root, CE_DIR, "files"), f"{CE_DIR}/files/")]
     for directory, rel in dirs:
         for fname in sorted(os.listdir(directory)):
             if not fname.endswith(".h"):
@@ -283,11 +284,11 @@ def parse_hooks(root, headers):
         if h["file"] == "sfall.h" and h["name"].startswith("HOOK_") and re.fullmatch(r"\(\d+\)", h["value"]):
             numbers[h["name"]] = (int(h["value"][1:-1]), h["line"])
     ce_enum = {}
-    text = read(os.path.join(root, "fallout2-ce", "src", "sfall_script_hooks.h"))
+    text = read(os.path.join(root, CE_DIR, "src", "sfall_script_hooks.h"))
     for m in re.finditer(r"^\s*(//\s*)?(HOOK_\w+)\s*=\s*(\d+)", text, re.M):
         ce_enum[m.group(2)] = (int(m.group(3)), bool(m.group(1)), line_of(text, m.start()))
     sites = {}
-    srcdir = os.path.join(root, "fallout2-ce", "src")
+    srcdir = os.path.join(root, CE_DIR, "src")
     for fname in sorted(os.listdir(srcdir)):
         if not fname.endswith((".cc", ".h")) or fname in ("scan_unimplemented_opcodes.h",):
             continue
@@ -324,7 +325,7 @@ def expand_compat_name(token):
 
 
 def parse_compat(root, known):
-    text = read(os.path.join(root, "fallout2-ce", "SFALL_COMPATIBILITY.md"))
+    text = read(os.path.join(root, CE_DIR, "SFALL_COMPATIBILITY.md"))
     start = text.index("## Opcodes / Metarules")
     end = text.index("### CE-only metarules")
     verdicts = {}  # name -> (status, group, line)
@@ -912,7 +913,7 @@ def run_checks(root, rows, diag, parsed):
     cited = " ".join(o.get("source", "") for o in load_overrides())
     unreviewed = []
     for fname in ("sfall_metarules.cc", "sfall_opcodes.cc", "sfall_script_hooks.cc"):
-        text = read(os.path.join(root, "fallout2-ce", "src", fname))
+        text = read(os.path.join(root, CE_DIR, "src", fname))
         for m in re.finditer(r"programFatalError\(", text):
             ref = f"fallout2-ce/src/{fname}:{line_of(text, m.start())}"
             if ref not in cited:
@@ -934,7 +935,17 @@ def run_checks(root, rows, diag, parsed):
 
 
 def main(argv):
-    args = [a for a in argv[1:] if not a.startswith("--")]
+    global CE_DIR
+    args = []
+    i = 1
+    while i < len(argv):
+        if argv[i] == "--ce-dir" and i + 1 < len(argv):
+            CE_DIR = argv[i + 1]
+            i += 2
+            continue
+        if not argv[i].startswith("--"):
+            args.append(argv[i])
+        i += 1
     if not args:
         print(__doc__)
         return 2
