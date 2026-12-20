@@ -23,7 +23,7 @@ Before you edit any script: read "Decompiling and editing" below. Mod files are 
 |---|---|---|---|---|---|
 | 1 | Game over (failure movie, back to the main menu) after being caught stealing from a Brotherhood member, at the next midnight or world map visit | `CEDC13`, `CEDC53`, `CEDC53B` (all on `CEDbase.map`), `pickup_p_proc` | Counter is written to GVAR 7 instead of LVAR 7 | Hidden by `DisableArroyoEvents=1`. The counter never rises, so the NPC never turns hostile on the last catch | Game over |
 | 2 | Extra ammo use for one weapon and the reload AP costs do nothing | `gl_ammopa` (hook 1), `gl_weapon_reload` (hook 2) | `init_hook` does not exist on CE. The script stops with a fatal error at its hook call | Works | Never applies |
-| 3 | A world map place disappears and a faraway one appears as visited | `city.txt` areas 45 and 46, scripts `wendc8`, `ncrc4` | CE keeps the vanilla special handling for the fake Vault 13 areas. sfall switch `DisableSpecialAreas=1` has no CE counterpart | Off | On |
+| 3 | A world map place disappears and a faraway one appears as visited | `city.txt` areas 45 and 46, scripts `wendc8`, `ncrc4` | CE keeps the vanilla special handling for the fake Vault 13 areas unless `disable_special_areas=1` is set in `game#patch.cfg` (current CE main only, key migrated from `DisableSpecialAreas`) | Off | On |
 | 4 | Dialogue branch in `ziradio` goes the wrong way, a reputation gain in `NCRC19` is lost | `ziradio`, `NCRC19` | A GVAR number is used as an LVAR number | Read gives 0 | Read gives -1 |
 | 5 | NPCs may not notice the player when another critter stands in the line | 575 scripts call `obj_can_see_obj` | `ObjCanSeeObj_ShootThru_Fix=1` has no CE counterpart | Fix on | Fix missing |
 | 6 | Fewer animations at once than the mod asked for | `ddraw.ini` `AnimationsAtOnceLimit=127` | CE limit is fixed at 64 | 127 | 64 |
@@ -93,7 +93,7 @@ For new code: use `game_loaded` to tell the first run from a hook call. Never us
 
 ### Row 3: special areas 45 and 46 on CE
 
-`wmCheckGameAreaEvents` in CE `worldmap.cc` runs after every map load. If the party's current world map area is 45, it forces area 45 to "unknown" (hidden), forces area 46 to "known" and marks it visited. In vanilla these are the two fake Vault 13 areas. sfall switches it off with `DisableSpecialAreas`. CE has no key for it.
+`wmCheckGameAreaEvents` in CE `worldmap.cc` runs after every map load. If the party's current world map area is 45, it forces area 45 to "unknown" (hidden), forces area 46 to "known" and marks it visited. In vanilla these are the two fake Vault 13 areas. sfall switches it off with `DisableSpecialAreas`. Current CE main has `[worldmap] disable_special_areas` for it (default 0, migrated once from `ddraw.ini`). Older CE builds have no key.
 
 In this mod `data/city.txt` uses both as real places: area 45 is "Norman Vault" (sub-area of Wendover, `world_pos=792,248`, map `Raiders Camp 2` in `maps.txt`), area 46 is "NCR Farm" (sub-area of NCR15, `world_pos=123,972`). `wendc8` marks 45 known and `ncrc4` marks 46 known.
 
@@ -183,11 +183,11 @@ Load order of data on CE, highest first: `data\` (both patch folders), `mods\<en
 
 | Setting (mod value) | What it did on sfall | On CE | Handling |
 |---|---|---|---|
-| `DisableSpecialAreas=1` | Skips the fake Vault 13 handling | Handling stays on, row 3 | Decide with the user |
-| `DisableArroyoEvents=1` | Skips the Arroyo check (areas 0 and 22, movies, GVAR 7) | Check stays on. Only GVAR 7 matters here, row 1. The mod sets the movie timers to 5000 days in `game#patch.cfg` | Fix row 1 |
+| `DisableSpecialAreas=1` | Skips the fake Vault 13 handling | Current CE main: `[worldmap] disable_special_areas=1` does the same, migrated once from `ddraw.ini`. Older builds keep the handling on, row 3 | Set the key in `game#patch.cfg`, or decide with the user |
+| `DisableArroyoEvents=1` | Skips the Arroyo check (areas 0 and 22, movies, GVAR 7) | Current CE main: `[misc] disable_arroyo_events=1` does the same, migrated once from `ddraw.ini`. Older builds keep the check on. Only GVAR 7 matters here, row 1. The mod sets the movie timers to 5000 days in `game#patch.cfg` | Fix row 1 |
 | `AnimationsAtOnceLimit=127` | 127 animations at once | Fixed at 64 | Accept, no workaround |
 | `ObjCanSeeObj_ShootThru_Fix=1` | `obj_can_see_obj` sees through critters and shoot-through objects | Not implemented (an open item in the CE issue tracker) | Accept. If NPCs go blind behind other critters, test with the user |
-| `WorldMapEncounterFix=1`, `WorldMapEncounterRate=50` | Encounter rate independent of travel speed, rate 50 instead of 5 | No key, no matching code found in `wmRndEncounterOccurred` | Encounter pace may differ `[unverified]` |
+| `WorldMapEncounterFix=1`, `WorldMapEncounterRate=50` | Encounter rate independent of travel speed, rate 50 instead of 5 | Current CE main: `[worldmap] encounter_fix` and `encounter_rate` (default 0 and 5), migrated once from `ddraw.ini`. One encounter check per `encounter_rate` travel updates. Older builds have no key | Set both in `game#patch.cfg` for the sfall pace |
 | `FastShotFix`, `ReloadReserve=0`, `ItemCounterAutoCaps`, `EnableMusicInDialogue`, `FullItemDescInBarter`, `BoxBarColours=11100` | Quality of life and UI | No key found | Low impact `[unverified]` |
 | `DebugMode=2` | Debug output | CE uses `fallout2.cfg` `[debug] mode` | Ignore |
 

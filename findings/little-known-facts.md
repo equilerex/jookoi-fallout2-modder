@@ -83,6 +83,8 @@ Each note: the fact, what is usually said (with the document), how we know. `tes
 - **Vanilla Fallout 2 ids used in tests.** Critters: Tough Thug 16777246, Raider 16777454, Deathclaw 16777224, Giant Ant 16777598. Items: Combat Knife 236, Sharpened Spear 280, .223 Pistol 241. Deathclaws carry no weapons, so a weapon-choice hook never fires for them. `source` (`.pro` files plus `pro_crit.msg` and `pro_item.msg` from `master.dat`), `tested` in game.
 - **`critter_add_trait(critter, 1, 6, team)` sets a spawned critter's team** (trait type 1 object, param 6 team number). Without it a spawned critter does not fight the player. `tested` in game on the fork.
 - **`attack_setup(attacker, target)` from a setup script starts a fight** in the next game tick. `tested` in game on the fork.
+- **Current CE main implements `HOOK_SETGLOBALVAR`, `set_palette` and `exec_map_update_scripts`** (CE commits 79b66022, 26acab7a, ce5316c1, December 2026). Older CE builds and the CE docs listed them as missing. `HOOK_SETGLOBALVAR` runs for `set_global_var` with an integer, `ret0` replaces the value, and a callback that sets globals does not re-enter it. An object pointer stored with `set_global_var` bypasses it. Register from a global script, CE has no `hs_*.int` files. `source` (CE `sfall_script_hooks.cc`)
+- **Current CE main reads `DisableArroyoEvents`, `DisableSpecialAreas`, `WorldMapEncounterFix` and `WorldMapEncounterRate` through `game.cfg`** (`disable_arroyo_events`, `disable_special_areas`, `encounter_fix`, `encounter_rate`), migrated once from `ddraw.ini`. Older CE ignored them, so a mod that relied on the sfall switch behaved differently there. `source` (CE `game_config_migration.cc`, `worldmap.cc`)
 
 ## Dialogue and message files
 

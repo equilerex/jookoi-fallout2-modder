@@ -23,17 +23,17 @@ The scripts look for paths in this order:
 3. A local `f2_local.json`.
 4. Supported auto-detection locations.
 
-Choose a local config file with `--config FILE`, or set `F2_CONFIG`. Without either, the scripts search `scripts/f2_local.json`, `f2_local.json` in the current directory, and `~/.config/jookoi-fallout2-modder/f2_local.json`. A relative path in the JSON file is resolved from the config file's directory.
+Choose a local config file with `--config FILE`, or set `F2_CONFIG`. Without either, the scripts search the runner workspace `f2.local.json` (the optional `modder` object overrides compiler, headers and gameDir defaults using the keys below), `f2_local.json` in the current directory, and `~/.config/jookoi-fallout2-modder/f2_local.json`. A relative path in the JSON file is resolved from the config file's directory.
 
 Example `f2_local.json`:
 
 ```json
 {
-  "compiler": "C:/tools/sslc/compile.exe",
-  "decompiler": "C:/tools/int2ssl/int2ssl.exe",
-  "headers": "C:/tools/sfall/scripting/headers",
-  "game_dir": "C:/Games/Fallout 2",
-  "mod_dir": "C:/Games/Fallout 2/mods/example"
+  "compiler": "<tools-dir>/sslc/compile.exe",
+  "decompiler": "<tools-dir>/int2ssl/int2ssl.exe",
+  "headers": "<tools-dir>/sfall/scripting/headers",
+  "game_dir": "<game-dir>",
+  "mod_dir": "<game-dir>/mods/example"
 }
 ```
 
@@ -135,13 +135,12 @@ The JSON summary goes to stdout; `--out` saves the full findings as JSON and `--
 Run the end-to-end wrapper; it makes the two scans and joins script findings to graph placement data:
 
 ```console
-python "<skill dir>/scripts/audit_mod.py" --mod-dir "<mod>" --release-dir "<installed release>" --engine dual --out-dir "<reports>"
+python "<skill dir>/scripts/audit_mod.py" --mod-dir "<mod>" --release-dir "<installed release>" --engine ce --out-dir "<reports>"
 ```
 
-It writes `validate-mod.md` and `validate-mod.json`, a graph export in `graph.json`, and the joined `audit-triage.md`. `--engine` accepts `ce`, `sfall`, or `dual`; for `dual`, the validator checks both engines and the graph pass uses CE attachment data. Each scan runs even if the other fails. The triage report records which scans completed, preserves successful outputs, and is still written for a partial run; exit code 2 means at least one scan could not complete. The graph builder's `--game-dir` reads base archives only and does not resolve the release's loose folders or mod load order; the validator remains the authoritative pass for effective runtime resources. Findings without static placement stay unresolved pending checks for dynamic assignments and incomplete map coverage.
+`ce` targets official Fallout 2 CE ([engine choice](engine-choice.md)). `--engine` also accepts `sfall` or `dual`; for `dual`, the validator checks both engines and the graph pass uses CE attachment data. It writes `validate-mod.md` and `validate-mod.json`, a graph export in `graph.json`, and the joined `audit-triage.md`. Each scan runs even if the other fails. The triage report records which scans completed, preserves successful outputs, and is still written for a partial run; exit code 2 means at least one scan could not complete. The graph builder's `--game-dir` reads base archives only and does not resolve the release's loose folders or mod load order; the validator remains the authoritative pass for effective runtime resources. Findings without static placement stay unresolved pending checks for dynamic assignments and incomplete map coverage.
 
 If the wrapper cannot run, use the individual commands below and apply the same triage rules. Do not append a `scripts.lst` entry just because a script has a finding or is absent from the placed-script list. Add a line only when the mod needs the engine to load that script; preserve existing line numbers and append new entries at the end.
-
 
 When `game_dir` is set in the profile, missing runtime MSG files and IDs include a separate presence check against the original install's resource files. A vanilla match is shown as comparison evidence and remains a runtime error until the selected release itself supplies it.
 
@@ -227,5 +226,5 @@ Plain HTML and JavaScript. No Python, server or network. Not the same scan as `v
 - Each script shows its attachment: map, prototype, run-time call, global, not in scripts.lst, or no use found. Unused global variables are listed too. Faults in the last two kinds of script are hidden by default, in the page and in issue exports (`--include-unused` keeps them).
 - Errors are static findings. Whether the game reaches the code is not checked. A script marked "on no map" may be unused.
 - Not scanned: world map encounters, map and local variables. `.ssl` without `.int` is matched by name only.
-- Load the matching schema 1 route mapping after opening the graph. Everything retains variable evidence and group members. Story hides meters. Select a quest and switch to Quest for its tracked cell, readers, writers and direct links. Dialog Flow shows quest changes on each choice and summarizes shared writes. Hover for values and conditions or switch to List for every effect.
+- Load the matching schema 2 route mapping after opening the graph. Everything retains variable evidence and group members. Story hides meters. Select a quest and switch to Quest for its tracked cell, readers, writers and direct links. Dialog Flow shows quest changes on each choice and summarizes shared writes. Hover for values and conditions or switch to List for every effect.
 - Sources are in `assets/dependency-graph/`. After editing, rebuild the viewer (the command with no arguments) and run the repo's `skill-build/tools/check_graph_page.js`.

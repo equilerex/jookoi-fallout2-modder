@@ -7,10 +7,10 @@ What one engine has and the other lacks, where they behave differently, and wher
 
 | Section | Count |
 |---|---:|
-| [Missing on CE](#missing-on-ce) | 131 |
+| [Missing on CE](#missing-on-ce) | 128 |
 | [Only partly working or empty on CE](#only-partly-working-or-empty-on-ce) | 18 |
 | [Only on CE](#only-on-ce) | 3 |
-| [Hooks that behave differently](#hooks-that-behave-differently) | 8 |
+| [Hooks that behave differently](#hooks-that-behave-differently) | 18 |
 | [Surprises and documentation gaps](#surprises-and-documentation-gaps) | |
 
 On CE a missing function stops the script. A missing metarule prints an error and returns 0.
@@ -18,7 +18,7 @@ On CE a missing function stops the script. A missing metarule prints an error an
 ## Missing on CE
 
 <details>
-<summary><b>Functions</b> (86)</summary>
+<summary><b>Functions</b> (85)</summary>
 
 | Name | Instead | Note |
 |---|---|---|
@@ -60,8 +60,8 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `get_perk_available` |  | not registered in CE |
 | `get_shader_texture` |  | not registered in CE |
 | `get_shader_version` |  | not registered in CE |
-| `get_viewport_x` |  | not registered in CE |
-| `get_viewport_y` |  | not registered in CE |
+| `get_viewport_x` |  | not registered in CE; reads the world map scroll offset (wmWorldOffsetX), not the local map view |
+| `get_viewport_y` |  | not registered in CE; reads the world map scroll offset (wmWorldOffsetY), not the local map view |
 | `graphics_funcs_available` |  | not registered in CE |
 | `has_fake_trait` |  | not registered in CE |
 | `hero_select_win` |  | not registered in CE |
@@ -88,7 +88,6 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `set_eax_environment` |  | not registered in CE; sfall: deprecated (Obsolete since sfall 2.1a.) |
 | `set_hit_chance_max` |  | not registered in CE |
 | `set_hp_per_level_mod` |  | not registered in CE |
-| `set_palette` |  | not registered in CE |
 | `set_perk_level_mod` |  | not registered in CE |
 | `set_perkbox_title` |  | not registered in CE |
 | `set_pyromaniac_mod` |  | not registered in CE |
@@ -99,10 +98,10 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `set_shader_vector` |  | not registered in CE |
 | `set_swiftlearner_mod` |  | not registered in CE |
 | `set_target_knockback` |  | not registered in CE |
-| `set_viewport_x` |  | not registered in CE |
-| `set_viewport_y` |  | not registered in CE |
+| `set_viewport_x` |  | not registered in CE; writes the world map scroll offset (wmWorldOffsetX), not the local map view |
+| `set_viewport_y` |  | not registered in CE; writes the world map scroll offset (wmWorldOffsetY), not the local map view |
 | `set_weapon_knockback` |  | not registered in CE |
-| `set_xp_mod` |  | not registered in CE |
+| `set_xp_mod` |  | not registered in CE; percentage multiplier for experience gains (e.g. 200 doubles XP) |
 | `show_real_perks` |  | not registered in CE |
 | `write_byte` |  | not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting |
 | `write_int` |  | not registered in CE (CE source lists it as not possible or not done); sfall: needs AllowUnsafeScripting |
@@ -112,12 +111,11 @@ On CE a missing function stops the script. A missing metarule prints an error an
 </details>
 
 <details>
-<summary><b>Metarules</b> (32)</summary>
+<summary><b>Metarules</b> (31)</summary>
 
 | Name | Instead | Note |
 |---|---|---|
-| `add_trait` |  | macro for sfall_func1("add_trait"); metarule is commented out in the CE table (not implemented) |
-| `exec_map_update_scripts` |  | macro for sfall_func0("exec_map_update_scripts"); metarule is commented out in the CE table (not implemented) |
+| `add_trait` |  | macro for sfall_func1("add_trait"); metarule is commented out in the CE table (not implemented); adds up to two traits; ignores a duplicate or third trait; invalid id returns -1 |
 | `get_current_inven_size` |  | macro for sfall_func1("get_current_inven_size"); metarule is commented out in the CE table (not implemented) |
 | `get_map_enter_position` |  | macro for sfall_func0("get_map_enter_position"); metarule is commented out in the CE table (not implemented) |
 | `get_metarule_table` |  | macro for sfall_func0("get_metarule_table"); metarule is commented out in the CE table (not implemented) |
@@ -137,7 +135,7 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `overlay_create` |  | macro for sfall_func2("interface_overlay"); metarule is commented out in the CE table (not implemented) |
 | `overlay_destroy` |  | macro for sfall_func2("interface_overlay"); metarule is commented out in the CE table (not implemented) |
 | `set_drugs_data` |  | macro for sfall_func3("set_drugs_data"); metarule is commented out in the CE table (not implemented) |
-| `set_dude_obj` |  | macro for sfall_func1("set_dude_obj"); metarule is commented out in the CE table (not implemented) |
+| `set_dude_obj` |  | macro for sfall_func1("set_dude_obj"); metarule is commented out in the CE table (not implemented); takes an object or 0 to restore; inventory, sneak, and combat state do not move (real_dude_obj returns the real player) |
 | `set_fake_perk_npc` |  | macro for sfall_func5("set_fake_perk_npc"); metarule is commented out in the CE table (not implemented) |
 | `set_fake_trait_npc` |  | macro for sfall_func5("set_fake_trait_npc"); metarule is commented out in the CE table (not implemented) |
 | `set_map_enter_position` |  | macro for sfall_func3("set_map_enter_position"); metarule is commented out in the CE table (not implemented) |
@@ -145,14 +143,14 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `set_selectable_perk_npc` |  | macro for sfall_func5("set_selectable_perk_npc"); metarule is commented out in the CE table (not implemented) |
 | `set_spray_settings` |  | macro for sfall_func4("set_spray_settings"); metarule is commented out in the CE table (not implemented) |
 | `set_unjam_locks_time` |  | macro for sfall_func1("set_unjam_locks_time"); metarule is commented out in the CE table (not implemented) |
-| `set_worldmap_heal_time` |  | macro for sfall_func1("set_worldmap_heal_time"); metarule is commented out in the CE table (not implemented) |
+| `set_worldmap_heal_time` |  | macro for sfall_func1("set_worldmap_heal_time"); metarule is commented out in the CE table (not implemented); counts game minutes; 0 uses vanilla real-time timer, -1 disables (default vanilla) |
 | `unjam_lock` |  | macro for sfall_func1("unjam_lock"); metarule is commented out in the CE table (not implemented) |
 | `validate_test` |  | raw metarule name, no header macro of this name: call as sfall_funcN("validate_test", ...); metarule is not in the CE table |
 
 </details>
 
 <details>
-<summary><b>Hooks</b> (13)</summary>
+<summary><b>Hooks</b> (12)</summary>
 
 | Name | Instead | Note |
 |---|---|---|
@@ -164,7 +162,6 @@ On CE a missing function stops the script. A missing metarule prints an error an
 | `HOOK_FINDTARGET` |  | commented out in the CE enum, no call site |
 | `HOOK_ONEXPLOSION` |  | commented out in the CE enum, no call site |
 | `HOOK_ROLLCHECK` |  | in CE enum but no call site: never runs |
-| `HOOK_SETGLOBALVAR` |  | in CE enum but no call site: never runs |
 | `HOOK_SETLIGHTING` |  | commented out in the CE enum, no call site |
 | `HOOK_SNEAK` |  | in CE enum but no call site: never runs |
 | `HOOK_SUBCOMBATDAMAGE` |  | commented out in the CE enum, no call site |
@@ -188,7 +185,7 @@ These compile and run, so they are easy to miss.
 | `register_hook_proc_spec` | partial | CE registers it like register_hook_proc and does not move it to the end of the chain. run order differs when several scripts register the same hook: sfall runs the last registered first, CE the first registered first. The last set_sfall_return wins, so results can differ. Safe with one script per hook |
 | `show_iface_tag` | partial | built-in tags 1 and 2 (poisoned, radiated per compat doc, not checked) are not supported |
 | `eax_available` | empty | handler is a stub (comment in CE source says it does nothing or returns a fixed value); sfall: deprecated (Obsolete since sfall 2.1a.) |
-| `fs_create` | empty | handler only prints a not-implemented error |
+| `fs_create` | empty | handler only prints a not-implemented error; returns 0 for the first virtual file; test success with >= 0 |
 | `interface_redraw_all` | empty | macro for sfall_func1("intface_redraw"); fatal in CE: use intface_redraw (no argument) instead |
 | `interface_redraw_win` | empty | macro for sfall_func1("intface_redraw"); fatal in CE: use intface_redraw (no argument) instead |
 | `roll_dice` | empty | handler reports not implemented and returns a fixed result |
@@ -209,14 +206,24 @@ All hooks: CE runs registered scripts in registration order, sfall in reverse.
 
 | Hook | Difference |
 |---|---|
+| `HOOK_DEATHANIM1` | Not supported in CE. |
 | `HOOK_COMBATDAMAGE` | CE runs scripts in registration order, sfall in reverse order. Both reset target damage of 0 or less to 1 when DAM_DEAD is set. |
+| `HOOK_FINDTARGET` | Not supported in CE. |
 | `HOOK_USEOBJON` | arg2 is an object pointer on both engines; the docs and CE comment incorrectly label it int. CE runs scripts in registration order, sfall in reverse order. |
 | `HOOK_REMOVEINVENOBJ` | Ten arg3 values differ (sfall / CE). Weapon put in a hand slot that already holds an item: RMOBJ_REPLACE_WEAPON / RMOBJ_EQUIP_WEAPON. Steal screen opens, target's left hand item: 4668174 (no constant) / RMOBJ_LEFT_HAND_EQUIPED. Steal screen opens, target's right hand item: RMOBJ_STEAL_VIEW / RMOBJ_RIGHT_HAND_EQUIPED. Steal screen opens, target's armor: 4668238 (no constant) / RMOBJ_ARMOR_EQUIPED. Ammo dropped on a weapon in inventory: 4679069 (no constant) / hook not run. Party member changes level stage, armor taken off: 4808500 (no constant) / hook not run. Hidden items destroyed when critter dies: RMOBJ_ITEM_DESTROY_HIDDEN / RMOBJ_ITEM_DESTROYED. Everything dropped, caps: RMOBJ_INVEN_DROP_ALL_CAPS / RMOBJ_ITEM_REMOVED_INVEN. Everything dropped, other items: RMOBJ_INVEN_DROP_ALL_ITEM / RMOBJ_ITEM_REMOVED_INVEN. Item used up from interface bar: RMOBJ_USE_OBJ_INTERFACE / RMOBJ_USE_OBJ. CE calls the hook with -2 when one item of a stack is wielded, sfall skips that call. sfall calls the hook before the engine looks for the item, CE only once the item is found. CE runs scripts in registration order, sfall in reverse order. |
 | `HOOK_BARTERPRICE` | CE invokes registrations in order, sfall in reverse. For party trades, return values are ignored by both; sfall arg7 is 0 and CE arg7 is offer value. |
 | `HOOK_KEYPRESS` | arg2 is always 0 on CE, sfall passes the VK code. Returning 0 swallows the key on CE and does nothing on sfall, which accepts only 1 to 263. CE runs scripts in registration order, sfall in reverse order. |
+| `HOOK_CARTRAVEL` | Not supported in CE. |
 | `HOOK_DESCRIPTIONOBJ` | CE accepts a string return; sfall also accepts the deprecated get_string_pointer result. CE runs scripts in registration order, sfall in reverse order. |
+| `HOOK_ONEXPLOSION` | Not supported in CE. |
+| `HOOK_SUBCOMBATDAMAGE` | Not supported in CE. |
+| `HOOK_SETLIGHTING` | Not supported in CE. |
 | `HOOK_STDPROCEDURE_END` | CE exposes a separate after-call hook id (41) with no return values; only the before-call id can cancel. CE runs scripts in registration order, sfall in reverse order. |
+| `HOOK_TARGETOBJECT` | Not supported in CE. |
+| `HOOK_ADJUSTPOISON` | Not supported in CE. |
 | `HOOK_ADJUSTRADS` | CE invokes registrations in order, sfall in reverse order. |
+| `HOOK_ROLLCHECK` | Not supported in CE. |
+| `HOOK_BESTWEAPON` | Not supported in CE. |
 
 ## Surprises and documentation gaps
 
@@ -232,6 +239,29 @@ All hooks: CE runs registered scripts in registration order, sfall in reverse.
 - **Party-member `HOOK_BARTERPRICE` differs in arg7.** sfall passes 0; CE passes the offer value. Both engines ignore hook returns for party-member trades. `source`, `sfall/Modules/HookScripts/MiscHs.cpp` and `fallout2-ce/src/inventory.cc:5497-5510`
 - **`HOOK_ADJUSTRADS` only runs for the player.** The sfall call site checks `PID_Player`; CE returns early unless the object is `gDude`. `source`, `sfall/Modules/HookScripts/ObjectHs.cpp` and `fallout2-ce/src/critter.cc:397-406` Run in game on CE (2026-12-17): it ran for the player and not for another critter given radiation by script.
 - **Another mod script can silently undo your damage hook.** With two other `HOOK_COMBATDAMAGE` scripts loading later, `set_sfall_return(0)` had no effect. Loading last, every hit did no damage. Global scripts load by name, so the name decides. `tested` in game on CE.
+
+- **`get_viewport_x/y` and `set_viewport_x/y` are the world map scroll offset, not the local map view.** sfall reads and writes its engine variable `wmWorldOffsetX/Y`. Usual assumption: they scroll the town or dungeon view. Not in official CE; the fork implements them as sfall does. `source` (sfall `Handlers/Interface.cpp`), `tested` in game on the fork (set 40 and 30, read back 40 and 30).
+- **`fs_create` returns 0 for the first file.** The id is an index into sfall's file list, so `if (fs_create(...))` is false for the first file. Check `>= 0`. Not in official CE; the fork matches sfall. `source` (sfall `FScreate`), `tested` in game on the fork.
+- **`HOOK_CARTRAVEL` arg0 is the car speed in steps (3 to 8), arg1 is the final fuel use per tick.** Return 0 `-1` keeps the speed, return 1 sets the final fuel use with no clamp. Speed is 3, plus 1 for the blower, plus 1 for the upgrade, plus 3 for the supercar. Base fuel use is 100. Not in official CE. `source` (sfall `HookScripts/WorldmapHs.cpp`), `tested` in game on the fork (args 3 and 100 on a plain car).
+- **`HOOK_ROLLCHECK` runs only for rolls that have an event id** (1 attack hit, 2 burst bullet, 3 skill, 4 repair, 5 doctor, 6 steal from the thief side, 7 steal from the target side). arg4 is `difficulty - d100`, so it is negative for a miss. Not in official CE. `source` (sfall), `tested` in game on the fork for event 1. Events 3 to 7 not run in game yet.
+- **`roll_vs_skill` returns 0 without rolling when called from a global script or the setup script.** It needs a script id on the calling object. Do not use it to test skill rolls from a global script. `tested` in game on the fork. Official CE not checked.
+- **`set_worldmap_heal_time` counts game minutes.** 0 is the vanilla real-time 1 second timer, -1 turns world map healing off. Usual assumption: it scales the vanilla timer. Not in official CE. `source` (sfall), `tested` in game on the fork (hp 8 to 28 with 1, 8 to 8 with -1).
+- **`HOOK_ONEXPLOSION` runs once per checked tile, not once per explosion.** The return is the object found on that tile, 0 skips it. It cannot cancel a whole explosion. Not in official CE. `source` (sfall `ExplosionHs.cpp`), `tested` in game on the fork.
+- **`HOOK_SUBCOMBATDAMAGE` has 12 args** (attack, target, rounds, DR, DT, bonus ranged damage, damage multiplier, difficulty percent, and more) and a returned value replaces the vanilla damage loop. Not in official CE. `source` (sfall), `tested` in game on the fork (12 args seen).
+- **`HOOK_FINDTARGET` returns up to four targets.** `-1` for a slot keeps the engine's pick, 0 clears it. Not in official CE. `source` (sfall), `tested` in game on the fork.
+- **`HOOK_BESTWEAPON` args are attacker, the engine's best, first choice, second choice, target.** Not in official CE. `source` (sfall), `tested` in game on the fork (needs an armed critter to fire).
+- **Hooks run the last registered script first.** Registering the same procedure twice counts once. `register_hook_proc(hook, 0)` unregisters. `source` (sfall), `tested` in game on the fork. Official CE order not checked.
+- **`add_trait` silently ignores a third trait and a repeat.** An out-of-range id returns -1 with an error line. Not in official CE. `tested` in game on the fork.
+- **`set_xp_mod(200)` doubles every experience gain, `set_xp_mod(100)` is normal.** `tested` in game on the fork (+100 became +200).
+- **`set_dude_obj` takes an object or 0.** 0 gives control back to the real player, and `real_dude_obj` returns the real player either way. Not in official CE. `source` (sfall), `tested` in game on the fork.
+- **`get_last_attacker` is 0x8248 and `get_last_target` is 0x8249.** Easy to swap when porting. `source` (sfall opcode list), a swap was found and fixed in the fork this way.
+
+- **The sfall compiler needs `-I<headers folder>` to find `sfall.h` and `define_lite.h`.** Without it the include is not found. Even with both headers, `TRAIT_TRAIT` and `PCSTAT_experience` are undefined in a global script; use the numbers 2 and 2. `tested` with the sfall 4.5.1 compiler.
+- **Vanilla Fallout 2 ids used in tests.** Critters: Tough Thug 16777246, Raider 16777454, Deathclaw 16777224, Giant Ant 16777598. Items: Combat Knife 236, Sharpened Spear 280, .223 Pistol 241. Deathclaws carry no weapons, so a weapon-choice hook never fires for them. `source` (`.pro` files plus `pro_crit.msg` and `pro_item.msg` from `master.dat`), `tested` in game.
+- **`critter_add_trait(critter, 1, 6, team)` sets a spawned critter's team** (trait type 1 object, param 6 team number). Without it a spawned critter does not fight the player. `tested` in game on the fork.
+- **`attack_setup(attacker, target)` from a setup script starts a fight** in the next game tick. `tested` in game on the fork.
+- **Current CE main implements `HOOK_SETGLOBALVAR`, `set_palette` and `exec_map_update_scripts`** (CE commits 79b66022, 26acab7a, ce5316c1, December 2026). Older CE builds and the CE docs listed them as missing. `HOOK_SETGLOBALVAR` runs for `set_global_var` with an integer, `ret0` replaces the value, and a callback that sets globals does not re-enter it. An object pointer stored with `set_global_var` bypasses it. Register from a global script, CE has no `hs_*.int` files. `source` (CE `sfall_script_hooks.cc`)
+- **Current CE main reads `DisableArroyoEvents`, `DisableSpecialAreas`, `WorldMapEncounterFix` and `WorldMapEncounterRate` through `game.cfg`** (`disable_arroyo_events`, `disable_special_areas`, `encounter_fix`, `encounter_rate`), migrated once from `ddraw.ini`. Older CE ignored them, so a mod that relied on the sfall switch behaved differently there. `source` (CE `game_config_migration.cc`, `worldmap.cc`)
 
 More on what guides and official docs get wrong or leave out, also for the language, compiler and data files: [little-known facts](../findings/little-known-facts.md).
 

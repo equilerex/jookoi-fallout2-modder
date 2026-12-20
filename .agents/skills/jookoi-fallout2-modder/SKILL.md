@@ -83,7 +83,7 @@ Read only the header and matching rows. For example, `rg -n "^(name|message_str)
 | Hook number or name | First or second column in `assets/hooks.tsv` |
 | Mutants Rising script ID or name | First or second column in `assets/project-mutants-rising-scripts.tsv` |
 
-Use the target's support column. In this skill variant, **CE** means the sfall-aligned Fallout 2 Community Edition fork (`jookoi-fallout2-ce-forked`); `ce=no` / `ce=stub` in `assets/api-index.tsv` marks features still unsupported in the fork. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
+Use the target's support column. Unless the user says otherwise, assume the vanilla engine: official Fallout 2 Community Edition (`fallout2-ce/fallout2-ce`, current `main`), not a fork. **CE** in this skill means that engine. `ce=no` / `ce=stub` in `assets/api-index.tsv` marks features it does not support yet, and the docs list what a mod loses there. Do not assume a feature exists on CE because sfall has it. A fork or later CE release that adds one is not documented here until upstream has it. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
 
 ## Communication
 

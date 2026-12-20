@@ -77,3 +77,4 @@ set_dude_obj,metarule,note,"takes an object or 0 to restore; inventory, sneak, a
 add_trait,metarule,note,"adds up to two traits; ignores a duplicate or third trait; invalid id returns -1",,verified in runtime test,
 set_xp_mod,sfall opcode,note,"percentage multiplier for experience gains (e.g. 200 doubles XP)",,verified in runtime test,
 roll_vs_skill,vanilla,note,"returns 0 without rolling from a global/setup script (no script id) in sfall-aligned testing; official CE unverified",,verified in runtime test,
+play_sfall_sound,sfall opcode,note,"plays .acm, .wav and .ogg, also from .dat archives; .mp3 is not supported on CE",,,fallout2-ce/SFALL_COMPATIBILITY.md (Audio row)

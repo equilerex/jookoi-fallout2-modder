@@ -683,6 +683,16 @@
       "returns": "ret0 (int): pass 1 at the start of turn to skip the turn, pass -1 at the end of turn to force end of combat",
       "source": "fallout2-ce/src/sfall_script_hooks.cc:580; sfall/artifacts/scripting/hooks.yml:479; sfall/artifacts/scripting/headers/sfall.h:57"
     },
+    "HOOK_SETGLOBALVAR": {
+      "number": 29,
+      "when": "Runs when a global variable is set with set_global_var.",
+      "args": [
+        { "name": "arg0", "type": "int", "values": "the index number of the global variable being set" },
+        { "name": "arg1", "type": "int", "values": "the value being set" }
+      ],
+      "returns": "ret0 (int): overrides the value stored in the global variable",
+      "source": "fallout2-ce/src/sfall_script_hooks.cc:scriptHooks_SetGlobalVar; fallout2-ce/src/interpreter_extra.cc:opSetGlobalVar; sfall/artifacts/scripting/hooks.yml:541"
+    },
     "HOOK_RESTTIMER": {
       "number": 30,
       "when": "Runs continuously while the player is resting (using pipboy alarm clock).",

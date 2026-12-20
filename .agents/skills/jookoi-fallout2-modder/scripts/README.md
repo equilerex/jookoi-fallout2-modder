@@ -82,7 +82,7 @@ For a release-aware sweep plus graph placement triage in one command:
 python audit_mod.py --mod-dir "<mod-dir>" --release-dir "<game-dir>" --engine ce --out-dir "<output-dir>/audit"
 ```
 
-In this skill variant, `ce` targets the sfall-aligned CE fork. This writes validator JSON/Markdown, graph JSON and a joined `audit-triage.md`. Each scan runs even if the other fails; successful outputs are retained and the triage report marks incomplete steps. Exit code 2 means at least one scan could not complete. The graph pass uses static placement information and does not prove runtime reachability.
+`ce` targets official Fallout 2 CE. This writes validator JSON/Markdown, graph JSON and a joined `audit-triage.md`. Each scan runs even if the other fails; successful outputs are retained and the triage report marks incomplete steps. Exit code 2 means at least one scan could not complete. The graph pass uses static placement information and does not prove runtime reachability.
 
 ---
 
