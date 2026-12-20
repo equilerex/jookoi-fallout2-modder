@@ -45,6 +45,7 @@ Commands, flags and setup are in [`setup-and-tools.md`](references/setup-and-too
 | [`audit_mod.py`](scripts/audit_mod.py) | One-command release audit: independent validator and graph scans, with partial outputs retained and joined triage |
 | [`build_sources.py`](scripts/build_sources.py) | Build `.ssl` sources into compiled scripts for a source repository |
 | [`f2graph.py`](scripts/f2graph.py) and [`build-dependency-graph.js`](scripts/build-dependency-graph.js) | Dependency graph data and the graph viewer build |
+| [`build-route-mapping.js`](scripts/build-route-mapping.js) | Build the viewer's quest-variable route mapping from graph JSON |
 | [`dependency-graph-viewer.html`](assets/dependency-graph-viewer.html) | Open in a browser, pick a mod folder |
 | [`validation-profile.example.json`](examples/validation-profile.example.json) | Template for a `--profile` file |
 | [`scripts/README.md`](scripts/README.md) | Running the scripts without an agent |
@@ -82,7 +83,7 @@ Read only the header and matching rows. For example, `rg -n "^(name|message_str)
 | Hook number or name | First or second column in `assets/hooks.tsv` |
 | Mutants Rising script ID or name | First or second column in `assets/project-mutants-rising-scripts.tsv` |
 
-Use the target's support column. In this skill, **CE** means official upstream Fallout 2 Community Edition; `ce=no` / `ce=stub` in `assets/api-index.tsv` and `Not supported in CE` in `assets/hooks.tsv` mark sfall features that are currently not supported in official CE. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
+Use the target's support column. In this skill variant, **CE** means the sfall-aligned Fallout 2 Community Edition fork (`jookoi-fallout2-ce-forked`); `ce=no` / `ce=stub` in `assets/api-index.tsv` marks features still unsupported in the fork. If a symbol is absent, report it as "not in the index" and investigate before relying on it. A support status alone cannot establish runtime behavior.
 
 ## Communication
 
