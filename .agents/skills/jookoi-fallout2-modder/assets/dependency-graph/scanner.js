@@ -21,6 +21,29 @@
   const Story = typeof module === "object" ? require("./story.js") : root.F2Story;
   const themeOf = typeof module === "object" ? require("./themes.js") : root.F2Theme;
 
+  function sweepBaseScripts(graph, { includeAll = false, canClassify = false } = {}) {
+    const baseScripts = [...graph.nodes.values()].filter((node) => node.kind === "script" && node.props.base_archive);
+    if (includeAll || !baseScripts.length || !canClassify) return {
+      candidates: baseScripts.length,
+      kept: baseScripts.length,
+      omitted: 0,
+      conservative: !includeAll && baseScripts.length > 0 && !canClassify,
+      routeScriptIds: baseScripts.map((node) => node.id),
+    };
+
+    const unused = new Set(["no use found", "not in scripts.lst"]);
+    const routeScripts = baseScripts.filter((node) => !unused.has(node.props.attachment));
+    return {
+      candidates: baseScripts.length,
+      kept: routeScripts.length,
+      omitted: baseScripts.length - routeScripts.length,
+      conservative: false,
+      routeScriptIds: routeScripts.map((node) => node.id),
+    };
+  }
+
+  const isExcludedResourcePath = (filePath) => /(?:^|\/)(?:savegame|f2-sessions|f2-checkpoints|f2-timeouts)(?:\/|$)/i.test(String(filePath).replace(/\\/g, "/"));
+
   /* ---------- API index ---------- */
 
   function parseApiIndex(tsv) {
@@ -286,7 +309,8 @@
   function nameNumbers(nodes) {
     const names = new Map();
     for (const node of nodes) if (node.kind === "variable") names.set(node.props.number, node.label);
-    const rename = (value) =>
+    /* most strings have neither pattern, and two regex passes over millions of them was the top cost of a scan */
+    const rename = (value) => value.indexOf("global_var(") < 0 && value.indexOf("get_critter_stat(") < 0 ? value :
       value
         .replace(/(\bglobal_var\()(\d+)(\))/g, (all, open, number, close) => open + (names.get(Number(number)) || number) + close)
         .replace(/(\bget_critter_stat\([a-z_]+, )([0-6])(\))/g, (all, open, stat, close) => open + STATS[stat] + close);
@@ -382,6 +406,24 @@
       if (target.findings.length < 200) target.findings.push(Object.assign({ severity, check, message }, where));
     }
     return { nodes, edges, node, edge, finding };
+  }
+
+  function resolveMessageString(value, list, id, text) {
+    return resolveMessageStrings(value, new Map([[list + ":" + id, text]]));
+  }
+
+  function resolveMessageStrings(value, lookup) {
+    if (!lookup?.size) return value;
+    const pattern = /message_str\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/gi;
+    if (typeof value === "string") return value.replace(pattern, (call, list, id) => {
+      const text = lookup.get(Number(list) + ":" + Number(id));
+      return text === undefined ? call : JSON.stringify(text);
+    });
+    if (Array.isArray(value)) return value.map((item) => resolveMessageStrings(item, lookup));
+    if (value && typeof value === "object") {
+      for (const key of Object.keys(value)) value[key] = resolveMessageStrings(value[key], lookup);
+    }
+    return value;
   }
 
   function engineProblem(row, engine) {
@@ -529,6 +571,8 @@
 
   async function scanProject(files, options) {
     const engine = options.engine || "ce";
+    const includeAllBaseScripts = Boolean(options.includeBase);
+    files = files.filter((file) => !isExcludedResourcePath(file.path));
     const index = options.index || parseApiIndex(options.apiTsv);
     const progress = options.progress || (async () => {});
     const graph = createGraph();
@@ -601,7 +645,7 @@
     const sameName = new Map();
     for (const resource of resources) {
       const kind = extension(resource.key);
-      if ((kind !== "int" && kind !== "ssl") || (resource.base && !options.includeBase)) continue;
+      if (kind !== "int" && kind !== "ssl") continue;
       const id = resource.rank + "|" + stem(resource.key) + "." + kind;
       (sameName.get(id) || sameName.set(id, []).get(id)).push(resource.path);
     }
@@ -610,7 +654,6 @@
     /* one script per name: the highest layer wins */
     const compiled = new Map(), sources = new Map(), headers = [];
     for (const resource of resources) {
-      if (resource.base && !options.includeBase) continue;
       const kind = extension(resource.key), name = stem(resource.key);
       if (kind === "int" && !compiled.has(name)) compiled.set(name, resource);
       else if (kind === "ssl" && !sources.has(name)) sources.set(name, resource);
@@ -621,7 +664,7 @@
     let done = 0, failed = 0;
     for (const [name, resource] of compiled) {
       if (done++ % 100 === 0) await progress("Scanning compiled scripts " + done + " / " + compiled.size);
-      const target = graph.node("script", name, stem(resource.path), { file: resource.path, ...scriptListProps(name) });
+      const target = graph.node("script", name, stem(resource.path), { file: resource.path, base_archive: Boolean(resource.base), ...scriptListProps(name) });
       scripts.set(name, target);
       if (sources.has(name)) target.props.source_file = sources.get(name).path;
       try {
@@ -636,7 +679,7 @@
       const isHeader = extension(resource.key) === "h";
       if (!isHeader && compiled.has(name)) continue;
       const fileName = resource.path.split("/").pop();
-      const target = isHeader ? graph.node("header", fileName, fileName, { file: resource.path }) : graph.node("script", name, stem(resource.path), { file: resource.path, source_only: true, ...scriptListProps(name) });
+      const target = isHeader ? graph.node("header", fileName, fileName, { file: resource.path }) : graph.node("script", name, stem(resource.path), { file: resource.path, source_only: true, base_archive: Boolean(resource.base), ...scriptListProps(name) });
       if (!isHeader && sourceOnly++ % 100 === 0) await progress("Scanning sources " + sourceOnly);
       const bytes = await readOrReport(resource);
       if (bytes) scanSource(latin1.decode(bytes), { graph, index, engine, target });
@@ -662,7 +705,10 @@
 
     await progress("Resolving " + messageRefs.length + " message references");
     const messageFiles = new Map();
-    for (const ref of messageRefs) {
+    const messageTexts = Object.create(null);
+    for (let refIndex = 0; refIndex < messageRefs.length; refIndex++) {
+      if (refIndex && refIndex % 1000 === 0) await progress("Resolving message references " + refIndex.toLocaleString() + " / " + messageRefs.length.toLocaleString());
+      const ref = messageRefs[refIndex];
       const base = scriptList && scriptList[ref.list - 1];
       if (!base) {
         const list = graph.node("message-list", ref.list, "message list " + ref.list);
@@ -678,10 +724,10 @@
         const resource = winners.get(key);
         const bytes = resource ? await readOrReport(resource) : null;
         entry = { node: graph.node("message-file", key, key, { file: resource && resource.path }), ids: bytes ? Story.parseMsg(bytes) : null, unreadable: Boolean(resource) && !bytes };
-        if (entry.ids) entry.node.lines = [...entry.ids];
         messageFiles.set(key, entry);
       }
-      graph.edge(ref.target, "uses message file", entry.node, Object.assign({ message_list_id: ref.list, message_id: ref.id, text: entry.ids ? entry.ids.get(ref.id) : undefined }, ref.where));
+      if (entry.ids?.has(ref.id)) messageTexts[key + "#" + ref.id] = entry.ids.get(ref.id);
+      graph.edge(ref.target, "uses message file", entry.node, Object.assign({ message_list_id: ref.list, message_id: ref.id }, ref.where));
       if (entry.unreadable) {
         graph.finding(ref.target, "not-checked", "msg-file-unreadable", key + " could not be read (id " + ref.id + ")", ref.where);
       } else if (!entry.ids) {
@@ -689,19 +735,43 @@
         graph.finding(entry.node, severity, "msg-file-missing", hasBase ? "no layer provides this file" : "not in the project; base game archives are not in this folder");
         graph.finding(ref.target, severity, "msg-file-missing", key + " is missing (id " + ref.id + ")", ref.where);
       } else if (!entry.ids.has(ref.id)) {
-        const missing = graph.node("message-id", key + "#" + ref.id, base + " #" + ref.id, { message_file: key, message_id: ref.id });
-        graph.edge(entry.node, "missing ID", missing);
-        graph.edge(ref.target, "references", missing, ref.where);
-        graph.finding(missing, "error", "msg-id-missing", "id " + ref.id + " is not in " + key);
+        /* a missing line is a finding on its file and its script, never a node of its own */
+        graph.finding(entry.node, "error", "msg-id-missing", "id " + ref.id + " is not in " + key, ref.where);
         const own = ref.target.id.slice(7), other = base.toLowerCase() !== own && base.toLowerCase() !== "generic";
         graph.finding(ref.target, "error", "msg-id-missing", "id " + ref.id + " is not in " + key + (other ? ". That is another script's file: check the script number in the source" : ""), ref.where);
       }
+      /* Lines are never nodes. The "uses message file" edge evidence (message_id, procedure, offset) groups them
+       * under the script that asks for them, and message_texts holds each text once. */
     }
+
+    messageFiles.clear();
+    messageRefs.length = 0;
 
     /* scripts not read as compiled code (source only or absent): their variables are unknown */
     const unscanned = new Set([...(scriptList || []).map((n) => n.toLowerCase()), ...sources.keys()].filter((n) => n && !compiled.has(n))).size;
     const story = await Story.addStory({ engine, graph, winners, scripts, scriptLines, varRefs, runtime, progress, problems, language: options.language || "english" });
     nameNumbers([...graph.nodes.values()]);
+
+    /* A base game script is "used by the mod" when a mod-layer script or map links to it. The viewer hides the
+     * rest unless base scripts are explicitly included. The data stays, Route needs it. */
+    for (const link of graph.edges.values()) {
+      const from = graph.nodes.get(link.from), to = graph.nodes.get(link.to);
+      if (!from || !to) continue;
+      for (const [base, other] of [[from, to], [to, from]]) {
+        if (base.kind === "script" && base.props.base_archive && ["script", "map"].includes(other.kind) && !other.props.base_archive) base.props.mod_used = true;
+      }
+    }
+    const hasBaseMaps = [...winners.values()].some((resource) => resource.base && resource.key.startsWith("maps/") && resource.key.endsWith(".map"));
+    const hasBasePrototypes = [...winners.values()].some((resource) => resource.base && resource.key.startsWith("proto/") && resource.key.endsWith(".pro"));
+    const baseSweep = sweepBaseScripts(graph, { includeAll: includeAllBaseScripts, canClassify: Boolean(scriptList?.length && hasBaseMaps && hasBasePrototypes) });
+
+    const baseSweepNote = includeAllBaseScripts
+      ? `kept all ${baseSweep.candidates} base archive scripts for the full graph and route view`
+      : baseSweep.conservative
+        ? `full graph retains all ${baseSweep.candidates}; Route conservatively keeps all candidates because base scripts.lst, map and prototype placement data was not available`
+        : baseSweep.candidates
+          ? `full graph retains all ${baseSweep.candidates}; Route uses ${baseSweep.kept} referenced, placed or global base scripts and omits ${baseSweep.omitted} with no detected use`
+          : "no base archive scripts were found in the selected folder";
 
     coverage.push(
       { domain: "quests and variables", status: story.quests ? "checked" : "none found", detail: story.quests + " quests, " + story.variables + " named variables" },
@@ -712,6 +782,7 @@
       { domain: "prototypes", status: story.protos ? "checked" : "none found", detail: story.protos + " read" },
       { domain: "scripts assigned at run time", status: runtime.computed ? "partial" : "checked", detail: runtime.ids.size + " scripts assigned by literal id, " + runtime.computed + " calls with a computed id" },
       { domain: "world map encounters", status: story.encounters ? "scripts only" : "none found", detail: story.encounters + " scripts named in worldmap.txt" },
+      { domain: "base script sweep", status: includeAllBaseScripts ? "all" : baseSweep.conservative ? "conservative" : baseSweep.candidates ? "referenced" : "none found", detail: baseSweepNote },
       { domain: "map and local variables", status: "not checked", detail: "not scanned" }
     );
     if (unloaded.length) coverage.push({ domain: "mods", status: "skipped", detail: "not listed in mods_order.txt: " + unloaded.join(", ") });
@@ -722,10 +793,10 @@
       sourceManifest.push({ source: file.source || "project", path: file.path, size: file.size, modified: file.modified, ...(file.sha256 ? { sha256: await file.sha256() } : {}) });
     }
     sourceManifest.sort((a, b) => a.source.localeCompare(b.source) || a.path.localeCompare(b.path));
-    return { graph_schema_version: 2, builder_version: "2026-12-19.5", project: options.project || "project", engine, language: options.language || "english", include_base: Boolean(options.includeBase), source_manifest: sourceManifest, coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
+    return { graph_schema_version: 2, builder_version: "2026-12-20.2", project: options.project || "project", engine, language: options.language || "english", include_base: Boolean(options.includeBase), hides_unused_base: true, base_script_sweep: { candidates: baseSweep.candidates, route_kept: baseSweep.kept, route_omitted: baseSweep.omitted, conservative: baseSweep.conservative }, route_script_ids: baseSweep.routeScriptIds, source_manifest: sourceManifest, message_texts: messageTexts, coverage, unused_variables: story.unused, unscanned_scripts: unscanned, nodes: [...graph.nodes.values()], edges: [...graph.edges.values()] };
   }
 
-  const api = { scanProject, parseApiIndex, parseInt2 };
+  const api = { scanProject, parseApiIndex, parseInt2, sweepBaseScripts, isExcludedResourcePath, resolveMessageString, resolveMessageStrings };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.F2Scan = api;
 })(typeof globalThis === "object" ? globalThis : this);

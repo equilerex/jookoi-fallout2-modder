@@ -1,13 +1,14 @@
 /* Scan results as files: issues (.md, .csv), the whole graph (.json), one node's dependency tree. */
 (function (root) {
   "use strict";
-  const HUB = 20;
   const FOLLOW = new Set(["uses message file", "references", "missing ID", "reads", "sets", "tracked by", "registers hook", "includes", "has script", "in town"]);
 
   const isUnused = (node) => node.props.attachment === "no use found" || node.props.attachment === "not in scripts.lst";
 
   /* faults of scripts nothing was found to use are left out unless asked for */
-  const issues = (data, all) => data.nodes.filter((n) => n.kind === "script" && (all || !isUnused(n))).flatMap((node) => node.findings
+  /* a base game script the mod never touches is not the mod's problem */
+  const dormantBase = (data, n) => Boolean(data.hides_unused_base && !data.include_base && n.props.base_archive && !n.props.mod_used);
+  const issues = (data, all) => data.nodes.filter((n) => n.kind === "script" && (all || (!isUnused(n) && !dormantBase(data, n)))).flatMap((node) => node.findings
     .filter((f) => f.severity !== "not-checked")
     .map((f) => ({ severity: f.severity, check: f.check, script: node.label, description: node.title || "", attachment: node.props.attachment || "", procedure: f.procedure || "", offset: f.offset === undefined ? "" : "0x" + f.offset.toString(16), message: f.message, file: node.props.file || "" })))
     .sort((a, b) => a.severity.localeCompare(b.severity) || a.check.localeCompare(b.check) || a.script.localeCompare(b.script));
@@ -152,8 +153,7 @@
     return [columns.join(","), ...issues(data, everything).map((i) => columns.map((c) => cell(i[c])).join(","))].join("\r\n") + "\r\n";
   }
 
-  /* Indented list of everything the start node is tied to. Each node is expanded once, and things
-   * shared by many are named but not expanded, so the tree ends. */
+  /* Indented dependency tree. Nodes are expanded once, so cycles end; caller-provided depth bounds it. */
   function tree(data, start, depth) {
     const nodes = new Map(data.nodes.map((n) => [n.id, n]));
     const links = new Map(data.nodes.map((n) => [n.id, []]));
@@ -173,7 +173,6 @@
       const next = [];
       for (const id of frontier) {
         const own = links.get(id).filter((l) => FOLLOW.has(l.relation) || (level === 1 && l.relation === "calls"));
-        if (id !== first.id && own.length > HUB) { children.set(id, "shared"); continue; }
         const rows = [];
         for (const link of own) {
           const other = link.from === id ? link.to : link.from;
@@ -191,7 +190,7 @@
       if (!Array.isArray(rows)) return;
       const calls = rows.filter((row) => row.relation === "calls").map((row) => nodes.get(row.id).label);
       for (const row of rows.filter((r) => r.relation !== "calls")) {
-        out.push(indent + "- " + row.relation + ": " + name(nodes.get(row.id)) + (children.get(row.id) === "shared" ? " (more than " + HUB + " links, not expanded)" : ""));
+        out.push(indent + "- " + row.relation + ": " + name(nodes.get(row.id)));
         print(row.id, indent + "  ");
       }
       if (calls.length) out.push(indent + "- calls " + calls.length + " engine functions: " + calls.join(", "));
@@ -202,7 +201,7 @@
 
   /* The same graph without dialog lines, quest wording and script descriptions. Place names stay. */
   function withoutText(data) {
-    const copy = JSON.parse(JSON.stringify(data, (key, value) => (key === "lines" || key === "text" || key === "title" ? undefined : value)));
+    const copy = JSON.parse(JSON.stringify(data, (key, value) => (key === "lines" || key === "text" || key === "title" || key === "message_texts" ? undefined : value)));
     for (const node of copy.nodes) if (node.kind === "quest") node.label = "quest " + node.id.slice(6);
     return copy;
   }

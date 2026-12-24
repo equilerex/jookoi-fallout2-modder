@@ -23,17 +23,17 @@ The scripts look for paths in this order:
 3. A local `f2_local.json`.
 4. Supported auto-detection locations.
 
-Choose a local config file with `--config FILE`, or set `F2_CONFIG`. Without either, the scripts search `scripts/f2_local.json`, `f2_local.json` in the current directory, and `~/.config/jookoi-fallout2-modder/f2_local.json`. A relative path in the JSON file is resolved from the config file's directory.
+Choose a local config file with `--config FILE`, or set `F2_CONFIG`. Without either, the scripts search the runner workspace `f2.local.json` (the optional `modder` object overrides compiler, headers and gameDir defaults using the keys below), `f2_local.json` in the current directory, and `~/.config/jookoi-fallout2-modder/f2_local.json`. A relative path in the JSON file is resolved from the config file's directory.
 
 Example `f2_local.json`:
 
 ```json
 {
-  "compiler": "C:/tools/sslc/compile.exe",
-  "decompiler": "C:/tools/int2ssl/int2ssl.exe",
-  "headers": "C:/tools/sfall/scripting/headers",
-  "game_dir": "C:/Games/Fallout 2",
-  "mod_dir": "C:/Games/Fallout 2/mods/example"
+  "compiler": "<tools-dir>/sslc/compile.exe",
+  "decompiler": "<tools-dir>/int2ssl/int2ssl.exe",
+  "headers": "<tools-dir>/sfall/scripting/headers",
+  "game_dir": "<game-dir>",
+  "mod_dir": "<game-dir>/mods/example"
 }
 ```
 
@@ -138,7 +138,7 @@ Run the end-to-end wrapper; it makes the two scans and joins script findings to 
 python "<skill dir>/scripts/audit_mod.py" --mod-dir "<mod>" --release-dir "<installed release>" --engine ce --out-dir "<reports>"
 ```
 
-In this skill variant, `ce` targets the sfall-aligned Fallout 2 CE fork described in [engine choice](engine-choice.md). The runner also accepts `sfall` or `dual` when those are actual target engines; for `dual`, the validator checks both engines and the graph pass uses CE attachment data. It writes `validate-mod.md` and `validate-mod.json`, a graph export in `graph.json`, and the joined `audit-triage.md`. Each scan runs even if the other fails. The triage report records which scans completed, preserves successful outputs, and is still written for a partial run; exit code 2 means at least one scan could not complete. The graph builder's `--game-dir` reads base archives only and does not resolve the release's loose folders or mod load order; the validator remains the authoritative pass for effective runtime resources. Findings without static placement stay unresolved pending checks for dynamic assignments and incomplete map coverage.
+In this skill variant, `ce` targets the sfall-aligned Fallout 2 CE fork described in [engine choice](engine-choice.md). `--engine` also accepts `sfall` or `dual`; for `dual`, the validator checks both engines and the graph pass uses CE attachment data. It writes `validate-mod.md` and `validate-mod.json`, a graph export in `graph.json`, and the joined `audit-triage.md`. Each scan runs even if the other fails. The triage report records which scans completed, preserves successful outputs, and is still written for a partial run; exit code 2 means at least one scan could not complete. The graph builder's `--game-dir` reads base archives only and does not resolve the release's loose folders or mod load order; the validator remains the authoritative pass for effective runtime resources. Findings without static placement stay unresolved pending checks for dynamic assignments and incomplete map coverage.
 
 If the wrapper cannot run, use the individual commands below and apply the same triage rules. Do not append a `scripts.lst` entry just because a script has a finding or is absent from the placed-script list. Add a line only when the mod needs the engine to load that script; preserve existing line numbers and append new entries at the end.
 
