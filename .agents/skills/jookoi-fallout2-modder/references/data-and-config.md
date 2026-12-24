@@ -41,6 +41,7 @@ Keys added to CE main in December 2026 (not in older builds). The first four mig
 | `[Misc] WorldMapEncounterFix` | `game.cfg` | `[worldmap] encounter_fix` | 0 |
 | `[Misc] WorldMapEncounterRate` | `game.cfg` | `[worldmap] encounter_rate` | 5 |
 | none | `fallout2.cfg` | `[ui] movie_filter`: bilinear filtering when scaling fullscreen movies | 0 |
+| none | `fallout2.cfg` | `[qol] melee_move_and_attack`: preview and click to walk up and attack with melee or unarmed | 1 |
 
 - `encounter_fix=1` runs the encounter check once per `encounter_rate` travel updates instead of by elapsed time.
 - `Elevators.ini`: `ButtonKeys` also works on custom elevator sections 24 to 49. `Image` is followed one step only. Letter shortcuts are case-insensitive, so `g` and `G` count as a duplicate.

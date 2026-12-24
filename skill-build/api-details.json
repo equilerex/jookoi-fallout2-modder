@@ -367,6 +367,11 @@
           "name": "arg2",
           "type": "int",
           "values": "The original AP cost"
+        },
+        {
+          "name": "arg3",
+          "type": "int",
+          "values": "CE only, proposed destination tile, passed only when pricing a melee approach step"
         }
       ],
       "returns": "ret0 (int): The new AP cost",
